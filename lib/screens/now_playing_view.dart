@@ -1,15 +1,19 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
+import '../models/song.dart';
 import '../services/audio_player_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/dominant_color.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
+import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_actions_bottom_sheet.dart';
 import 'equalizer_view.dart';
 
-/// Full-screen luxury Monochrome Now Playing experience with high-res artwork, seekbar,
-/// playback controls, shuffle, repeat, queue management, equalizer, and context actions.
+/// Full-screen luxury Monochrome Now Playing experience with dynamic ambient color,
+/// motion system, morphing play/pause, swipe gestures, queue management, and sleep timer.
 class NowPlayingView extends StatefulWidget {
   const NowPlayingView({super.key});
 
@@ -17,9 +21,13 @@ class NowPlayingView extends StatefulWidget {
   State<NowPlayingView> createState() => _NowPlayingViewState();
 }
 
-class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProviderStateMixin {
+class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStateMixin {
   late final AnimationController _favAnimController;
   late final Animation<double> _favScaleAnimation;
+  late final AnimationController _playPauseAnimController;
+
+  Color _dominantColor = AppColors.accentContainer;
+  String? _lastSongId;
 
   @override
   void initState() {
@@ -32,11 +40,17 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
       TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.3), weight: 50),
       TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 50),
     ]).animate(CurvedAnimation(parent: _favAnimController, curve: Curves.easeInOut));
+
+    _playPauseAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    );
   }
 
   @override
   void dispose() {
     _favAnimController.dispose();
+    _playPauseAnimController.dispose();
     super.dispose();
   }
 
@@ -44,10 +58,44 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
     _favAnimController.forward(from: 0.0);
   }
 
+  void _updateDominantColor(Song song) {
+    if (_lastSongId == song.id) return;
+    _lastSongId = song.id;
+
+    DominantColorExtractor.extractColor(
+      key: song.id,
+      bytes: song.artworkBytes,
+      path: song.artworkPath,
+    ).then((color) {
+      if (mounted) {
+        setState(() {
+          _dominantColor = color;
+        });
+      }
+    });
+  }
+
+  void _syncPlayPauseAnimation(bool isPlaying, bool isReducedMotion) {
+    if (isReducedMotion) {
+      _playPauseAnimController.value = isPlaying ? 1.0 : 0.0;
+    } else {
+      if (isPlaying) {
+        if (!_playPauseAnimController.isCompleted) {
+          _playPauseAnimController.forward();
+        }
+      } else {
+        if (!_playPauseAnimController.isDismissed) {
+          _playPauseAnimController.reverse();
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = MusicPlayerScope.of(context);
     final song = controller.currentSong;
+    final isReducedMotion = MediaQuery.disableAnimationsOf(context);
 
     if (song == null) {
       return Scaffold(
@@ -66,6 +114,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
       );
     }
 
+    _updateDominantColor(song);
+    _syncPlayPauseAnimation(controller.isPlaying, isReducedMotion);
+
     final isFav = controller.isFavorite(song.id);
     final pos = controller.currentPosition;
     final dur = controller.currentDuration;
@@ -76,298 +127,447 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
 
     return Scaffold(
       backgroundColor: AppColors.primaryBackground,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primaryText, size: 30),
-          tooltip: 'Minimize',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Column(
-          children: [
-            const Text(
-              'NOW PLAYING',
-              style: TextStyle(
-                color: AppColors.secondaryText,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.4,
-              ),
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragEnd: (details) {
+          // Swipe down to dismiss
+          if (details.primaryVelocity != null && details.primaryVelocity! > 320) {
+            Navigator.of(context).pop();
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                _dominantColor.withAlpha(85),
+                AppColors.surface.withAlpha(200),
+                AppColors.primaryBackground,
+              ],
+              stops: const [0.0, 0.42, 1.0],
             ),
-            const SizedBox(height: 2),
-            Text(
-              controller.playbackSourceDescription,
-              style: const TextStyle(
-                color: AppColors.primaryText,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.equalizer_rounded, color: AppColors.silver),
-            tooltip: 'Equalizer',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const EqualizerView()),
-              );
-            },
           ),
-          IconButton(
-            icon: const Icon(Icons.queue_music_rounded, color: AppColors.primaryText),
-            tooltip: 'Queue',
-            onPressed: () => _showQueueBottomSheet(context, controller),
-          ),
-          IconButton(
-            icon: const Icon(Icons.more_vert_rounded, color: AppColors.primaryText),
-            tooltip: 'Options',
-            onPressed: () => SongActionsBottomSheet.show(context, song),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // 1. Responsive Square Artwork Area
-              Expanded(
-                child: Center(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final side = math.min(constraints.maxWidth, constraints.maxHeight).clamp(180.0, 360.0);
-                      return Container(
-                        width: side,
-                        height: side,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black54,
-                              blurRadius: 28,
-                              offset: Offset(0, 10),
+          child: SafeArea(
+            child: Column(
+              children: [
+                // 1. Custom Top Navigation Bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primaryText, size: 30),
+                        tooltip: 'Minimize',
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            const Text(
+                              'NOW PLAYING',
+                              style: TextStyle(
+                                color: AppColors.secondaryText,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              controller.playbackSourceDescription,
+                              style: const TextStyle(
+                                color: AppColors.primaryText,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
-                        child: PremiumArtwork(
-                          artworkPath: song.artworkPath,
-                          artworkBytes: song.artworkBytes,
-                          size: side,
-                          borderRadius: 18,
-                          fallbackIcon: Icons.album_rounded,
+                      ),
+                      // Sleep Timer button
+                      IconButton(
+                        icon: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              Icons.timer_outlined,
+                              color: controller.isSleepTimerActive ? AppColors.accent : AppColors.secondaryText,
+                              size: 22,
+                            ),
+                            if (controller.isSleepTimerActive)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                      );
-                    },
+                        tooltip: 'Sleep Timer',
+                        onPressed: () => SleepTimerSheet.show(context, controller),
+                      ),
+                      // Equalizer button
+                      IconButton(
+                        icon: const Icon(Icons.equalizer_rounded, color: AppColors.secondaryText, size: 22),
+                        tooltip: 'Equalizer',
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const EqualizerView()),
+                          );
+                        },
+                      ),
+                      // Queue button
+                      IconButton(
+                        icon: const Icon(Icons.queue_music_rounded, color: AppColors.primaryText, size: 22),
+                        tooltip: 'Queue',
+                        onPressed: () => _showQueueBottomSheet(context, controller),
+                      ),
+                      // Track options menu
+                      IconButton(
+                        icon: const Icon(Icons.more_vert_rounded, color: AppColors.primaryText, size: 22),
+                        tooltip: 'Options',
+                        onPressed: () => SongActionsBottomSheet.show(context, song),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
 
-              // 2. Track Title & Artist & Favorite
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            song.title,
-                            style: const TextStyle(
-                              color: AppColors.primaryText,
-                              fontSize: 21,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.3,
-                              height: 1.25,
+                // 2. Middle Area: Large Artwork with ambient shadow and swipe navigation
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    child: Center(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final artWidth = (constraints.maxWidth * 0.80).clamp(200.0, 360.0);
+                          final artHeight = math.min(artWidth, constraints.maxHeight * 0.90);
+                          final side = math.min(artWidth, artHeight);
+
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onHorizontalDragEnd: (details) {
+                              if (details.primaryVelocity != null) {
+                                if (details.primaryVelocity! < -300) {
+                                  // Swiped left -> next song
+                                  HapticFeedback.lightImpact();
+                                  controller.nextSong();
+                                } else if (details.primaryVelocity! > 300) {
+                                  // Swiped right -> previous song
+                                  HapticFeedback.lightImpact();
+                                  controller.previousSong();
+                                }
+                              }
+                            },
+                            child: AnimatedScale(
+                              scale: isReducedMotion ? 1.0 : (controller.isPlaying ? 1.0 : 0.96),
+                              duration: const Duration(milliseconds: 320),
+                              curve: Curves.easeOutCubic,
+                              child: Container(
+                                width: side,
+                                height: side,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: _dominantColor.withAlpha(60),
+                                      blurRadius: 36,
+                                      offset: const Offset(0, 16),
+                                      spreadRadius: 2,
+                                    ),
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(140),
+                                      blurRadius: 22,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: Hero(
+                                  tag: 'now_playing_art_${song.id}',
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: PremiumArtwork(
+                                      artworkPath: song.artworkPath,
+                                      artworkBytes: song.artworkBytes,
+                                      size: side,
+                                      borderRadius: 20,
+                                      fallbackIcon: Icons.album_rounded,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            song.artist,
-                            style: const TextStyle(
-                              color: AppColors.secondaryText,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w400,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    ScaleTransition(
-                      scale: _favScaleAnimation,
-                      child: IconButton(
-                        icon: Icon(
-                          isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                          color: isFav ? AppColors.silver : AppColors.mutedText,
-                          size: 28,
-                        ),
-                        tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
-                        onPressed: () {
-                          _triggerFavAnimation();
-                          controller.toggleFavorite(song.id);
+                          );
                         },
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
 
-              // 3. Playback Seekbar & Tabular Timestamps
-              Column(
-                children: [
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: AppColors.silver,
-                      inactiveTrackColor: AppColors.secondaryElevatedSurface,
-                      trackHeight: 3.5,
-                      thumbColor: AppColors.porcelain,
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.0),
-                      overlayColor: AppColors.silver.withAlpha(25),
-                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                    ),
-                    child: Slider(
-                      value: sliderVal,
-                      min: 0.0,
-                      max: sliderMax,
-                      onChanged: (val) {
-                        controller.seekTo(Duration(milliseconds: val.toInt()));
-                      },
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _formatDuration(pos),
-                          style: const TextStyle(
-                            color: AppColors.mutedText,
-                            fontSize: 12,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                // 3. Track Info (Title, Artist, and Favorite heart)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              song.title,
+                              style: const TextStyle(
+                                color: AppColors.primaryText,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                                height: 1.25,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              song.artist,
+                              style: const TextStyle(
+                                color: AppColors.secondaryText,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w400,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
-                        Text(
-                          _formatDuration(dur),
-                          style: const TextStyle(
-                            color: AppColors.mutedText,
-                            fontSize: 12,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // 4. Primary Playback Controls
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Shuffle Mode
-                  IconButton(
-                    icon: Icon(
-                      Icons.shuffle_rounded,
-                      color: controller.isShuffleEnabled ? AppColors.silver : AppColors.mutedText,
-                      size: 24,
-                    ),
-                    tooltip: 'Shuffle',
-                    onPressed: () => controller.toggleShuffle(),
-                  ),
-                  // Previous Track
-                  IconButton(
-                    icon: const Icon(
-                      Icons.skip_previous_rounded,
-                      color: AppColors.primaryText,
-                      size: 34,
-                    ),
-                    tooltip: 'Previous',
-                    onPressed: () => controller.previousSong(),
-                  ),
-                  // Play / Pause Central Button
-                  Container(
-                    width: 66,
-                    height: 66,
-                    decoration: BoxDecoration(
-                      color: AppColors.porcelain,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.silver.withAlpha(45),
-                          blurRadius: 18,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: IconButton(
-                      icon: Icon(
-                        controller.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                        color: AppColors.primaryBackground,
-                        size: 36,
                       ),
-                      tooltip: controller.isPlaying ? 'Pause' : 'Play',
-                      onPressed: () => controller.togglePlayPause(),
-                    ),
+                      ScaleTransition(
+                        scale: _favScaleAnimation,
+                        child: IconButton(
+                          icon: Icon(
+                            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            color: isFav ? AppColors.silver : AppColors.mutedText,
+                            size: 28,
+                          ),
+                          tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
+                          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            _triggerFavAnimation();
+                            controller.toggleFavorite(song.id);
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  // Next Track
-                  IconButton(
-                    icon: const Icon(
-                      Icons.skip_next_rounded,
-                      color: AppColors.primaryText,
-                      size: 34,
-                    ),
-                    tooltip: 'Next',
-                    onPressed: () => controller.nextSong(),
+                ),
+
+                // 4. Seekbar and Tabular Timestamps
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    children: [
+                      SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          activeTrackColor: AppColors.silver,
+                          inactiveTrackColor: AppColors.surfaceRaised,
+                          trackHeight: 3.5,
+                          thumbColor: AppColors.porcelain,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.5),
+                          overlayColor: AppColors.silver.withAlpha(25),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                        ),
+                        child: Slider(
+                          value: sliderVal,
+                          min: 0.0,
+                          max: sliderMax,
+                          onChanged: (val) {
+                            controller.seekTo(Duration(milliseconds: val.toInt()));
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _formatDuration(pos),
+                              style: const TextStyle(
+                                color: AppColors.mutedText,
+                                fontSize: 12,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            Text(
+                              _formatDuration(dur),
+                              style: const TextStyle(
+                                color: AppColors.mutedText,
+                                fontSize: 12,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  // Repeat Mode (Off, All, One)
-                  IconButton(
-                    icon: Icon(
-                      _repeatIcon(controller.repeatMode),
-                      color: controller.repeatMode != PlaybackRepeatMode.off
-                          ? AppColors.silver
-                          : AppColors.mutedText,
-                      size: 24,
-                    ),
-                    tooltip: 'Repeat: ${controller.repeatMode.name}',
-                    onPressed: () => controller.cycleRepeatMode(),
+                ),
+                const SizedBox(height: 12),
+
+                // 5. Playback Transport Controls (Shuffle, Prev, Play/Pause Morph, Next, 3-state Repeat)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      // Shuffle button with active indicator
+                      IconButton(
+                        icon: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              Icons.shuffle_rounded,
+                              color: controller.isShuffleEnabled ? AppColors.accent : AppColors.mutedText,
+                              size: 24,
+                            ),
+                            if (controller.isShuffleEnabled)
+                              Positioned(
+                                bottom: 0,
+                                child: Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        tooltip: 'Shuffle',
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          controller.toggleShuffle();
+                        },
+                      ),
+
+                      // Previous Track
+                      IconButton(
+                        icon: const Icon(
+                          Icons.skip_previous_rounded,
+                          color: AppColors.primaryText,
+                          size: 34,
+                        ),
+                        tooltip: 'Previous',
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          controller.previousSong();
+                        },
+                      ),
+
+                      // Morphing Play / Pause Central Button
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: AppColors.porcelain,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.silver.withAlpha(50),
+                              blurRadius: 18,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: IconButton(
+                          icon: AnimatedIcon(
+                            icon: AnimatedIcons.play_pause,
+                            progress: _playPauseAnimController,
+                            color: AppColors.primaryBackground,
+                            size: 36,
+                          ),
+                          tooltip: controller.isPlaying ? 'Pause' : 'Play',
+                          constraints: const BoxConstraints(minWidth: 68, minHeight: 68),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            controller.togglePlayPause();
+                          },
+                        ),
+                      ),
+
+                      // Next Track
+                      IconButton(
+                        icon: const Icon(
+                          Icons.skip_next_rounded,
+                          color: AppColors.primaryText,
+                          size: 34,
+                        ),
+                        tooltip: 'Next',
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          controller.nextSong();
+                        },
+                      ),
+
+                      // 3-State Repeat Button (Off, All, One) with badge indicator
+                      IconButton(
+                        icon: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              controller.repeatMode == PlaybackRepeatMode.one
+                                  ? Icons.repeat_one_rounded
+                                  : Icons.repeat_rounded,
+                              color: controller.repeatMode != PlaybackRepeatMode.off
+                                  ? AppColors.accent
+                                  : AppColors.mutedText,
+                              size: 24,
+                            ),
+                            if (controller.repeatMode != PlaybackRepeatMode.off)
+                              Positioned(
+                                bottom: 0,
+                                child: Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        tooltip: 'Repeat: ${controller.repeatMode.name}',
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          controller.cycleRepeatMode();
+                        },
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-            ],
+                ),
+                const SizedBox(height: 18),
+              ],
+            ),
           ),
         ),
       ),
     );
-  }
-
-  static IconData _repeatIcon(PlaybackRepeatMode mode) {
-    switch (mode) {
-      case PlaybackRepeatMode.one:
-        return Icons.repeat_one_rounded;
-      case PlaybackRepeatMode.all:
-        return Icons.repeat_rounded;
-      case PlaybackRepeatMode.off:
-        return Icons.repeat_rounded;
-    }
   }
 
   static String _formatDuration(Duration d) {
@@ -398,6 +598,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
                 ),
                 TextButton(
                   onPressed: () {
+                    HapticFeedback.lightImpact();
                     controller.clearQueue();
                     Navigator.of(context).pop();
                   },
@@ -415,6 +616,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
                   : ReorderableListView.builder(
                       itemCount: controller.playbackQueue.length,
                       onReorderItem: (oldIndex, newIndex) {
+                        HapticFeedback.lightImpact();
                         controller.reorderQueueDirect(oldIndex, newIndex);
                       },
                       itemBuilder: (context, idx) {
@@ -430,6 +632,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
                             child: const Icon(Icons.delete_rounded, color: AppColors.error),
                           ),
                           onDismissed: (_) {
+                            HapticFeedback.lightImpact();
                             controller.removeFromQueue(idx);
                           },
                           child: ListTile(
@@ -464,6 +667,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with SingleTickerProvid
                               ],
                             ),
                             onTap: () {
+                              HapticFeedback.lightImpact();
                               controller.playQueueItem(idx);
                               Navigator.of(context).pop();
                             },

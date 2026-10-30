@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/demo_data.dart';
@@ -80,6 +81,39 @@ class MusicPlayerController extends ChangeNotifier {
 
   void setPlaybackSourceDescription(String description) {
     _playbackSourceDescription = description;
+    notifyListeners();
+  }
+
+  // Sleep Timer State
+  Timer? _sleepTimer;
+  DateTime? _sleepTimerEndTime;
+  bool _sleepTimerEndOfTrack = false;
+
+  bool get isSleepTimerActive => (_sleepTimerEndTime != null && _sleepTimerEndTime!.isAfter(DateTime.now())) || _sleepTimerEndOfTrack;
+  bool get isSleepTimerEndOfTrack => _sleepTimerEndOfTrack;
+  Duration? get sleepTimerRemaining => _sleepTimerEndTime?.difference(DateTime.now());
+
+  void setSleepTimer(Duration duration) {
+    cancelSleepTimer();
+    _sleepTimerEndTime = DateTime.now().add(duration);
+    _sleepTimer = Timer(duration, () {
+      pause();
+      cancelSleepTimer();
+    });
+    notifyListeners();
+  }
+
+  void setSleepTimerEndOfTrack() {
+    cancelSleepTimer();
+    _sleepTimerEndOfTrack = true;
+    notifyListeners();
+  }
+
+  void cancelSleepTimer() {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    _sleepTimerEndTime = null;
+    _sleepTimerEndOfTrack = false;
     notifyListeners();
   }
 
@@ -203,6 +237,12 @@ class MusicPlayerController extends ChangeNotifier {
         _apiClient.recordHistory(updated.dbId!).catchError((_) => false);
         _apiClient.updateSongMetadata(updated.dbId!, {'play_count': updatedPlayCount}).catchError((_) => null);
       }
+    }
+    if (_sleepTimerEndOfTrack) {
+      _sleepTimerEndOfTrack = false;
+      pause();
+      notifyListeners();
+      return;
     }
     nextSong(autoAdvance: true);
   }
@@ -1084,6 +1124,14 @@ class MusicPlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> pause() async {
+    if (_isPlaying) {
+      await _audioService.pause();
+      _isPlaying = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> togglePlayPause() async {
     _playbackErrorMessage = null;
     if (_currentSong == null && _songs.isNotEmpty) {
@@ -1677,6 +1725,7 @@ class MusicPlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _sleepTimer?.cancel();
     _apiClient.dispose();
     _audioService.dispose();
     super.dispose();
