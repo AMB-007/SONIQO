@@ -1339,10 +1339,10 @@ class PremiumChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.silver.withAlpha(28) : AppColors.secondarySurface,
+          color: isSelected ? AppColors.accentContainer : AppColors.secondarySurface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.silver : AppColors.subtleBorder,
+            color: isSelected ? AppColors.accent : AppColors.subtleBorder,
             width: isSelected ? 1.2 : 0.8,
           ),
         ),
@@ -1353,7 +1353,7 @@ class PremiumChip extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: isSelected ? AppColors.silver : AppColors.secondaryText,
+                color: isSelected ? AppColors.accent : AppColors.secondaryText,
               ),
               const SizedBox(width: 6),
             ],
@@ -1362,7 +1362,7 @@ class PremiumChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? AppColors.silver : AppColors.secondaryText,
+                color: isSelected ? AppColors.accent : AppColors.secondaryText,
                 letterSpacing: 0.1,
               ),
             ),

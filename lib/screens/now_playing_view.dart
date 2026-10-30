@@ -389,12 +389,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                     children: [
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: AppColors.silver,
+                          activeTrackColor: AppColors.accent,
                           inactiveTrackColor: AppColors.surfaceRaised,
                           trackHeight: 3.5,
-                          thumbColor: AppColors.porcelain,
+                          thumbColor: AppColors.accent,
                           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.5),
-                          overlayColor: AppColors.silver.withAlpha(25),
+                          overlayColor: AppColors.accent.withAlpha(30),
                           overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                         ),
                         child: Slider(
@@ -493,11 +493,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         width: 68,
                         height: 68,
                         decoration: BoxDecoration(
-                          color: AppColors.porcelain,
+                          color: AppColors.accent,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.silver.withAlpha(50),
+                              color: AppColors.accent.withAlpha(80),
                               blurRadius: 18,
                               offset: const Offset(0, 4),
                             ),
@@ -507,7 +507,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           icon: AnimatedIcon(
                             icon: AnimatedIcons.play_pause,
                             progress: _playPauseAnimController,
-                            color: AppColors.primaryBackground,
+                            color: AppColors.onAccent,
                             size: 36,
                           ),
                           tooltip: controller.isPlaying ? 'Pause' : 'Play',

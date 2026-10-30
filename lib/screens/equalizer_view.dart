@@ -35,8 +35,8 @@ class _EqualizerViewState extends State<EqualizerView> {
               // EQ Master Switch
               Switch.adaptive(
                 value: _eq.isEnabled,
-                activeThumbColor: AppColors.porcelain,
-                activeTrackColor: AppColors.silver.withAlpha(120),
+                activeThumbColor: AppColors.accent,
+                activeTrackColor: AppColors.accentContainer,
                 inactiveThumbColor: AppColors.mutedText,
                 inactiveTrackColor: AppColors.secondarySurface,
                 onChanged: (val) {
@@ -238,12 +238,12 @@ class _EqualizerViewState extends State<EqualizerView> {
                       const SizedBox(height: 8),
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: AppColors.silver,
+                          activeTrackColor: AppColors.accent,
                           inactiveTrackColor: AppColors.secondarySurface,
                           trackHeight: 3.5,
-                          thumbColor: AppColors.porcelain,
+                          thumbColor: AppColors.accent,
                           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.5),
-                          overlayColor: AppColors.silver.withAlpha(25),
+                          overlayColor: AppColors.accent.withAlpha(30),
                           overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                         ),
                         child: Slider(
@@ -299,12 +299,12 @@ class _EqualizerViewState extends State<EqualizerView> {
               quarterTurns: 3,
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: isEnabled ? AppColors.silver : AppColors.divider,
+                  activeTrackColor: isEnabled ? AppColors.accent : AppColors.divider,
                   inactiveTrackColor: AppColors.secondarySurface,
                   trackHeight: 3.0,
-                  thumbColor: isEnabled ? AppColors.porcelain : AppColors.mutedText,
+                  thumbColor: isEnabled ? AppColors.accent : AppColors.mutedText,
                   thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.0),
-                  overlayColor: AppColors.silver.withAlpha(20),
+                  overlayColor: AppColors.accent.withAlpha(25),
                   overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
                 ),
                 child: Slider(

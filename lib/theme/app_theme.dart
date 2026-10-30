@@ -1,35 +1,35 @@
 import 'package:flutter/material.dart';
 
 /// Design tokens conforming to the SONIQO Design System.
-/// Dark palette with luxurious violet accent (#8B7CFF) on deep obsidian (#0B0B0F).
+/// Dark palette with refined teal accent (#2EC4B6) on deep obsidian (#0A0C0D).
 class AppColors {
   AppColors._();
 
-  // Dark Theme Tokens (Mandatory Phase 2 Palette)
-  static const Color background = Color(0xFF0B0B0F); // #0B0B0F
-  static const Color surface = Color(0xFF15161C); // #15161C
-  static const Color surfaceRaised = Color(0xFF1D1F27); // #1D1F27
-  static const Color divider = Color(0xFF2A2C36); // #2A2C36
-  static const Color textPrimary = Color(0xFFF2F2F5); // #F2F2F5
-  static const Color textSecondary = Color(0xFFA0A3B1); // #A0A3B1
-  static const Color textDisabled = Color(0xFF6B6E7B); // #6B6E7B
-  static const Color accent = Color(0xFF8B7CFF); // #8B7CFF
-  static const Color accentContainer = Color(0xFF2A2550); // #2A2550
-  static const Color onAccent = Color(0xFF0B0B0F); // #0B0B0F
+  // Dark Theme Tokens (Mandatory Phase 2 Palette: Teal Obsidian)
+  static const Color background = Color(0xFF0A0C0D); // #0A0C0D
+  static const Color surface = Color(0xFF141719); // #141719
+  static const Color surfaceRaised = Color(0xFF1C2023); // #1C2023
+  static const Color divider = Color(0xFF2A2F33); // #2A2F33
+  static const Color textPrimary = Color(0xFFF2F5F5); // #F2F5F5
+  static const Color textSecondary = Color(0xFF9AA4A8); // #9AA4A8
+  static const Color textDisabled = Color(0xFF5F696D); // #5F696D
+  static const Color accent = Color(0xFF2EC4B6); // #2EC4B6 (Teal primary)
+  static const Color accentContainer = Color(0xFF12302D); // #12302D
+  static const Color onAccent = Color(0xFF04110F); // #04110F
   static const Color error = Color(0xFFFF6B81); // #FF6B81
   static const Color success = Color(0xFF4ADE80);
   static const Color warning = Color(0xFFFBBF24);
 
-  // Light Theme Tokens
-  static const Color lightBackground = Color(0xFFF8F9FA);
+  // Light Theme Tokens (Teal on crisp paper)
+  static const Color lightBackground = Color(0xFFF5F8F8);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceRaised = Color(0xFFF1F3F5);
-  static const Color lightDivider = Color(0xFFE9ECEF);
-  static const Color lightTextPrimary = Color(0xFF1A1D20);
-  static const Color lightTextSecondary = Color(0xFF5A626A);
-  static const Color lightTextDisabled = Color(0xFFADB5BD);
-  static const Color lightAccent = Color(0xFF6C5CE7);
-  static const Color lightAccentContainer = Color(0xFFEDE7F6);
+  static const Color lightSurfaceRaised = Color(0xFFE8ECEE);
+  static const Color lightDivider = Color(0xFFD6DBDE);
+  static const Color lightTextPrimary = Color(0xFF141719);
+  static const Color lightTextSecondary = Color(0xFF5F696D);
+  static const Color lightTextDisabled = Color(0xFF9AA4A8);
+  static const Color lightAccent = Color(0xFF008B7D);
+  static const Color lightAccentContainer = Color(0xFFC2F2EC);
   static const Color lightOnAccent = Color(0xFFFFFFFF);
   static const Color lightError = Color(0xFFE03131);
 
@@ -38,7 +38,7 @@ class AppColors {
   static const Color secondaryBackground = surface;
   static const Color primarySurface = surface;
   static const Color elevatedSurface = surfaceRaised;
-  static const Color secondaryElevatedSurface = Color(0xFF232530);
+  static const Color secondaryElevatedSurface = Color(0xFF23282C);
   static const Color secondarySurface = surfaceRaised;
 
   static const Color primaryText = textPrimary;
@@ -47,9 +47,9 @@ class AppColors {
   static const Color mutedText = textDisabled;
 
   static const Color silver = accent;
-  static const Color softSilver = Color(0xFFA498FF);
+  static const Color softSilver = Color(0xFF5CE1D6);
   static const Color darkSilver = accentContainer;
-  static const Color mutedSilver = Color(0xFF5A5380);
+  static const Color mutedSilver = Color(0xFF1B4E49);
 
   static const Color subtleBorder = divider;
 
@@ -69,13 +69,13 @@ class AppColors {
   /// Generates a deterministic, vibrant avatar color for an artist based on their name hash.
   static Color deterministicColor(String name) {
     const palette = [
-      Color(0xFF8B7CFF), // Violet Accent
-      Color(0xFF5C7CFA), // Blue
-      Color(0xFF20C997), // Teal
-      Color(0xFFFF922B), // Amber
+      Color(0xFF2EC4B6), // Teal Accent
+      Color(0xFF20C997), // Mint/Emerald
+      Color(0xFF0EA5E9), // Sky Blue
+      Color(0xFFFF922B), // Warm Amber
       Color(0xFFF06595), // Rose
-      Color(0xFF845EF7), // Grape
-      Color(0xFF38D9A9), // Mint
+      Color(0xFF10B981), // Emerald
+      Color(0xFF38D9A9), // Aquamarine
       Color(0xFFFF6B6B), // Coral
     ];
     final hash = name.codeUnits.fold(0, (acc, c) => acc + c);
@@ -239,7 +239,7 @@ class AppTheme {
         onSecondary: AppColors.onAccent,
         secondaryContainer: AppColors.surfaceRaised,
         onSecondaryContainer: AppColors.textPrimary,
-        tertiary: Color(0xFFA498FF),
+        tertiary: Color(0xFF5CE1D6),
         onTertiary: AppColors.onAccent,
         tertiaryContainer: AppColors.accentContainer,
         onTertiaryContainer: AppColors.textPrimary,
@@ -249,10 +249,10 @@ class AppTheme {
         surfaceContainerLow: AppColors.surface,
         surfaceContainer: AppColors.surface,
         surfaceContainerHigh: AppColors.surfaceRaised,
-        surfaceContainerHighest: Color(0xFF232530),
+        surfaceContainerHighest: Color(0xFF23282C),
         onSurfaceVariant: AppColors.textSecondary,
         outline: AppColors.divider,
-        outlineVariant: Color(0xFF22242D),
+        outlineVariant: Color(0xFF202528),
         shadow: Colors.black,
         scrim: Colors.black,
         inverseSurface: AppColors.textPrimary,
@@ -278,7 +278,7 @@ class AppTheme {
       sliderTheme: SliderThemeData(
         activeTrackColor: AppColors.accent,
         inactiveTrackColor: AppColors.surfaceRaised,
-        thumbColor: AppColors.textPrimary,
+        thumbColor: AppColors.accent,
         overlayColor: AppColors.accent.withAlpha(30),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
@@ -287,7 +287,7 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppColors.textPrimary;
+            return AppColors.onAccent;
           }
           return AppColors.textDisabled;
         }),
