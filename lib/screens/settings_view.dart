@@ -6,6 +6,7 @@ import '../services/local_database_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
+import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/soniqo_brand_assets.dart';
 
 /// Application Settings view providing full local control over playback, library,
@@ -145,6 +146,27 @@ class _SettingsViewState extends State<SettingsView> {
                     setState(() => _duckOnCall = val);
                     LocalDatabaseService.instance.setSetting('audio_duck', val.toString());
                   },
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
+                ListTile(
+                  leading: const Icon(Icons.timer_outlined, color: AppColors.silver),
+                  title: const Text(
+                    'Sleep Timer',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    controller.isSleepTimerActive
+                        ? (controller.isSleepTimerEndOfTrack
+                            ? 'Pausing after current track'
+                            : 'Active (${controller.sleepTimerRemaining?.inMinutes ?? 0}m remaining)')
+                        : 'Automatically pause playback',
+                    style: TextStyle(
+                      color: controller.isSleepTimerActive ? AppColors.accent : AppColors.secondaryText,
+                      fontSize: 12,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                  onTap: () => SleepTimerSheet.show(context, controller),
                 ),
               ],
             ),

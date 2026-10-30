@@ -76,7 +76,7 @@ Built upon Google's **ExoPlayer / Media3** audio pipeline on Android and **Windo
 | **Filename** | [`SONIQO.apk`](SONIQO.apk) |
 | **Package ID** | `com.example.music_player` |
 | **Version** | `1.0.0` (Build `1`) |
-| **File Size** | `62,390,688 bytes` (~59.5 MB) |
+| **File Size** | `62,538,276 bytes` (~59.6 MB) |
 | **Architecture** | Universal Release APK (`arm64-v8a`, `armeabi-v7a`, `x86_64`) |
 | **Target SDK** | Android 14+ (API 34 / 36), Min SDK 24 (Android 7.0+) |
 | **SHA-256 Checksum** | `F036FDA9204FA4CABAEA06E407B1505E2EDF846953B2F216E9CD3B5028A31299` |
