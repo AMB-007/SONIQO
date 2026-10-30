@@ -241,29 +241,8 @@ class AudioPlayerService {
         operationId: opId,
       );
 
-      // Load audio source into ExoPlayer / Media3 / Windows MF
-      Duration? loadedDuration;
-      if (!kIsWeb && Platform.isAndroid && _queue.length > 1) {
-        try {
-          final sources = <AudioSource>[];
-          for (final qSong in _queue) {
-            final src = await _resolveSingleAudioSource(qSong);
-            if (src != null) {
-              sources.add(src);
-            } else {
-              sources.add(AudioSource.uri(Uri.parse('asset:///assets/audio/soniqo_demo.mp3'), tag: _buildMediaItem(qSong)));
-            }
-          }
-          loadedDuration = await _player.setAudioSources(
-            sources,
-            initialIndex: _queueIndex,
-          );
-        } catch (_) {
-          loadedDuration = await _player.setAudioSource(audioSource);
-        }
-      } else {
-        loadedDuration = await _player.setAudioSource(audioSource);
-      }
+      // Load audio source directly into ExoPlayer / Media3 / Windows MF
+      final loadedDuration = await _player.setAudioSource(audioSource);
       if (loadedDuration != null && loadedDuration > Duration.zero) {
         _duration = loadedDuration;
         onDurationChanged?.call(loadedDuration);
@@ -338,10 +317,12 @@ class AudioPlayerService {
     if (song.artworkPath != null && song.artworkPath!.isNotEmpty) {
       try {
         final artFile = File(song.artworkPath!);
-        if (artFile.existsSync()) {
+        if (artFile.existsSync() && artFile.lengthSync() > 0) {
           artUri = artFile.uri;
         }
-      } catch (_) {}
+      } catch (_) {
+        artUri = null;
+      }
     }
 
     return MediaItem(

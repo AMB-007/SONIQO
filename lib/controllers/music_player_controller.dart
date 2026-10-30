@@ -138,7 +138,14 @@ class MusicPlayerController extends ChangeNotifier {
     _queue = List<Song>.from(_songs);
     _initAudioListeners();
     _initLocalDatabase();
+    _initPermissions();
     initBackendSync();
+  }
+
+  Future<void> _initPermissions() async {
+    try {
+      await PermissionService.requestNotificationPermission();
+    } catch (_) {}
   }
 
   Future<void> _initLocalDatabase() async {

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
@@ -58,6 +57,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     _favAnimController.forward(from: 0.0);
   }
 
+  static void _safeHaptic() {
+    try {
+      _safeHaptic();
+    } catch (_) {}
+  }
+
   void _updateDominantColor(Song song) {
     if (_lastSongId == song.id) return;
     _lastSongId = song.id;
@@ -70,6 +75,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       if (mounted) {
         setState(() {
           _dominantColor = color;
+        });
+      }
+    }).catchError((_) {
+      if (mounted) {
+        setState(() {
+          _dominantColor = AppColors.accentContainer;
         });
       }
     });
@@ -260,11 +271,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               if (details.primaryVelocity != null) {
                                 if (details.primaryVelocity! < -300) {
                                   // Swiped left -> next song
-                                  HapticFeedback.lightImpact();
+                                  _safeHaptic();
                                   controller.nextSong();
                                 } else if (details.primaryVelocity! > 300) {
                                   // Swiped right -> previous song
-                                  HapticFeedback.lightImpact();
+                                  _safeHaptic();
                                   controller.previousSong();
                                 }
                               }
@@ -361,7 +372,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
                           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                           onPressed: () {
-                            HapticFeedback.lightImpact();
+                            _safeHaptic();
                             _triggerFavAnimation();
                             controller.toggleFavorite(song.id);
                           },
@@ -457,7 +468,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         tooltip: 'Shuffle',
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: () {
-                          HapticFeedback.lightImpact();
+                          _safeHaptic();
                           controller.toggleShuffle();
                         },
                       ),
@@ -472,7 +483,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         tooltip: 'Previous',
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: () {
-                          HapticFeedback.lightImpact();
+                          _safeHaptic();
                           controller.previousSong();
                         },
                       ),
@@ -502,7 +513,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           tooltip: controller.isPlaying ? 'Pause' : 'Play',
                           constraints: const BoxConstraints(minWidth: 68, minHeight: 68),
                           onPressed: () {
-                            HapticFeedback.lightImpact();
+                            _safeHaptic();
                             controller.togglePlayPause();
                           },
                         ),
@@ -518,7 +529,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         tooltip: 'Next',
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: () {
-                          HapticFeedback.lightImpact();
+                          _safeHaptic();
                           controller.nextSong();
                         },
                       ),
@@ -554,7 +565,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         tooltip: 'Repeat: ${controller.repeatMode.name}',
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: () {
-                          HapticFeedback.lightImpact();
+                          _safeHaptic();
                           controller.cycleRepeatMode();
                         },
                       ),
@@ -598,7 +609,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                 ),
                 TextButton(
                   onPressed: () {
-                    HapticFeedback.lightImpact();
+                    _safeHaptic();
                     controller.clearQueue();
                     Navigator.of(context).pop();
                   },
@@ -616,7 +627,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                   : ReorderableListView.builder(
                       itemCount: controller.playbackQueue.length,
                       onReorderItem: (oldIndex, newIndex) {
-                        HapticFeedback.lightImpact();
+                        _safeHaptic();
                         controller.reorderQueueDirect(oldIndex, newIndex);
                       },
                       itemBuilder: (context, idx) {
@@ -632,7 +643,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             child: const Icon(Icons.delete_rounded, color: AppColors.error),
                           ),
                           onDismissed: (_) {
-                            HapticFeedback.lightImpact();
+                            _safeHaptic();
                             controller.removeFromQueue(idx);
                           },
                           child: ListTile(
@@ -667,7 +678,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               ],
                             ),
                             onTap: () {
-                              HapticFeedback.lightImpact();
+                              _safeHaptic();
                               controller.playQueueItem(idx);
                               Navigator.of(context).pop();
                             },

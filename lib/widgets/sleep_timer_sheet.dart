@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../theme/app_theme.dart';
 
@@ -16,6 +15,12 @@ class SleepTimerSheet extends StatelessWidget {
       isScrollControlled: true,
       builder: (_) => SleepTimerSheet(controller: controller),
     );
+  }
+
+  void _safeHaptic() {
+    try {
+      _safeHaptic();
+    } catch (_) {}
   }
 
   @override
@@ -93,7 +98,7 @@ class SleepTimerSheet extends StatelessWidget {
                   if (isTimerActive)
                     TextButton(
                       onPressed: () {
-                        HapticFeedback.lightImpact();
+                        _safeHaptic();
                         controller.cancelSleepTimer();
                         Navigator.of(context).pop();
                       },
@@ -139,7 +144,7 @@ class SleepTimerSheet extends StatelessWidget {
         ),
       ),
       onTap: () {
-        HapticFeedback.lightImpact();
+        _safeHaptic();
         controller.setSleepTimer(duration);
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -171,7 +176,7 @@ class SleepTimerSheet extends StatelessWidget {
         ),
       ),
       onTap: () {
-        HapticFeedback.lightImpact();
+        _safeHaptic();
         controller.setSleepTimerEndOfTrack();
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
