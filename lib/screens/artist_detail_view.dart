@@ -60,18 +60,11 @@ class ArtistDetailView extends StatelessWidget {
           Center(
             child: Column(
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.subtleBorder, width: 2),
-                  ),
-                  child: PremiumArtwork(
-                    artworkPath: firstArt,
-                    artworkBytes: firstBytes,
-                    size: 96,
-                    isCircular: true,
-                    fallbackIcon: Icons.person_rounded,
-                  ),
+                ArtistAvatar(
+                  name: artistName,
+                  size: 96,
+                  artworkPath: firstArt,
+                  artworkBytes: firstBytes,
                 ),
                 const SizedBox(height: 12),
                 Text(

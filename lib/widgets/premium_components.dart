@@ -184,39 +184,39 @@ class PremiumBottomNavigation extends StatelessWidget {
         onTap: () => onTap(index),
         containedInkWell: true,
         highlightShape: BoxShape.rectangle,
-        splashColor: AppColors.silver.withAlpha(20),
+        splashColor: AppColors.accent.withAlpha(30),
         highlightColor: Colors.transparent,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: isSelected ? AppColors.silver : AppColors.mutedText,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.accentContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                color: isSelected ? AppColors.silver : AppColors.mutedText,
-                letterSpacing: 0.1,
-              ),
-              maxLines: 1,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: isSelected ? AppColors.accent : AppColors.textDisabled,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected ? AppColors.textPrimary : AppColors.textDisabled,
+                    letterSpacing: 0.1,
+                  ),
+                  maxLines: 1,
+                ),
+              ],
             ),
-            const SizedBox(height: 3),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              width: isSelected ? 4 : 0,
-              height: isSelected ? 4 : 0,
-              decoration: const BoxDecoration(
-                color: AppColors.silver,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -241,7 +241,7 @@ class PremiumButton extends StatelessWidget {
     this.isOutlined = false,
     this.isExpanded = false,
     this.customColor,
-    this.height = 44,
+    this.height = 48,
   });
 
   @override
@@ -463,6 +463,79 @@ class PremiumArtwork extends StatelessWidget {
   }
 }
 
+/// Circular artist avatar displaying initials on a deterministic color background
+/// if no artwork is available.
+class ArtistAvatar extends StatelessWidget {
+  final String name;
+  final double size;
+  final String? artworkPath;
+  final Uint8List? artworkBytes;
+
+  const ArtistAvatar({
+    super.key,
+    required this.name,
+    this.size = 78,
+    this.artworkPath,
+    this.artworkBytes,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasArt = (artworkPath != null && artworkPath!.isNotEmpty) ||
+                   (artworkBytes != null && artworkBytes!.isNotEmpty);
+
+    if (hasArt) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.subtleBorder, width: 1.5),
+        ),
+        child: ClipOval(
+          child: PremiumArtwork(
+            size: size,
+            isCircular: true,
+            artworkPath: artworkPath,
+            artworkBytes: artworkBytes,
+          ),
+        ),
+      );
+    }
+
+    final bgColor = AppColors.deterministicColor(name);
+    final initials = AppColors.initials(name);
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: bgColor,
+        boxShadow: [
+          BoxShadow(
+            color: bgColor.withAlpha(60),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+        border: Border.all(color: AppColors.textPrimary.withAlpha(50), width: 1.5),
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: size * 0.38,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Monochrome luxury song tile with artwork, title, artist, duration, favorite heart, and options menu.
 class PremiumSongTile extends StatelessWidget {
   final Song song;
@@ -583,8 +656,8 @@ class PremiumSongTile extends StatelessWidget {
               ),
               tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              splashRadius: 18,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              splashRadius: 22,
               onPressed: onFavoriteToggle,
             ),
 
@@ -600,8 +673,8 @@ class PremiumSongTile extends StatelessWidget {
                 ),
                 tooltip: 'Track actions',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
-                splashRadius: 18,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                splashRadius: 22,
                 onPressed: onMoreOptions ?? () => SongActionsBottomSheet.show(context, song),
               ),
           ],
@@ -850,33 +923,44 @@ class PremiumMiniPlayer extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
-          height: 62,
-          decoration: const BoxDecoration(
-            color: AppColors.elevatedSurface,
-            border: Border(
-              top: BorderSide(color: AppColors.subtleBorder, width: 0.8),
-            ),
+          height: 64,
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceRaised,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.divider, width: 0.8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(80),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              // Hairline silver progress track
+              // Hairline accent progress track
               LinearProgressIndicator(
                 value: progress,
-                minHeight: 2.2,
-                backgroundColor: AppColors.secondarySurface,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.silver),
+                minHeight: 2.5,
+                backgroundColor: AppColors.surface,
+                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accent),
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Row(
                     children: [
-                      // Square Artwork
-                      PremiumArtwork(
-                        artworkPath: song!.artworkPath,
-                        artworkBytes: song!.artworkBytes,
-                        size: 42,
-                        borderRadius: 8,
+                      // Square Artwork with Hero transition
+                      Hero(
+                        tag: 'now_playing_art_${song!.id}',
+                        child: PremiumArtwork(
+                          artworkPath: song!.artworkPath,
+                          artworkBytes: song!.artworkBytes,
+                          size: 42,
+                          borderRadius: 8,
+                        ),
                       ),
                       const SizedBox(width: 12),
 
@@ -921,7 +1005,7 @@ class PremiumMiniPlayer extends StatelessWidget {
                         ),
                         tooltip: isPlaying ? 'Pause' : 'Play',
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: onPlayPause,
                       ),
                       IconButton(
@@ -932,7 +1016,7 @@ class PremiumMiniPlayer extends StatelessWidget {
                         ),
                         tooltip: 'Next Track',
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: onNext,
                       ),
                     ],

@@ -441,17 +441,11 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
 
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          leading: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.primarySurface,
-              border: Border.all(color: AppColors.subtleBorder, width: 1),
-            ),
-            child: const Center(
-              child: Icon(Icons.person_rounded, color: AppColors.silver, size: 24),
-            ),
+          leading: ArtistAvatar(
+            name: artistName,
+            size: 48,
+            artworkPath: aSongs.firstWhere((s) => s.hasArtwork, orElse: () => aSongs.first).artworkPath,
+            artworkBytes: aSongs.firstWhere((s) => s.hasArtwork, orElse: () => aSongs.first).artworkBytes,
           ),
           title: Text(
             artistName,

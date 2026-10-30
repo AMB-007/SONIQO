@@ -404,17 +404,11 @@ class HomeView extends StatelessWidget {
                             },
                             child: Column(
                               children: [
-                                Container(
-                                  width: 82,
-                                  height: 82,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: AppColors.elevatedSurface,
-                                    border: Border.all(color: AppColors.subtleBorder, width: 1.2),
-                                  ),
-                                  child: const Center(
-                                    child: Icon(Icons.person_rounded, color: AppColors.silver, size: 36),
-                                  ),
+                                ArtistAvatar(
+                                  name: artistName,
+                                  size: 82,
+                                  artworkPath: artistSongs.firstWhere((s) => s.hasArtwork, orElse: () => artistSongs.first).artworkPath,
+                                  artworkBytes: artistSongs.firstWhere((s) => s.hasArtwork, orElse: () => artistSongs.first).artworkBytes,
                                 ),
                                 const SizedBox(height: 8),
                                 SizedBox(

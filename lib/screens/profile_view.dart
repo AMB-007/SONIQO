@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../services/local_database_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_strings.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
+import 'artist_detail_view.dart';
 import 'settings_view.dart';
 
 /// Minimalist local-only Profile view displaying genuine music listening statistics,
@@ -194,7 +196,116 @@ class _ProfileViewState extends State<ProfileView> {
                 ),
                 const SizedBox(height: 20),
 
-                // 3. Recently Played Tracks
+                // 3. Top Artists Breakdown
+                if (controller.artistMap.isNotEmpty) ...[
+                  PremiumSectionHeader(
+                    title: 'Top Artists',
+                    actionText: 'View All',
+                    onAction: () => controller.setNavIndex(1),
+                  ),
+                  SizedBox(
+                    height: 120,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      children: () {
+                        final sortedArtists = controller.artistMap.entries.toList()
+                          ..sort((a, b) => b.value.length.compareTo(a.value.length));
+                        return sortedArtists.take(6).map((entry) {
+                          final artistName = entry.key;
+                          final songs = entry.value;
+                          final repArt = songs.firstWhere((s) => s.hasArtwork, orElse: () => songs.first).artworkPath;
+                          final repBytes = songs.firstWhere((s) => s.hasArtwork, orElse: () => songs.first).artworkBytes;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 14),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ArtistDetailView(
+                                      artistName: artistName,
+                                      songs: songs,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Column(
+                                children: [
+                                  ArtistAvatar(
+                                    name: artistName,
+                                    size: 64,
+                                    artworkPath: repArt,
+                                    artworkBytes: repBytes,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    width: 76,
+                                    child: Text(
+                                      artistName,
+                                      style: const TextStyle(
+                                        color: AppColors.primaryText,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  Text(
+                                    AppStrings.tracks(songs.length),
+                                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 10),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList();
+                      }(),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                ],
+
+                // 4. Most Played Tracks
+                () {
+                  final mostPlayed = controller.allSongs.where((s) => s.playCount > 0).toList()
+                    ..sort((a, b) => b.playCount.compareTo(a.playCount));
+                  final displaySongs = mostPlayed.isNotEmpty
+                      ? mostPlayed.take(4).toList()
+                      : controller.allSongs.take(4).toList();
+
+                  if (displaySongs.isEmpty) return const SizedBox.shrink();
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PremiumSectionHeader(
+                        title: mostPlayed.isNotEmpty ? 'Most Played' : 'Featured Collection',
+                        actionText: 'View All',
+                        onAction: () => controller.setNavIndex(1),
+                      ),
+                      ...displaySongs.map((song) {
+                        final isPlaying = controller.currentSong?.id == song.id && controller.isPlaying;
+                        return PremiumSongTile(
+                          song: song,
+                          isPlaying: isPlaying,
+                          isFavorite: controller.isFavorite(song.id),
+                          onTap: () => controller.playSong(
+                            song,
+                            queueContext: displaySongs,
+                            sourceContext: 'Playing from Profile',
+                          ),
+                          onFavoriteToggle: () => controller.toggleFavorite(song.id),
+                        );
+                      }),
+                      const SizedBox(height: 18),
+                    ],
+                  );
+                }(),
+
+                // 5. Recently Played Tracks
                 if (controller.recentlyPlayed.isNotEmpty) ...[
                   PremiumSectionHeader(
                     title: 'Recently Listened',
@@ -209,14 +320,18 @@ class _ProfileViewState extends State<ProfileView> {
                       song: song,
                       isPlaying: isPlaying,
                       isFavorite: controller.isFavorite(song.id),
-                      onTap: () => controller.playSong(song),
+                      onTap: () => controller.playSong(
+                        song,
+                        queueContext: controller.recentlyPlayed,
+                        sourceContext: 'Playing from Recently Listened',
+                      ),
                       onFavoriteToggle: () => controller.toggleFavorite(song.id),
                     );
                   }),
                   const SizedBox(height: 18),
                 ],
 
-                // 4. Quick Actions & Preferences
+                // 6. Quick Actions & Preferences
                 const PremiumSectionHeader(title: 'Preferences'),
                 Container(
                   decoration: BoxDecoration(

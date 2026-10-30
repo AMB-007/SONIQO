@@ -57,18 +57,11 @@ class ArtistsView extends StatelessWidget {
                   },
                   child: Column(
                     children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.subtleBorder, width: 1.5),
-                        ),
-                        child: PremiumArtwork(
-                          size: 78,
-                          isCircular: true,
-                          artworkPath: repArt,
-                          artworkBytes: repBytes,
-                          fallbackIcon: Icons.person_rounded,
-                        ),
+                      ArtistAvatar(
+                        name: artistName,
+                        size: 78,
+                        artworkPath: repArt,
+                        artworkBytes: repBytes,
                       ),
                       const SizedBox(height: 8),
                       Text(
