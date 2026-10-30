@@ -1,0 +1,602 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart';
+import '../models/demo_data.dart';
+import '../models/playlist.dart';
+import '../models/song.dart';
+
+/// Embedded local SQLite database engine for SONIQO.
+/// Completely eliminates remote FastAPI/MySQL requirements, enabling 100% offline playback.
+class LocalDatabaseService {
+  static final LocalDatabaseService instance = LocalDatabaseService._internal();
+
+  LocalDatabaseService._internal();
+
+  factory LocalDatabaseService() => instance;
+
+  Database? _db;
+  Future<Database>? _initDbFuture;
+
+  Future<Database> get database async {
+    if (_db != null && _db!.isOpen) return _db!;
+    _initDbFuture ??= _initDatabase();
+    try {
+      _db = await _initDbFuture!;
+      return _db!;
+    } catch (_) {
+      _initDbFuture = null;
+      rethrow;
+    }
+  }
+
+  Future<void> close() async {
+    if (_db != null && _db!.isOpen) {
+      await _db!.close();
+      _db = null;
+    }
+    _initDbFuture = null;
+  }
+
+  Future<Database> _initDatabase() async {
+    String dbPath;
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      dbPath = p.join(appDir.path, 'soniqo_local.db');
+    } catch (_) {
+      final dbFolder = await getDatabasesPath();
+      dbPath = p.join(dbFolder, 'soniqo_local.db');
+    }
+
+    final dir = Directory(p.dirname(dbPath));
+    if (!dir.existsSync()) {
+      try {
+        dir.createSync(recursive: true);
+      } catch (_) {}
+    }
+
+    return await openDatabase(
+      dbPath,
+      version: 2,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+      onOpen: (db) async {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS excluded_songs (
+            normalized_path TEXT PRIMARY KEY,
+            content_hash TEXT,
+            excluded_at INTEGER NOT NULL
+          );
+        ''');
+      },
+    );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS excluded_songs (
+          normalized_path TEXT PRIMARY KEY,
+          content_hash TEXT,
+          excluded_at INTEGER NOT NULL
+        );
+      ''');
+    }
+  }
+
+  Future<void> _onCreate(Database db, int version) async {
+    final batch = db.batch();
+
+    // 1. Songs table
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS songs (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        artist TEXT NOT NULL,
+        album TEXT NOT NULL,
+        file_path TEXT NOT NULL,
+        normalized_path TEXT NOT NULL UNIQUE,
+        file_name TEXT NOT NULL,
+        file_format TEXT NOT NULL,
+        file_size_bytes INTEGER,
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        track_number INTEGER NOT NULL DEFAULT 1,
+        date_added INTEGER NOT NULL,
+        last_played_at INTEGER,
+        is_favorite INTEGER NOT NULL DEFAULT 0,
+        is_available INTEGER NOT NULL DEFAULT 1,
+        artwork_path TEXT,
+        language TEXT,
+        language_verified INTEGER NOT NULL DEFAULT 0,
+        secondary_languages TEXT,
+        content_hash TEXT,
+        play_count INTEGER NOT NULL DEFAULT 0,
+        source_type TEXT NOT NULL DEFAULT 'LOCAL_FILE',
+        genres_csv TEXT,
+        moods_csv TEXT
+      );
+    ''');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_artist ON songs (artist);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_album ON songs (album);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_fav ON songs (is_favorite);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_lang ON songs (language);');
+
+    // 2. Playlists table
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS playlists (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        created_at INTEGER NOT NULL
+      );
+    ''');
+
+    // 3. Playlist Songs Junction
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS playlist_songs (
+        playlist_id TEXT NOT NULL,
+        song_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        PRIMARY KEY (playlist_id, song_id),
+        FOREIGN KEY (playlist_id) REFERENCES playlists (id) ON DELETE CASCADE,
+        FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE
+      );
+    ''');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_pl_songs_pos ON playlist_songs (playlist_id, position);');
+
+    // 4. Playback History
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS playback_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        song_id TEXT NOT NULL,
+        played_at INTEGER NOT NULL,
+        duration_listened_ms INTEGER NOT NULL,
+        FOREIGN KEY (song_id) REFERENCES songs (id) ON DELETE CASCADE
+      );
+    ''');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_history_time ON playback_history (played_at DESC);');
+
+    // 5. EQ Presets
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS eq_presets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        is_built_in INTEGER NOT NULL DEFAULT 0,
+        band_levels_json TEXT NOT NULL,
+        bass_boost INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      );
+    ''');
+
+    // 6. Key-Value Settings & Profile
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    ''');
+
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS profile_info (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    ''');
+
+    // Seed initial demo songs atomically in the same batch
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    for (final s in DemoData.initialSongs) {
+      batch.insert('songs', {
+        'id': s.id,
+        'title': s.title,
+        'artist': s.artist,
+        'album': s.album,
+        'file_path': s.filePath ?? '',
+        'normalized_path': s.filePath?.toLowerCase() ?? s.id,
+        'file_name': '${s.title}.mp3',
+        'file_format': s.fileFormat,
+        'duration_ms': s.duration.inMilliseconds,
+        'track_number': s.trackNumber,
+        'date_added': now,
+        'is_favorite': s.id == 'demo_1' || s.id == 'demo_3' ? 1 : 0,
+        'is_available': 1,
+        'language': s.language,
+        'source_type': 'DEMO',
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+
+    await batch.commit(noResult: true);
+  }
+
+  // ===========================================================================
+  // SONG OPERATIONS
+  // ===========================================================================
+
+  Future<List<Song>> getAllSongs() async {
+    try {
+      final db = await database;
+      final rows = await db.query('songs', orderBy: 'date_added DESC');
+      return rows.map(_songFromRow).toList();
+    } catch (e) {
+      debugPrint('[LocalDB] getAllSongs error: $e');
+      return [];
+    }
+  }
+
+  Future<void> insertSongsBatch(List<Song> songs) async {
+    if (songs.isEmpty) return;
+    final db = await database;
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+      final now = DateTime.now().millisecondsSinceEpoch;
+
+      for (final s in songs) {
+        batch.insert(
+          'songs',
+          {
+            'id': s.id,
+            'title': s.title,
+            'artist': s.artist,
+            'album': s.album,
+            'file_path': s.filePath ?? '',
+            'normalized_path': s.filePath?.toLowerCase() ?? s.id,
+            'file_name': s.filePath != null ? p.basename(s.filePath!) : s.title,
+            'file_format': s.fileFormat,
+            'file_size_bytes': s.fileSizeBytes,
+            'duration_ms': s.duration.inMilliseconds,
+            'track_number': s.trackNumber,
+            'date_added': s.addedAt?.millisecondsSinceEpoch ?? now,
+            'is_favorite': 0,
+            'is_available': s.isAvailable ? 1 : 0,
+            'artwork_path': s.artworkPath,
+            'language': s.language,
+            'language_verified': s.languageVerified ? 1 : 0,
+            'secondary_languages': s.secondaryLanguages,
+            'content_hash': s.contentHash,
+            'play_count': s.playCount,
+            'source_type': s.sourceType,
+            'genres_csv': s.genres.join(','),
+            'moods_csv': s.moods.join(','),
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  Future<void> updateSong(Song s) async {
+    final db = await database;
+    await db.update(
+      'songs',
+      {
+        'title': s.title,
+        'artist': s.artist,
+        'album': s.album,
+        'artwork_path': s.artworkPath,
+        'language': s.language,
+        'language_verified': s.languageVerified ? 1 : 0,
+        'secondary_languages': s.secondaryLanguages,
+        'play_count': s.playCount,
+        'genres_csv': s.genres.join(','),
+        'moods_csv': s.moods.join(','),
+      },
+      where: 'id = ?',
+      whereArgs: [s.id],
+    );
+  }
+
+  Future<void> setFavorite(String songId, bool isFavorite) async {
+    final db = await database;
+    await db.update(
+      'songs',
+      {'is_favorite': isFavorite ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [songId],
+    );
+  }
+
+  Future<Set<String>> getFavoriteSongIds() async {
+    try {
+      final db = await database;
+      final rows = await db.query('songs', columns: ['id'], where: 'is_favorite = 1');
+      return rows.map((r) => r['id'].toString()).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> recordPlay(String songId, {int durationMs = 0}) async {
+    final db = await database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    await db.transaction((txn) async {
+      await txn.rawUpdate(
+        'UPDATE songs SET play_count = play_count + 1, last_played_at = ? WHERE id = ?',
+        [now, songId],
+      );
+      await txn.insert('playback_history', {
+        'song_id': songId,
+        'played_at': now,
+        'duration_listened_ms': durationMs,
+      });
+    });
+  }
+
+  Future<void> bulkUpdateLanguage(
+    List<String> songIds,
+    String language, {
+    bool verified = true,
+    String? secondaryLanguages,
+  }) async {
+    if (songIds.isEmpty) return;
+    final db = await database;
+    final placeholders = List.filled(songIds.length, '?').join(',');
+
+    await db.rawUpdate(
+      '''
+      UPDATE songs 
+      SET language = ?, language_verified = ?, secondary_languages = COALESCE(?, secondary_languages)
+      WHERE id IN ($placeholders)
+      ''',
+      [language, verified ? 1 : 0, secondaryLanguages, ...songIds],
+    );
+  }
+
+  // ===========================================================================
+  // PLAYLIST OPERATIONS
+  // ===========================================================================
+
+  Future<List<Playlist>> getAllPlaylists() async {
+    try {
+      final db = await database;
+      final plRows = await db.query('playlists', orderBy: 'created_at ASC');
+      final List<Playlist> results = [];
+
+      for (final pl in plRows) {
+        final plId = pl['id'].toString();
+        final songRows = await db.rawQuery('''
+          SELECT s.* FROM songs s
+          INNER JOIN playlist_songs ps ON s.id = ps.song_id
+          WHERE ps.playlist_id = ?
+          ORDER BY ps.position ASC
+        ''', [plId]);
+
+        final songs = songRows.map(_songFromRow).toList();
+        // Silently remove legacy empty seed playlists if present from older installations
+        if (songs.isEmpty && (plId == 'pl_soniqo_1' || plId == 'pl_soniqo_2')) {
+          await db.delete('playlists', where: 'id = ?', whereArgs: [plId]);
+          continue;
+        }
+        results.add(
+          Playlist(
+            id: plId,
+            name: pl['name']?.toString() ?? 'Playlist',
+            description: pl['description']?.toString(),
+            songs: songs,
+            createdAt: pl['created_at'] != null
+                ? DateTime.fromMillisecondsSinceEpoch(pl['created_at'] as int)
+                : DateTime.now(),
+          ),
+        );
+      }
+      return results;
+    } catch (e) {
+      debugPrint('[LocalDB] getAllPlaylists error: $e');
+      return [];
+    }
+  }
+
+  Future<Playlist> createPlaylist(String name, {String? description}) async {
+    final db = await database;
+    final id = 'pl_${DateTime.now().millisecondsSinceEpoch}';
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    await db.insert('playlists', {
+      'id': id,
+      'name': name,
+      'description': description,
+      'created_at': now,
+    });
+
+    return Playlist(id: id, name: name, description: description, songs: []);
+  }
+
+  Future<void> addSongToPlaylist(String playlistId, String songId) async {
+    final db = await database;
+    final countRes = await db.rawQuery(
+      'SELECT COUNT(*) as cnt FROM playlist_songs WHERE playlist_id = ?',
+      [playlistId],
+    );
+    final pos = Sqflite.firstIntValue(countRes) ?? 0;
+
+    await db.insert(
+      'playlist_songs',
+      {
+        'playlist_id': playlistId,
+        'song_id': songId,
+        'position': pos,
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
+  Future<void> removeSongFromPlaylist(String playlistId, String songId) async {
+    final db = await database;
+    await db.delete(
+      'playlist_songs',
+      where: 'playlist_id = ? AND song_id = ?',
+      whereArgs: [playlistId, songId],
+    );
+  }
+
+  Future<void> deletePlaylist(String playlistId) async {
+    final db = await database;
+    await db.delete('playlists', where: 'id = ?', whereArgs: [playlistId]);
+  }
+
+  // ===========================================================================
+  // SETTINGS & PROFILE
+  // ===========================================================================
+
+  Future<String?> getSetting(String key) async {
+    final db = await database;
+    final rows = await db.query('app_settings', where: 'key = ?', whereArgs: [key]);
+    if (rows.isNotEmpty) return rows.first['value']?.toString();
+    return null;
+  }
+
+  Future<void> setSetting(String key, String value) async {
+    final db = await database;
+    await db.insert(
+      'app_settings',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<Map<String, dynamic>> getProfileStats() async {
+    final db = await database;
+    final songsCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM songs')) ?? 0;
+    final favCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM songs WHERE is_favorite = 1')) ?? 0;
+    final plCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM playlists')) ?? 0;
+    final artistsCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(DISTINCT artist) FROM songs')) ?? 0;
+    final albumsCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(DISTINCT album) FROM songs')) ?? 0;
+    final totalMs = Sqflite.firstIntValue(await db.rawQuery('SELECT SUM(duration_listened_ms) FROM playback_history')) ?? 0;
+
+    return {
+      'totalSongs': songsCount,
+      'favorites': favCount,
+      'playlists': plCount,
+      'artists': artistsCount,
+      'albums': albumsCount,
+      'listeningTimeMinutes': (totalMs / 60000).round(),
+    };
+  }
+
+  Future<void> clearSongs() async {
+    final db = await database;
+    await db.delete('songs');
+    await db.delete('playlist_songs');
+  }
+
+  Future<void> clearHistory() async {
+    final db = await database;
+    await db.delete('playback_history');
+  }
+
+  /// Permanently removes a song from SONIQO's local library database and playlist associations,
+  /// preserving historical listening records where meaningful, and recording an exclusion so it
+  /// is not re-imported on future library rescans.
+  Future<void> removeSongFromLibrary(String songId, {bool excludeFromFutureScans = true}) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      if (excludeFromFutureScans) {
+        final songRows = await txn.query('songs', where: 'id = ?', whereArgs: [songId]);
+        if (songRows.isNotEmpty) {
+          final sRow = songRows.first;
+          final normPath = sRow['normalized_path']?.toString();
+          final hash = sRow['content_hash']?.toString();
+          if (normPath != null && normPath.isNotEmpty) {
+            await txn.insert(
+              'excluded_songs',
+              {
+                'normalized_path': normPath,
+                'content_hash': hash,
+                'excluded_at': DateTime.now().millisecondsSinceEpoch,
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+          }
+        }
+      }
+      await txn.delete('playlist_songs', where: 'song_id = ?', whereArgs: [songId]);
+      await txn.delete('songs', where: 'id = ?', whereArgs: [songId]);
+    });
+  }
+
+  /// Batch removes multiple songs from SONIQO's local library.
+  Future<void> removeSongsFromLibraryBatch(List<String> songIds, {bool excludeFromFutureScans = true}) async {
+    if (songIds.isEmpty) return;
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final songId in songIds) {
+        if (excludeFromFutureScans) {
+          final songRows = await txn.query('songs', where: 'id = ?', whereArgs: [songId]);
+          if (songRows.isNotEmpty) {
+            final sRow = songRows.first;
+            final normPath = sRow['normalized_path']?.toString();
+            final hash = sRow['content_hash']?.toString();
+            if (normPath != null && normPath.isNotEmpty) {
+              await txn.insert(
+                'excluded_songs',
+                {
+                  'normalized_path': normPath,
+                  'content_hash': hash,
+                  'excluded_at': DateTime.now().millisecondsSinceEpoch,
+                },
+                conflictAlgorithm: ConflictAlgorithm.replace,
+              );
+            }
+          }
+        }
+        await txn.delete('playlist_songs', where: 'song_id = ?', whereArgs: [songId]);
+        await txn.delete('songs', where: 'id = ?', whereArgs: [songId]);
+      }
+    });
+  }
+
+  /// Fetches all excluded normalized paths to prevent re-importing on directory rescans.
+  Future<Set<String>> getExcludedNormalizedPaths() async {
+    try {
+      final db = await database;
+      final rows = await db.query('excluded_songs', columns: ['normalized_path']);
+      return rows.map((r) => r['normalized_path'].toString().toLowerCase()).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Clears all library exclusions so all files can be scanned again if requested.
+  Future<void> clearExclusions() async {
+    final db = await database;
+    await db.delete('excluded_songs');
+  }
+
+  // ===========================================================================
+  // HELPER DESERIALIZER
+  // ===========================================================================
+
+  static Song _songFromRow(Map<String, dynamic> row) {
+    final genresCsv = row['genres_csv']?.toString() ?? '';
+    final moodsCsv = row['moods_csv']?.toString() ?? '';
+
+    return Song(
+      id: row['id'].toString(),
+      title: row['title']?.toString() ?? 'Unknown Title',
+      artist: row['artist']?.toString() ?? 'Unknown Artist',
+      album: row['album']?.toString() ?? 'Unknown Album',
+      filePath: row['file_path']?.toString(),
+      duration: Duration(milliseconds: row['duration_ms'] as int? ?? 0),
+      trackNumber: row['track_number'] as int? ?? 1,
+      isDemo: row['source_type'] == 'DEMO',
+      fileFormat: row['file_format']?.toString() ?? 'AUDIO',
+      fileSizeBytes: row['file_size_bytes'] as int?,
+      addedAt: row['date_added'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(row['date_added'] as int)
+          : null,
+      isAvailable: (row['is_available'] as int? ?? 1) == 1,
+      artworkPath: row['artwork_path']?.toString(),
+      language: row['language']?.toString(),
+      languageVerified: (row['language_verified'] as int? ?? 0) == 1,
+      secondaryLanguages: row['secondary_languages']?.toString(),
+      contentHash: row['content_hash']?.toString(),
+      playCount: row['play_count'] as int? ?? 0,
+      sourceType: row['source_type']?.toString() ?? 'LOCAL_FILE',
+      genres: genresCsv.isNotEmpty ? genresCsv.split(',').map((s) => s.trim()).toList() : [],
+      moods: moodsCsv.isNotEmpty ? moodsCsv.split(',').map((s) => s.trim()).toList() : [],
+    );
+  }
+}

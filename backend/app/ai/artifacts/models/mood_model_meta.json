@@ -1,0 +1,63 @@
+{
+  "task_name": "mood",
+  "version": "1.0.0-synthetic",
+  "model_type": "RandomForestClassifier",
+  "artifact_file": "mood_pipeline.joblib",
+  "trained_at": "2026-10-13T09:45:25.333797",
+  "training_duration_seconds": 0.52,
+  "input_features": {
+    "numeric": [
+      "tempo_bpm",
+      "energy",
+      "danceability",
+      "valence",
+      "acousticness",
+      "instrumentalness",
+      "speechiness",
+      "liveness",
+      "loudness_dbfs_estimate",
+      "duration_seconds"
+    ],
+    "categorical": [
+      "vocal_type",
+      "production_style",
+      "musical_key",
+      "musical_mode",
+      "time_signature",
+      "listening_context",
+      "release_decade",
+      "explicit_content",
+      "has_lyrics"
+    ]
+  },
+  "classes": [
+    "Angry",
+    "Energetic",
+    "Epic",
+    "Fearful/Tense",
+    "Focused",
+    "Happy",
+    "Hopeful",
+    "Mysterious",
+    "Neutral/Background",
+    "Playful",
+    "Relaxed",
+    "Romantic",
+    "Sad",
+    "Sensual",
+    "Spiritual"
+  ],
+  "metrics": {
+    "accuracy": 0.4237,
+    "macro_precision": 0.3631,
+    "macro_recall": 0.333,
+    "macro_f1": 0.2993,
+    "weighted_f1": 0.3559
+  },
+  "baseline_metrics": {
+    "algorithm": "DummyClassifier (most_frequent)",
+    "accuracy": 0.1203,
+    "macro_f1": 0.0143
+  },
+  "disclaimer": "These results measure performance on synthetic data generated using artificial feature-label relationships. They do not establish predictive accuracy on real music."
+}

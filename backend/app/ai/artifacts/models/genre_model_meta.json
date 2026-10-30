@@ -1,0 +1,70 @@
+{
+  "task_name": "genre",
+  "version": "1.0.0-synthetic",
+  "model_type": "RandomForestClassifier",
+  "artifact_file": "genre_pipeline.joblib",
+  "trained_at": "2026-10-13T09:45:24.051609",
+  "training_duration_seconds": 0.51,
+  "input_features": {
+    "numeric": [
+      "tempo_bpm",
+      "energy",
+      "danceability",
+      "valence",
+      "acousticness",
+      "instrumentalness",
+      "speechiness",
+      "liveness",
+      "loudness_dbfs_estimate",
+      "duration_seconds"
+    ],
+    "categorical": [
+      "vocal_type",
+      "production_style",
+      "musical_key",
+      "musical_mode",
+      "time_signature",
+      "listening_context",
+      "release_decade",
+      "explicit_content",
+      "has_lyrics"
+    ]
+  },
+  "classes": [
+    "Acoustic/Singer-Songwriter",
+    "Ambient/New Age",
+    "Blues",
+    "Children's Music",
+    "Classical",
+    "Comedy/Novelty",
+    "Country",
+    "Devotional/Spiritual",
+    "Electronic",
+    "Experimental",
+    "Folk/Traditional",
+    "Hip-Hop/Rap",
+    "Jazz",
+    "Latin",
+    "Metal",
+    "Pop",
+    "Punk",
+    "R&B/Soul",
+    "Reggae/Ska",
+    "Rock",
+    "Soundtrack/Score",
+    "World/Fusion"
+  ],
+  "metrics": {
+    "accuracy": 0.1127,
+    "macro_precision": 0.0252,
+    "macro_recall": 0.0455,
+    "macro_f1": 0.0196,
+    "weighted_f1": 0.0416
+  },
+  "baseline_metrics": {
+    "algorithm": "DummyClassifier (most_frequent)",
+    "accuracy": 0.1197,
+    "macro_f1": 0.0097
+  },
+  "disclaimer": "These results measure performance on synthetic data generated using artificial feature-label relationships. They do not establish predictive accuracy on real music."
+}

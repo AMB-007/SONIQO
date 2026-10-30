@@ -1,0 +1,70 @@
+{
+  "task_name": "language",
+  "version": "1.0.0-synthetic",
+  "model_type": "RandomForestClassifier",
+  "artifact_file": "language_pipeline.joblib",
+  "trained_at": "2026-10-13T09:45:26.481030",
+  "training_duration_seconds": 0.52,
+  "input_features": {
+    "numeric": [
+      "tempo_bpm",
+      "energy",
+      "danceability",
+      "valence",
+      "acousticness",
+      "instrumentalness",
+      "speechiness",
+      "liveness",
+      "loudness_dbfs_estimate",
+      "duration_seconds"
+    ],
+    "categorical": [
+      "vocal_type",
+      "production_style",
+      "musical_key",
+      "musical_mode",
+      "time_signature",
+      "listening_context",
+      "release_decade",
+      "explicit_content",
+      "has_lyrics"
+    ]
+  },
+  "classes": [
+    "Arabic",
+    "Assamese",
+    "Bengali",
+    "English",
+    "French",
+    "Gujarati",
+    "Hindi",
+    "Instrumental/No Lyrics",
+    "Japanese",
+    "Kannada",
+    "Korean",
+    "Malayalam",
+    "Mandarin Chinese",
+    "Marathi",
+    "Odia",
+    "Other/Multilingual",
+    "Portuguese",
+    "Punjabi",
+    "Spanish",
+    "Tamil",
+    "Telugu",
+    "Urdu"
+  ],
+  "metrics": {
+    "accuracy": 0.146,
+    "macro_precision": 0.0373,
+    "macro_recall": 0.0439,
+    "macro_f1": 0.0196,
+    "weighted_f1": 0.06
+  },
+  "baseline_metrics": {
+    "algorithm": "DummyClassifier (most_frequent)",
+    "accuracy": 0.158,
+    "macro_f1": 0.0124
+  },
+  "disclaimer": "These results measure performance on synthetic data generated using artificial feature-label relationships. They do not establish predictive accuracy on real music."
+}

@@ -1,0 +1,1684 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import '../models/demo_data.dart';
+import '../models/playlist.dart';
+import '../models/smart_playlist.dart';
+import '../models/song.dart';
+import '../services/api_client.dart';
+import '../services/audio_player_service.dart';
+import '../services/artwork_cache_service.dart';
+import '../services/equalizer_service.dart';
+import '../services/local_database_service.dart';
+import '../services/music_import_service.dart';
+import '../services/permission_service.dart';
+import 'package:just_audio/just_audio.dart' show ProcessingState;
+import '../services/playback_diagnostics_service.dart';
+
+/// Available sorting modes for library views.
+enum SongSortOption {
+  title,
+  artist,
+  album,
+  dateAdded,
+  duration,
+  mostPlayed,
+}
+
+/// Central state controller managing the audio playback engine,
+/// local music import, smart library catalog, language & mood organization,
+/// queue, preferences, and local SQLite offline persistence.
+class MusicPlayerController extends ChangeNotifier {
+  final AudioPlayerService _audioService;
+  final ApiClient _apiClient;
+  final LocalDatabaseService _localDb;
+  final Set<String> _existingNormalizedPaths = {};
+  final Set<String> _existingContentHashes = {};
+  final Set<String> _excludedNormalizedPaths = {};
+
+  ThemeMode _themeMode = ThemeMode.dark;
+  int _navIndex = 0;
+  String _searchQuery = '';
+
+  // Active virtual filters
+  String? _selectedLanguageFilter;
+  String? _selectedMoodFilter;
+  String? _selectedGenreFilter;
+  String? _selectedAlbumFilter;
+  String? _selectedArtistFilter;
+  SmartPlaylist? _activeSmartPlaylist;
+  SongSortOption _sortOption = SongSortOption.dateAdded;
+
+  final List<Song> _songs = List<Song>.from(DemoData.initialSongs);
+  final List<Song> _recentlyPlayed = [];
+  final Set<String> _favoriteIds = {'demo_1', 'demo_3'};
+  final List<Playlist> _playlists = [
+    Playlist(
+      id: 'pl_1',
+      name: 'Late Night Chill',
+      songs: [DemoData.initialSongs[0], DemoData.initialSongs[3]],
+    ),
+    Playlist(
+      id: 'pl_2',
+      name: 'Focus & Work',
+      songs: [DemoData.initialSongs[1], DemoData.initialSongs[2]],
+    ),
+  ];
+
+  List<Song> _queue = [];
+  int _queueIndex = 0;
+  Song? _currentSong;
+
+  bool _isPlaying = false;
+  Duration _currentPosition = Duration.zero;
+  Duration _currentDuration = Duration.zero;
+  double _volume = 0.8;
+  bool _isQueueVisible = false;
+  String? _playbackErrorMessage;
+  String? _statusNotice;
+  String _playbackSourceDescription = 'Playing from Library';
+  String get playbackSourceDescription => _playbackSourceDescription;
+
+  void setPlaybackSourceDescription(String description) {
+    _playbackSourceDescription = description;
+    notifyListeners();
+  }
+
+  // Import State
+  ImportProgress? _importProgress;
+  CancellationToken? _currentImportCancelToken;
+  bool _isImporting = false;
+
+  // Backend synchronization state
+  bool _isBackendConnected = false;
+  bool _isSyncing = false;
+  String? _backendStatusNotice;
+
+  MusicPlayerController({
+    AudioPlayerService? audioService,
+    ApiClient? apiClient,
+    LocalDatabaseService? localDb,
+  })  : _audioService = audioService ?? AudioPlayerService(),
+        _apiClient = apiClient ?? ApiClient(),
+        _localDb = localDb ?? LocalDatabaseService.instance {
+    _currentSong = _songs.isNotEmpty ? _songs.first : null;
+    _queue = List<Song>.from(_songs);
+    _initAudioListeners();
+    _initLocalDatabase();
+    initBackendSync();
+  }
+
+  Future<void> _initLocalDatabase() async {
+    try {
+      final savedSongs = await _localDb.getAllSongs();
+      if (savedSongs.isNotEmpty) {
+        _songs.clear();
+        _songs.addAll(savedSongs);
+        final favIds = await _localDb.getFavoriteSongIds();
+        _favoriteIds.clear();
+        _favoriteIds.addAll(favIds);
+        for (final s in savedSongs) {
+          if (s.filePath != null && s.filePath!.isNotEmpty) {
+            _existingNormalizedPaths.add(MusicImportService.normalizePath(s.filePath!));
+          }
+          if (s.contentHash != null && s.contentHash!.isNotEmpty) {
+            _existingContentHashes.add(s.contentHash!);
+          }
+        }
+        if (_songs.isNotEmpty) {
+          _currentSong = _songs.first;
+          _queue = List<Song>.from(_songs);
+        }
+      }
+
+      final savedPlaylists = await _localDb.getAllPlaylists();
+      if (savedPlaylists.isNotEmpty) {
+        _playlists.clear();
+        _playlists.addAll(savedPlaylists);
+      }
+
+      final excluded = await _localDb.getExcludedNormalizedPaths();
+      _excludedNormalizedPaths.clear();
+      _excludedNormalizedPaths.addAll(excluded);
+
+      notifyListeners();
+    } catch (e) {
+      debugPrint('[Controller] Local DB init note: $e');
+    }
+  }
+
+  void _initAudioListeners() {
+    _audioService.onStateChanged = (state) {
+      _isPlaying = state;
+      notifyListeners();
+    };
+
+    _audioService.onProcessingStateChanged = (state) {
+      notifyListeners();
+    };
+
+    _audioService.onPositionChanged = (pos) {
+      _currentPosition = pos;
+      notifyListeners();
+    };
+
+    _audioService.onDurationChanged = (dur) {
+      if (dur > Duration.zero) {
+        _currentDuration = dur;
+        if (_currentSong != null && _currentSong!.duration == Duration.zero) {
+          _currentSong = _currentSong!.copyWith(duration: dur);
+        }
+        notifyListeners();
+      }
+    };
+
+    _audioService.onCurrentSongChanged = (song) {
+      _currentSong = song;
+      final qIdx = _queue.indexWhere((s) => s.id == song.id);
+      if (qIdx >= 0) {
+        _queueIndex = qIdx;
+      }
+      notifyListeners();
+    };
+
+    _audioService.onTrackCompleted = () {
+      _handleSongCompletion();
+    };
+
+    _audioService.onError = (err) {
+      _playbackErrorMessage = err;
+      _isPlaying = false;
+      notifyListeners();
+    };
+  }
+
+  void _handleSongCompletion() {
+    if (_currentSong != null) {
+      // Increment play count locally
+      final updatedPlayCount = _currentSong!.playCount + 1;
+      final updated = _currentSong!.copyWith(playCount: updatedPlayCount);
+      _updateSongInMemory(updated);
+
+      _localDb.recordPlay(updated.id, durationMs: updated.duration.inMilliseconds).catchError((_) {});
+      if (updated.dbId != null) {
+        _apiClient.recordHistory(updated.dbId!).catchError((_) => false);
+        _apiClient.updateSongMetadata(updated.dbId!, {'play_count': updatedPlayCount}).catchError((_) => null);
+      }
+    }
+    nextSong(autoAdvance: true);
+  }
+
+  // =========================================================================
+  // GETTERS
+  // =========================================================================
+
+  ThemeMode get themeMode => _themeMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
+  int get navIndex => _navIndex;
+  String get searchQuery => _searchQuery;
+
+  String? get selectedLanguageFilter => _selectedLanguageFilter;
+  String? get selectedMoodFilter => _selectedMoodFilter;
+  String? get selectedGenreFilter => _selectedGenreFilter;
+  String? get selectedAlbumFilter => _selectedAlbumFilter;
+  String? get selectedArtistFilter => _selectedArtistFilter;
+  SmartPlaylist? get activeSmartPlaylist => _activeSmartPlaylist;
+  SongSortOption get sortOption => _sortOption;
+
+  ImportProgress? get importProgress => _importProgress;
+  bool get isImporting => _isImporting;
+
+  List<Song> get allSongs => List.unmodifiable(_songs);
+  List<Song> get importedSongs => _songs.where((s) => !s.isDemo).toList();
+  List<Song> get demoSongs => _songs.where((s) => s.isDemo).toList();
+  List<Song> get recentlyPlayed => List.unmodifiable(_recentlyPlayed);
+  Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
+  List<Playlist> get playlists => List.unmodifiable(_playlists);
+  List<Song> get playbackQueue => List.unmodifiable(_queue);
+  int get queueIndex => _queueIndex;
+  Song? get currentSong => _currentSong;
+  bool get isPlaying => _isPlaying;
+  bool get isBuffering => _audioService.isBuffering;
+  ProcessingState get processingState => _audioService.processingState;
+
+  Map<String, dynamic> getDiagnosticSnapshot() {
+    return PlaybackDiagnosticsService.instance.getSnapshot(
+      isInitialized: true,
+      selectedTrackId: _currentSong?.id,
+      selectedTrackTitle: _currentSong?.title,
+      processingState: _audioService.processingState.name,
+      isPlaying: _isPlaying,
+      isBuffering: _audioService.isBuffering,
+      position: _currentPosition,
+      duration: _currentDuration,
+      queueSize: _queue.length,
+      queueIndex: _queueIndex,
+      lastError: _playbackErrorMessage,
+    );
+  }
+  Duration get currentPosition => _currentPosition;
+  Duration get currentDuration => _currentDuration > Duration.zero
+      ? _currentDuration
+      : (_currentSong?.duration ?? Duration.zero);
+  double get volume => _volume;
+  bool get isQueueVisible => _isQueueVisible;
+  String? get playbackErrorMessage => _playbackErrorMessage;
+  String? get statusNotice => _statusNotice;
+
+  bool get isBackendConnected => _isBackendConnected;
+  bool get isSyncing => _isSyncing;
+  String? get backendStatusNotice => _backendStatusNotice;
+
+  EqualizerService get equalizerService => EqualizerService.instance;
+  AudioPlayerService get audioService => _audioService;
+  LocalDatabaseService get localDatabase => _localDb;
+  PlaybackRepeatMode get repeatMode => _audioService.repeatMode;
+  bool get isShuffleEnabled => _audioService.isShuffleEnabled;
+
+  void cycleRepeatMode() {
+    _audioService.cycleRepeatMode();
+    notifyListeners();
+  }
+
+  void toggleShuffle() {
+    _audioService.toggleShuffle();
+    notifyListeners();
+  }
+
+  List<Song> get favoriteSongs {
+    return _songs.where((s) => _favoriteIds.contains(s.id)).toList();
+  }
+
+  Map<String, List<Song>> get folderMap {
+    final map = <String, List<Song>>{};
+    for (final song in _songs) {
+      final fp = song.filePath;
+      if (fp != null && fp.isNotEmpty && !fp.startsWith('http') && !fp.startsWith('asset:')) {
+        try {
+          final dir = File(fp).parent.path;
+          map.putIfAbsent(dir, () => []).add(song);
+        } catch (_) {
+          map.putIfAbsent('General Audio', () => []).add(song);
+        }
+      } else {
+        map.putIfAbsent('Internal Audio', () => []).add(song);
+      }
+    }
+    return map;
+  }
+
+  /// Title describing the currently selected collection in the main view.
+  String get activeFilterTitle {
+    if (_activeSmartPlaylist != null) {
+      return _activeSmartPlaylist!.name;
+    }
+    if (_selectedLanguageFilter != null) {
+      return '$_selectedLanguageFilter Songs';
+    }
+    if (_selectedMoodFilter != null) {
+      return '$_selectedMoodFilter Mood';
+    }
+    if (_selectedGenreFilter != null) {
+      return '$_selectedGenreFilter Collection';
+    }
+    if (_selectedArtistFilter != null) {
+      return 'Artist: $_selectedArtistFilter';
+    }
+    if (_selectedAlbumFilter != null) {
+      return 'Album: $_selectedAlbumFilter';
+    }
+    if (_searchQuery.trim().isNotEmpty) {
+      return 'Search: "$_searchQuery"';
+    }
+    return 'All Songs';
+  }
+
+  /// Filtered, smart-evaluated, searched, and sorted songs for the library view.
+  List<Song> get filteredSongs {
+    var result = List<Song>.from(_songs);
+
+    // 1. Smart playlist evaluation
+    if (_activeSmartPlaylist != null) {
+      result = _activeSmartPlaylist!.filter(result);
+    }
+
+    // 2. Language filter
+    if (_selectedLanguageFilter != null) {
+      final target = _selectedLanguageFilter!.toLowerCase().trim();
+      if (target == 'unknown' || target == 'unknown / other') {
+        result = result.where((s) {
+          final l = s.language?.toLowerCase().trim() ?? '';
+          return l.isEmpty || l == 'unknown' || l == 'unknown / other' || !MusicLanguages.isKnown(s.language);
+        }).toList();
+      } else {
+        result = result.where((s) {
+          final l = s.language?.toLowerCase().trim() ?? '';
+          final sec = s.secondaryLanguages?.toLowerCase().trim() ?? '';
+          return l == target || sec.contains(target);
+        }).toList();
+      }
+    }
+
+    // 3. Mood filter
+    if (_selectedMoodFilter != null) {
+      final target = _selectedMoodFilter!.toLowerCase().trim();
+      if (target == 'unclassified') {
+        result = result.where((s) => s.moods.isEmpty).toList();
+      } else {
+        result = result.where((s) => s.moods.any((m) => m.toLowerCase().contains(target))).toList();
+      }
+    }
+
+    // 4. Genre filter
+    if (_selectedGenreFilter != null) {
+      final target = _selectedGenreFilter!.toLowerCase().trim();
+      result = result.where((s) => s.genres.any((g) => g.toLowerCase().contains(target))).toList();
+    }
+
+    // 5. Album & Artist filters
+    if (_selectedAlbumFilter != null) {
+      result = result.where((s) => s.album == _selectedAlbumFilter).toList();
+    }
+    if (_selectedArtistFilter != null) {
+      result = result.where((s) => s.artist == _selectedArtistFilter).toList();
+    }
+
+    // 6. Search query
+    if (_searchQuery.trim().isNotEmpty) {
+      final q = _searchQuery.trim().toLowerCase();
+      result = result.where((s) {
+        return s.title.toLowerCase().contains(q) ||
+            s.artist.toLowerCase().contains(q) ||
+            s.album.toLowerCase().contains(q) ||
+            (s.language?.toLowerCase().contains(q) ?? false) ||
+            s.moods.any((m) => m.toLowerCase().contains(q)) ||
+            s.genres.any((g) => g.toLowerCase().contains(q)) ||
+            s.fileFormat.toLowerCase().contains(q);
+      }).toList();
+    }
+
+    // 7. Sorting
+    switch (_sortOption) {
+      case SongSortOption.title:
+        result.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+        break;
+      case SongSortOption.artist:
+        result.sort((a, b) => a.artist.toLowerCase().compareTo(b.artist.toLowerCase()));
+        break;
+      case SongSortOption.album:
+        result.sort((a, b) => a.album.toLowerCase().compareTo(b.album.toLowerCase()));
+        break;
+      case SongSortOption.duration:
+        result.sort((a, b) => b.duration.compareTo(a.duration));
+        break;
+      case SongSortOption.mostPlayed:
+        result.sort((a, b) => b.playCount.compareTo(a.playCount));
+        break;
+      case SongSortOption.dateAdded:
+        result.sort((a, b) => (b.addedAt ?? DateTime(2000)).compareTo(a.addedAt ?? DateTime(2000)));
+        break;
+    }
+
+    return result;
+  }
+
+  // =========================================================================
+  // DYNAMIC COUNTS FOR SIDEBAR & CARDS (Backed by actual library state)
+  // =========================================================================
+
+  int countForLanguage(String language) {
+    final target = language.toLowerCase().trim();
+    if (target == 'unknown' || target == 'unknown / other') {
+      return _songs.where((s) {
+        final l = s.language?.toLowerCase().trim() ?? '';
+        return l.isEmpty || l == 'unknown' || l == 'unknown / other' || !MusicLanguages.isKnown(s.language);
+      }).length;
+    }
+    return _songs.where((s) {
+      final l = s.language?.toLowerCase().trim() ?? '';
+      final sec = s.secondaryLanguages?.toLowerCase().trim() ?? '';
+      return l == target || sec.contains(target);
+    }).length;
+  }
+
+  int countForMood(String mood) {
+    final target = mood.toLowerCase().trim();
+    if (target == 'unclassified') {
+      return _songs.where((s) => s.moods.isEmpty).length;
+    }
+    return _songs.where((s) => s.moods.any((m) => m.toLowerCase().contains(target))).length;
+  }
+
+  int countForGenre(String genre) {
+    final target = genre.toLowerCase().trim();
+    return _songs.where((s) => s.genres.any((g) => g.toLowerCase().contains(target))).length;
+  }
+
+  int countForArtist(String artist) {
+    return _songs.where((s) => s.artist == artist).length;
+  }
+
+  int countForAlbum(String album) {
+    return _songs.where((s) => s.album == album).length;
+  }
+
+  int countForSmartPlaylist(SmartPlaylist sp) {
+    return sp.filter(_songs).length;
+  }
+
+  int get totalSongsCount => _songs.length;
+  int get missingFilesCount => _songs.where((s) => !s.isAvailable).length;
+
+  Map<String, List<Song>> get albumMap {
+    final map = <String, List<Song>>{};
+    for (final song in _songs) {
+      map.putIfAbsent(song.album, () => []).add(song);
+    }
+    return map;
+  }
+
+  Map<String, List<Song>> get artistMap {
+    final map = <String, List<Song>>{};
+    for (final song in _songs) {
+      for (final artist in song.individualArtists) {
+        map.putIfAbsent(artist, () => []).add(song);
+      }
+    }
+    return map;
+  }
+
+  Set<String> get allGenres {
+    final set = <String>{};
+    for (final song in _songs) {
+      set.addAll(song.genres);
+    }
+    return set;
+  }
+
+  // =========================================================================
+  // VIRTUAL FILTER SELECTION & NAVIGATION
+  // =========================================================================
+
+  void selectLanguageFilter(String? language) {
+    _selectedLanguageFilter = language;
+    _selectedMoodFilter = null;
+    _selectedGenreFilter = null;
+    _selectedAlbumFilter = null;
+    _selectedArtistFilter = null;
+    _activeSmartPlaylist = null;
+    _navIndex = 1;
+    notifyListeners();
+  }
+
+  void selectMoodFilter(String? mood) {
+    _selectedMoodFilter = mood;
+    _selectedLanguageFilter = null;
+    _selectedGenreFilter = null;
+    _selectedAlbumFilter = null;
+    _selectedArtistFilter = null;
+    _activeSmartPlaylist = null;
+    _navIndex = 1;
+    notifyListeners();
+  }
+
+  void selectGenreFilter(String? genre) {
+    _selectedGenreFilter = genre;
+    _selectedLanguageFilter = null;
+    _selectedMoodFilter = null;
+    _selectedAlbumFilter = null;
+    _selectedArtistFilter = null;
+    _activeSmartPlaylist = null;
+    _navIndex = 1;
+    notifyListeners();
+  }
+
+  void selectSmartPlaylist(SmartPlaylist? playlist) {
+    _activeSmartPlaylist = playlist;
+    _selectedLanguageFilter = null;
+    _selectedMoodFilter = null;
+    _selectedGenreFilter = null;
+    _selectedAlbumFilter = null;
+    _selectedArtistFilter = null;
+    _navIndex = 1;
+    notifyListeners();
+  }
+
+  void setSortOption(SongSortOption option) {
+    _sortOption = option;
+    notifyListeners();
+  }
+
+  void clearAllFilters() {
+    _selectedLanguageFilter = null;
+    _selectedMoodFilter = null;
+    _selectedGenreFilter = null;
+    _selectedAlbumFilter = null;
+    _selectedArtistFilter = null;
+    _activeSmartPlaylist = null;
+    _searchQuery = '';
+    notifyListeners();
+  }
+
+  // =========================================================================
+  // LOCAL MUSIC IMPORT & RESCANNING
+  // =========================================================================
+
+  /// Selects a folder and imports audio tracks with optional recursion and live progress.
+  Future<ImportResult> importFolder({required bool recursive}) async {
+    if (_isImporting) {
+      return const ImportResult(
+        importedSongs: [],
+        errorMessage: 'An import operation is already in progress.',
+      );
+    }
+
+    _isImporting = true;
+    _currentImportCancelToken = CancellationToken();
+    notifyListeners();
+
+    try {
+      await PermissionService.requestStorageAndAudioPermissions();
+
+      final allExcludedOrExisting = {..._existingNormalizedPaths, ..._excludedNormalizedPaths};
+      final result = await MusicImportService.pickAndImportFolder(
+        recursive: recursive,
+        existingNormalizedPaths: allExcludedOrExisting,
+        existingContentHashes: _existingContentHashes,
+        cancelToken: _currentImportCancelToken,
+        onProgress: (prog) {
+          _importProgress = prog;
+          notifyListeners();
+        },
+      );
+
+      _isImporting = false;
+      _currentImportCancelToken = null;
+
+      if (result.hasImported) {
+        _songs.insertAll(0, result.importedSongs);
+        if (_currentSong == null || _currentSong!.isDemo) {
+          _currentSong = result.importedSongs.first;
+        }
+        _queue = List<Song>.from(_songs);
+        _statusNotice = 'Imported ${result.importedSongs.length} track(s) from ${result.scannedLocation ?? 'folder'}.';
+
+        // Register folder location for future rescans
+        if (result.scannedLocation != null) {
+          _apiClient.registerImportedLocation(
+            result.scannedLocation!,
+            isRecursive: recursive,
+            songCount: result.importedSongs.length,
+          ).catchError((_) => false);
+        }
+
+        // Asynchronously synchronize imported tracks with MySQL in bulk
+        _persistImportedSongs(result.importedSongs);
+      } else if (result.wasCancelled) {
+        _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
+      } else if (result.duplicateCount > 0) {
+        _statusNotice = '${result.duplicateCount} duplicate file(s) skipped.';
+      } else if (result.errorMessage != null) {
+        _playbackErrorMessage = result.errorMessage;
+      }
+
+      notifyListeners();
+      return result;
+    } finally {
+      _isImporting = false;
+      _currentImportCancelToken = null;
+      notifyListeners();
+    }
+  }
+
+  /// Selects individual audio files to import into library.
+  Future<ImportResult> importAudioFiles() async {
+    if (_isImporting) {
+      return const ImportResult(
+        importedSongs: [],
+        errorMessage: 'An import operation is already in progress.',
+      );
+    }
+
+    _isImporting = true;
+    _currentImportCancelToken = CancellationToken();
+    notifyListeners();
+
+    try {
+      await PermissionService.requestStorageAndAudioPermissions();
+
+      final allExcludedOrExisting = {..._existingNormalizedPaths, ..._excludedNormalizedPaths};
+      final result = await MusicImportService.pickAndImportAudioFiles(
+        existingNormalizedPaths: allExcludedOrExisting,
+        existingContentHashes: _existingContentHashes,
+        cancelToken: _currentImportCancelToken,
+        onProgress: (prog) {
+          _importProgress = prog;
+          notifyListeners();
+        },
+      );
+
+      _isImporting = false;
+      _currentImportCancelToken = null;
+
+      if (result.hasImported) {
+        _songs.insertAll(0, result.importedSongs);
+        if (_currentSong == null || _currentSong!.isDemo) {
+          _currentSong = result.importedSongs.first;
+        }
+        _queue = List<Song>.from(_songs);
+        _statusNotice = 'Imported ${result.importedSongs.length} audio file(s).';
+        _persistImportedSongs(result.importedSongs);
+      } else if (result.duplicateCount > 0) {
+        _statusNotice = '${result.duplicateCount} duplicate file(s) skipped.';
+      } else if (result.errorMessage != null) {
+        _playbackErrorMessage = result.errorMessage;
+      }
+
+      notifyListeners();
+      return result;
+    } finally {
+      _isImporting = false;
+      _currentImportCancelToken = null;
+      notifyListeners();
+    }
+  }
+
+  /// Rescans all registered folder locations for newly added audio tracks safely.
+  Future<void> rescanLibrary() async {
+    if (_isImporting) return;
+
+    _isImporting = true;
+    _currentImportCancelToken = CancellationToken();
+    _statusNotice = 'Rescanning library locations...';
+    notifyListeners();
+
+    try {
+      final locations = await _apiClient.fetchImportedLocations();
+      int totalNew = 0;
+
+      for (final loc in locations) {
+        if (_currentImportCancelToken?.isCancelled ?? false) break;
+        final path = loc['folder_path']?.toString();
+        final isRec = loc['is_recursive'] == true;
+        if (path != null && Directory(path).existsSync()) {
+          final res = await MusicImportService.scanFolder(
+            folderPath: path,
+            recursive: isRec,
+            existingNormalizedPaths: {..._existingNormalizedPaths, ..._excludedNormalizedPaths},
+            existingContentHashes: _existingContentHashes,
+            cancelToken: _currentImportCancelToken,
+          );
+          if (res.hasImported) {
+            totalNew += res.importedSongs.length;
+            _songs.insertAll(0, res.importedSongs);
+            _persistImportedSongs(res.importedSongs);
+          }
+        }
+      }
+
+      if (_currentImportCancelToken?.isCancelled ?? false) {
+        _statusNotice = 'Rescan cancelled.';
+      } else if (totalNew > 0) {
+        _queue = List<Song>.from(_songs);
+        _statusNotice = 'Rescan complete: found $totalNew new track(s).';
+      } else {
+        _statusNotice = 'Rescan complete: library is up to date.';
+      }
+    } catch (_) {
+      _statusNotice = 'Rescan complete.';
+    } finally {
+      _isImporting = false;
+      _currentImportCancelToken = null;
+      notifyListeners();
+    }
+  }
+
+  /// Cancels ongoing import scan safely preserving already parsed tracks.
+  void cancelImport() {
+    _currentImportCancelToken?.cancel();
+    notifyListeners();
+  }
+
+  /// Sends imported song metadata asynchronously to FastAPI using atomic batch requests
+  /// without blocking playback, hammering the backend, or thrashing UI rebuilds.
+  Future<void> _persistImportedSongs(List<Song> newSongs) async {
+    final validSongs = newSongs.where((s) => !s.isDemo).toList();
+    if (validSongs.isEmpty) return;
+
+    // Always persist immediately to local SQLite database (100% offline)
+    try {
+      await _localDb.insertSongsBatch(validSongs);
+    } catch (e) {
+      debugPrint('[Controller] Local DB batch insert note: $e');
+    }
+
+    final stopwatch = Stopwatch()..start();
+    debugPrint('[SONIQO Diagnostic] [${DateTime.now().toIso8601String()}] Bulk persist started for ${validSongs.length} songs');
+
+    const int batchSize = 100;
+    bool hasUpdates = false;
+
+    for (int i = 0; i < validSongs.length; i += batchSize) {
+      final end = (i + batchSize < validSongs.length) ? i + batchSize : validSongs.length;
+      final batch = validSongs.sublist(i, end);
+
+      try {
+        final savedBatch = await _apiClient.bulkCreateSongs(batch);
+        if (savedBatch.isNotEmpty) {
+          final Map<String, int> dbIdMap = {
+            for (final s in savedBatch)
+              if (s.filePath != null && s.dbId != null)
+                MusicImportService.normalizePath(s.filePath!): s.dbId!
+          };
+
+          for (int idx = 0; idx < _songs.length; idx++) {
+            final fp = _songs[idx].filePath;
+            if (fp != null) {
+              final norm = MusicImportService.normalizePath(fp);
+              final newDbId = dbIdMap[norm];
+              if (newDbId != null && _songs[idx].dbId != newDbId) {
+                _songs[idx] = _songs[idx].copyWith(dbId: newDbId);
+                hasUpdates = true;
+              }
+            }
+          }
+
+          if (_currentSong?.filePath != null) {
+            final norm = MusicImportService.normalizePath(_currentSong!.filePath!);
+            final newDbId = dbIdMap[norm];
+            if (newDbId != null && _currentSong!.dbId != newDbId) {
+              _currentSong = _currentSong!.copyWith(dbId: newDbId);
+              hasUpdates = true;
+            }
+          }
+        }
+      } catch (e) {
+        // Backend offline or timeout: tracks remain playable locally
+        debugPrint('[SONIQO Diagnostic] Bulk persist batch offline/fallback: $e');
+      }
+    }
+
+    debugPrint('[SONIQO Diagnostic] [${DateTime.now().toIso8601String()}] [${stopwatch.elapsedMilliseconds}ms] Bulk persist completed');
+
+    if (hasUpdates) {
+      notifyListeners();
+    }
+  }
+
+  // =========================================================================
+  // METADATA & TAG EDITING (Dynamic category updates)
+  // =========================================================================
+
+  /// Updates song metadata (language, moods, genres, title, artist) in memory
+  /// and persists changes to the backend. Updates dynamic categories immediately.
+  Future<void> updateSongMetadata(
+    String songId, {
+    String? title,
+    String? artist,
+    String? album,
+    String? language,
+    bool? languageVerified,
+    String? secondaryLanguages,
+    List<String>? moods,
+    List<String>? genres,
+  }) async {
+    final idx = _songs.indexWhere((s) => s.id == songId);
+    if (idx < 0) return;
+
+    final oldSong = _songs[idx];
+    final updated = oldSong.copyWith(
+      title: title,
+      artist: artist,
+      album: album,
+      language: language,
+      languageVerified: languageVerified ?? true,
+      secondaryLanguages: secondaryLanguages,
+      moods: moods,
+      genres: genres,
+    );
+
+    _updateSongInMemory(updated);
+    notifyListeners();
+
+    _localDb.updateSong(updated).catchError((_) {});
+
+    if (updated.dbId != null) {
+      final payload = <String, dynamic>{};
+      if (title != null) payload['title'] = title;
+      if (artist != null) payload['artist_name'] = artist;
+      if (album != null) payload['album_title'] = album;
+      if (language != null) payload['language'] = language;
+      if (languageVerified != null) payload['language_verified'] = languageVerified;
+      if (secondaryLanguages != null) payload['secondary_languages'] = secondaryLanguages;
+      if (moods != null) payload['moods'] = moods;
+      if (genres != null) payload['genres'] = genres;
+
+      await _apiClient.updateSongMetadata(updated.dbId!, payload).catchError((_) => null);
+    }
+  }
+
+  /// Bulk assigns language to multiple selected songs in-memory and persists to MySQL.
+  /// User manual changes are marked as verified by default and survive rescans.
+  Future<int> bulkUpdateLanguage(
+    List<String> songIds,
+    String language, {
+    bool verified = true,
+    String? secondaryLanguages,
+  }) async {
+    if (songIds.isEmpty) return 0;
+    final norm = MusicLanguages.normalize(language);
+    final targetIds = songIds.toSet();
+    final affectedDbIds = <int>[];
+
+    for (int i = 0; i < _songs.length; i++) {
+      if (targetIds.contains(_songs[i].id)) {
+        final updated = _songs[i].copyWith(
+          language: norm,
+          languageVerified: verified,
+          secondaryLanguages: secondaryLanguages ?? _songs[i].secondaryLanguages,
+        );
+        _songs[i] = updated;
+        if (updated.dbId != null) {
+          affectedDbIds.add(updated.dbId!);
+        }
+      }
+    }
+
+    for (int i = 0; i < _queue.length; i++) {
+      if (targetIds.contains(_queue[i].id)) {
+        _queue[i] = _queue[i].copyWith(
+          language: norm,
+          languageVerified: verified,
+          secondaryLanguages: secondaryLanguages ?? _queue[i].secondaryLanguages,
+        );
+      }
+    }
+
+    if (_currentSong != null && targetIds.contains(_currentSong!.id)) {
+      _currentSong = _currentSong!.copyWith(
+        language: norm,
+        languageVerified: verified,
+        secondaryLanguages: secondaryLanguages ?? _currentSong!.secondaryLanguages,
+      );
+    }
+
+    _statusNotice = 'Updated language to $norm for ${targetIds.length} track(s).';
+    notifyListeners();
+
+    _localDb.bulkUpdateLanguage(
+      targetIds.toList(),
+      norm,
+      verified: verified,
+      secondaryLanguages: secondaryLanguages,
+    ).catchError((_) {});
+
+    if (affectedDbIds.isNotEmpty) {
+      await _apiClient.bulkUpdateSongs(
+        dbIds: affectedDbIds,
+        language: norm,
+        languageVerified: verified,
+        secondaryLanguages: secondaryLanguages,
+      ).catchError((_) => false);
+    }
+
+    return targetIds.length;
+  }
+
+  void _updateSongInMemory(Song updated) {
+    final sIdx = _songs.indexWhere((s) => s.id == updated.id);
+    if (sIdx >= 0) _songs[sIdx] = updated;
+
+    final qIdx = _queue.indexWhere((s) => s.id == updated.id);
+    if (qIdx >= 0) _queue[qIdx] = updated;
+
+    final rIdx = _recentlyPlayed.indexWhere((s) => s.id == updated.id);
+    if (rIdx >= 0) _recentlyPlayed[rIdx] = updated;
+
+    if (_currentSong?.id == updated.id) {
+      _currentSong = updated;
+    }
+  }
+
+  // =========================================================================
+  // BACKEND SYNCHRONIZATION & PERSISTENCE
+  // =========================================================================
+
+  /// Probes the backend on startup and restores saved library metadata.
+  Future<void> initBackendSync() async {
+    _isSyncing = true;
+    notifyListeners();
+
+    try {
+      final isHealthy = await _apiClient.checkDbHealth();
+      if (isHealthy) {
+        _isBackendConnected = true;
+        _backendStatusNotice = 'Connected to MySQL Database.';
+        await _restoreLibraryFromBackend();
+      } else {
+        _isBackendConnected = false;
+        _backendStatusNotice = 'Backend offline: operating in local playback mode.';
+      }
+    } catch (_) {
+      _isBackendConnected = false;
+      _backendStatusNotice = 'Backend unavailable: operating in local playback mode.';
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> syncWithBackend() => initBackendSync();
+
+  Future<void> _restoreLibraryFromBackend() async {
+    try {
+      final savedSongs = await _apiClient.fetchSongs(page: 1, limit: 5000);
+      for (final saved in savedSongs) {
+        bool fileExistsOnThisDevice = false;
+        if (saved.filePath != null && saved.filePath!.isNotEmpty) {
+          try {
+            fileExistsOnThisDevice = File(saved.filePath!).existsSync();
+          } catch (_) {
+            fileExistsOnThisDevice = false;
+          }
+        }
+
+        final resolvedArtworkPath = ArtworkCacheService.resolveArtworkPath(
+          artworkPath: saved.artworkPath,
+          contentHash: saved.contentHash,
+          artist: saved.artist,
+          album: saved.album,
+        );
+
+        final resolved = saved.copyWith(
+          isAvailable: fileExistsOnThisDevice,
+          artworkPath: resolvedArtworkPath,
+        );
+
+        if (saved.filePath != null && saved.filePath!.isNotEmpty) {
+          _existingNormalizedPaths.add(MusicImportService.normalizePath(saved.filePath!));
+        }
+        if (saved.contentHash != null && saved.contentHash!.isNotEmpty) {
+          _existingContentHashes.add(saved.contentHash!);
+        }
+
+        final existingIdx = _songs.indexWhere((s) =>
+            (s.dbId != null && s.dbId == saved.dbId) ||
+            (s.filePath != null &&
+                saved.filePath != null &&
+                MusicImportService.normalizePath(s.filePath!) ==
+                    MusicImportService.normalizePath(saved.filePath!)));
+
+        if (existingIdx >= 0) {
+          _songs[existingIdx] = resolved.copyWith(
+            artworkBytes: _songs[existingIdx].artworkBytes,
+            artworkPath: resolved.artworkPath ?? _songs[existingIdx].artworkPath,
+          );
+        } else {
+          _songs.insert(0, resolved);
+        }
+      }
+
+      if ((_currentSong == null || _currentSong!.isDemo) && _songs.any((s) => !s.isDemo)) {
+        _currentSong = _songs.firstWhere((s) => !s.isDemo);
+      }
+      _queue = List<Song>.from(_songs);
+
+      final favoriteDbIds = await _apiClient.fetchFavorites();
+      for (final song in _songs) {
+        if (song.dbId != null && favoriteDbIds.contains(song.dbId)) {
+          _favoriteIds.add(song.id);
+        }
+      }
+
+      final savedPlaylists = await _apiClient.fetchPlaylists();
+      if (savedPlaylists.isNotEmpty) {
+        _playlists.clear();
+        _playlists.addAll(savedPlaylists);
+      }
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // PLAYBACK OPERATIONS (Always responsive & non-blocking)
+  // =========================================================================
+
+  Future<void> playSong(Song song, {List<Song>? queueContext, String? sourceContext}) async {
+    _playbackErrorMessage = null;
+    _currentSong = song;
+
+    if (sourceContext != null && sourceContext.trim().isNotEmpty) {
+      _playbackSourceDescription = sourceContext.trim();
+    }
+
+    if (queueContext != null && queueContext.isNotEmpty) {
+      _queue = List<Song>.from(queueContext);
+      final idx = _queue.indexWhere((s) => s.id == song.id);
+      _queueIndex = idx >= 0 ? idx : 0;
+    } else {
+      if (!_queue.any((s) => s.id == song.id)) {
+        _queue.add(song);
+      }
+      _queueIndex = _queue.indexWhere((s) => s.id == song.id);
+    }
+
+    _recentlyPlayed.removeWhere((s) => s.id == song.id);
+    _recentlyPlayed.insert(0, song);
+    if (_recentlyPlayed.length > 20) {
+      _recentlyPlayed.removeLast();
+    }
+
+    _localDb.recordPlay(song.id, durationMs: song.duration.inMilliseconds).catchError((_) {});
+
+    if (song.dbId != null) {
+      _apiClient.recordHistory(song.dbId!).catchError((_) => false);
+    }
+
+    _statusNotice = null;
+    final ok = await _audioService.playSong(song, queueContext: _queue);
+    if (!ok) {
+      _isPlaying = false;
+      _playbackErrorMessage = 'Could not decode or play "${song.title}".';
+    } else {
+      _isPlaying = _audioService.isPlaying;
+    }
+
+    notifyListeners();
+  }
+
+  Future<void> togglePlayPause() async {
+    _playbackErrorMessage = null;
+    if (_currentSong == null && _songs.isNotEmpty) {
+      await playSong(_songs.first);
+      return;
+    }
+
+    if (_isPlaying) {
+      await _audioService.pause();
+      _isPlaying = false;
+    } else {
+      if (_currentSong != null && (_currentSong!.hasFile || _currentSong!.isDemo)) {
+        if (_audioService.currentSong?.id == _currentSong!.id &&
+            _audioService.processingState != ProcessingState.idle) {
+          await _audioService.resume();
+          _isPlaying = _audioService.isPlaying;
+        } else {
+          await playSong(_currentSong!, queueContext: _queue);
+        }
+      } else if (_currentSong != null) {
+        _isPlaying = true;
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> seekTo(Duration position) async {
+    if (_currentSong != null) {
+      await _audioService.seek(position);
+    }
+    _currentPosition = position;
+    notifyListeners();
+  }
+
+  Future<void> nextSong({bool autoAdvance = false}) async {
+    if (_queue.isEmpty) return;
+    if (_queueIndex + 1 < _queue.length) {
+      _queueIndex++;
+      await playSong(_queue[_queueIndex]);
+    } else if (autoAdvance || _queue.isNotEmpty) {
+      _queueIndex = 0;
+      await playSong(_queue[_queueIndex]);
+    }
+  }
+
+  Future<void> previousSong() async {
+    if (_queue.isEmpty) return;
+
+    if (_currentPosition.inSeconds > 3 && _currentSong != null) {
+      await seekTo(Duration.zero);
+      return;
+    }
+
+    if (_queueIndex - 1 >= 0) {
+      _queueIndex--;
+      await playSong(_queue[_queueIndex]);
+    } else {
+      _queueIndex = _queue.length - 1;
+      await playSong(_queue[_queueIndex]);
+    }
+  }
+
+  Future<void> setVolume(double value) async {
+    _volume = value.clamp(0.0, 1.0);
+    await _audioService.setVolume(_volume);
+    notifyListeners();
+  }
+
+  void playAll(List<Song> songs) {
+    if (songs.isEmpty) return;
+    playSong(songs.first, queueContext: songs);
+  }
+
+  void shufflePlay(List<Song> songs) {
+    if (songs.isEmpty) return;
+    final shuffled = List<Song>.from(songs)..shuffle();
+    playSong(shuffled.first, queueContext: shuffled);
+  }
+
+  void addSongsToQueue(List<Song> songs) {
+    for (final song in songs) {
+      if (!_queue.any((s) => s.id == song.id)) {
+        _queue.add(song);
+      }
+    }
+    notifyListeners();
+  }
+
+  void playNext(Song song) {
+    if (_queue.isEmpty) {
+      _queue.add(song);
+      _queueIndex = 0;
+    } else {
+      final insertIndex = (_queueIndex + 1).clamp(0, _queue.length);
+      _queue.insert(insertIndex, song);
+    }
+    _statusNotice = 'Playing next: ${song.title}';
+    notifyListeners();
+  }
+
+  void addToQueue(Song song) {
+    _queue.add(song);
+    _statusNotice = 'Added to queue: ${song.title}';
+    notifyListeners();
+  }
+
+  void addToPlaylist(String playlistId, Song song) {
+    addSongToPlaylist(playlistId, song);
+  }
+
+  Future<void> clearPlaybackHistory() async {
+    _recentlyPlayed.clear();
+    await _localDb.clearHistory();
+    _statusNotice = 'Playback history cleared.';
+    notifyListeners();
+  }
+
+  Future<void> resetDatabaseIndex() async {
+    await _localDb.clearSongs();
+    _songs.clear();
+    _songs.addAll(DemoData.initialSongs);
+    _queue = List<Song>.from(_songs);
+    _queueIndex = 0;
+    _currentSong = _songs.isNotEmpty ? _songs.first : null;
+    _statusNotice = 'Library database reset to defaults.';
+    notifyListeners();
+  }
+
+  // Queue Operations
+  void removeFromQueue(int index) {
+    if (index < 0 || index >= _queue.length) return;
+    final removed = _queue.removeAt(index);
+    if (_currentSong?.id == removed.id) {
+      if (_queue.isNotEmpty) {
+        _queueIndex = _queueIndex.clamp(0, _queue.length - 1);
+        playSong(_queue[_queueIndex]);
+      } else {
+        _currentSong = null;
+        _isPlaying = false;
+        _audioService.stop();
+      }
+    } else if (index < _queueIndex) {
+      _queueIndex--;
+    }
+    notifyListeners();
+  }
+
+  void reorderQueue(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= _queue.length) return;
+    if (oldIndex < newIndex) {
+      newIndex -= 1;
+    }
+    if (newIndex < 0 || newIndex >= _queue.length) return;
+    final item = _queue.removeAt(oldIndex);
+    _queue.insert(newIndex, item);
+    if (_currentSong != null) {
+      final activeIdx = _queue.indexWhere((s) => s.id == _currentSong!.id);
+      if (activeIdx != -1) {
+        _queueIndex = activeIdx;
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Reorder queue using direct adjusted indices (used by modern onReorderItem callback)
+  void reorderQueueDirect(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= _queue.length) return;
+    if (newIndex < 0 || newIndex >= _queue.length) return;
+    final item = _queue.removeAt(oldIndex);
+    _queue.insert(newIndex, item);
+    if (_currentSong != null) {
+      final activeIdx = _queue.indexWhere((s) => s.id == _currentSong!.id);
+      if (activeIdx != -1) {
+        _queueIndex = activeIdx;
+      }
+    }
+    notifyListeners();
+  }
+
+  void playQueueItem(int index) {
+    if (index >= 0 && index < _queue.length) {
+      _queueIndex = index;
+      playSong(_queue[index]);
+    }
+  }
+
+  void clearQueue() {
+    _queue.clear();
+    _queueIndex = 0;
+    _currentSong = null;
+    _isPlaying = false;
+    _audioService.stop();
+    notifyListeners();
+  }
+
+  void toggleQueue() {
+    _isQueueVisible = !_isQueueVisible;
+    notifyListeners();
+  }
+
+  void clearStatusNotice() {
+    _statusNotice = null;
+    _playbackErrorMessage = null;
+    notifyListeners();
+  }
+
+  // Nav Actions
+  void toggleTheme() {
+    _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    notifyListeners();
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    if (_themeMode != mode) {
+      _themeMode = mode;
+      notifyListeners();
+    }
+  }
+
+  void setNavIndex(int index) {
+    if (_navIndex != index) {
+      _navIndex = index;
+      _selectedAlbumFilter = null;
+      _selectedArtistFilter = null;
+      _selectedLanguageFilter = null;
+      _selectedMoodFilter = null;
+      _selectedGenreFilter = null;
+      _activeSmartPlaylist = null;
+      notifyListeners();
+    }
+  }
+
+  void filterByAlbum(String albumName) {
+    _selectedAlbumFilter = albumName;
+    _selectedArtistFilter = null;
+    _selectedLanguageFilter = null;
+    _selectedMoodFilter = null;
+    _selectedGenreFilter = null;
+    _activeSmartPlaylist = null;
+    _navIndex = 1;
+    notifyListeners();
+  }
+
+  void filterByArtist(String artistName) {
+    _selectedArtistFilter = artistName;
+    _selectedAlbumFilter = null;
+    _selectedLanguageFilter = null;
+    _selectedMoodFilter = null;
+    _selectedGenreFilter = null;
+    _activeSmartPlaylist = null;
+    _navIndex = 1;
+    notifyListeners();
+  }
+
+  void clearFilter() {
+    _selectedAlbumFilter = null;
+    _selectedArtistFilter = null;
+    _selectedLanguageFilter = null;
+    _selectedMoodFilter = null;
+    _selectedGenreFilter = null;
+    _activeSmartPlaylist = null;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void clearSearch() {
+    _searchQuery = '';
+    notifyListeners();
+  }
+
+  void selectSong(Song song) {
+    playSong(song, queueContext: filteredSongs);
+  }
+
+  // =========================================================================
+  // FAVORITES PERSISTENCE
+  // =========================================================================
+
+  bool isFavorite(String songId) => _favoriteIds.contains(songId);
+
+  void toggleFavorite(String songId) {
+    final isFav = _favoriteIds.contains(songId);
+    if (isFav) {
+      _favoriteIds.remove(songId);
+    } else {
+      _favoriteIds.add(songId);
+    }
+    notifyListeners();
+
+    _localDb.setFavorite(songId, !isFav).catchError((_) {});
+
+    final song = _songs.firstWhere(
+      (s) => s.id == songId,
+      orElse: () => Song(
+        id: songId,
+        title: '',
+        artist: '',
+        album: '',
+        duration: Duration.zero,
+        trackNumber: 1,
+      ),
+    );
+
+    if (song.dbId != null) {
+      if (isFav) {
+        _apiClient.removeFavorite(song.dbId!).catchError((_) => false);
+      } else {
+        _apiClient.addFavorite(song.dbId!).catchError((_) => false);
+      }
+    }
+  }
+
+  // =========================================================================
+  // PLAYLIST PERSISTENCE
+  // =========================================================================
+
+  bool createPlaylist(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+
+    final tempId = 'pl_${DateTime.now().millisecondsSinceEpoch}';
+    final playlist = Playlist(id: tempId, name: trimmed);
+    _playlists.add(playlist);
+    notifyListeners();
+
+    _localDb.createPlaylist(trimmed).catchError((_) => Playlist(id: tempId, name: trimmed, songs: []));
+
+    _apiClient.createPlaylist(trimmed).then((saved) {
+      if (saved != null && saved.dbId != null) {
+        final idx = _playlists.indexWhere((p) => p.id == tempId);
+        if (idx >= 0) {
+          _playlists[idx] = playlist.copyWith(dbId: saved.dbId);
+          notifyListeners();
+        }
+      }
+    }).catchError((_) => null);
+
+    return true;
+  }
+
+  void deletePlaylist(String playlistId) {
+    final idx = _playlists.indexWhere((p) => p.id == playlistId);
+    if (idx >= 0) {
+      final p = _playlists.removeAt(idx);
+      notifyListeners();
+
+      _localDb.deletePlaylist(playlistId).catchError((_) {});
+
+      if (p.dbId != null) {
+        _apiClient.deletePlaylist(p.dbId!).catchError((_) => false);
+      }
+    }
+  }
+
+  void addSongToPlaylist(String playlistId, Song song) {
+    final index = _playlists.indexWhere((p) => p.id == playlistId);
+    if (index >= 0) {
+      if (!_playlists[index].songs.any((s) => s.id == song.id)) {
+        _playlists[index].songs.add(song);
+        notifyListeners();
+
+        _localDb.addSongToPlaylist(playlistId, song.id).catchError((_) {});
+
+        final p = _playlists[index];
+        if (p.dbId != null && song.dbId != null) {
+          _apiClient.addSongToPlaylist(p.dbId!, song.dbId!).catchError((_) => false);
+        }
+      }
+    }
+  }
+
+  void removeSongFromPlaylist(String playlistId, String songId) {
+    final index = _playlists.indexWhere((p) => p.id == playlistId);
+    if (index >= 0) {
+      final removedSong = _playlists[index].songs.firstWhere(
+            (s) => s.id == songId,
+            orElse: () => Song(
+              id: songId,
+              title: '',
+              artist: '',
+              album: '',
+              duration: Duration.zero,
+              trackNumber: 1,
+            ),
+          );
+      _playlists[index].songs.removeWhere((s) => s.id == songId);
+      notifyListeners();
+
+      _localDb.removeSongFromPlaylist(playlistId, songId).catchError((_) {});
+
+      final p = _playlists[index];
+      if (p.dbId != null && removedSong.dbId != null) {
+        _apiClient
+            .removeSongFromPlaylist(p.dbId!, removedSong.dbId!)
+            .catchError((_) => false);
+      }
+    }
+  }
+
+  /// Removes a song from SONIQO's library and persistence.
+  /// The physical audio file remains completely safe on user device storage.
+  Future<void> removeSongFromLibrary(Song song, {bool excludeFromFutureScans = true}) async {
+    final songId = song.id;
+    _songs.removeWhere((s) => s.id == songId);
+    _recentlyPlayed.removeWhere((s) => s.id == songId);
+    _favoriteIds.remove(songId);
+
+    for (final pl in _playlists) {
+      pl.songs.removeWhere((s) => s.id == songId);
+    }
+
+    if (song.filePath != null) {
+      final norm = MusicImportService.normalizePath(song.filePath!);
+      _existingNormalizedPaths.remove(norm);
+      if (excludeFromFutureScans) {
+        _excludedNormalizedPaths.add(norm);
+      }
+    }
+    if (song.contentHash != null) {
+      _existingContentHashes.remove(song.contentHash!);
+    }
+
+    // Playback-aware: safely advance if the currently playing song is removed
+    final isCurrent = _currentSong?.id == songId;
+    final qIdx = _queue.indexWhere((s) => s.id == songId);
+    if (qIdx >= 0) {
+      _queue.removeAt(qIdx);
+      if (_queue.isEmpty) {
+        _currentSong = null;
+        _isPlaying = false;
+        await _audioService.stop();
+      } else if (isCurrent) {
+        _queueIndex = _queueIndex.clamp(0, _queue.length - 1);
+        playSong(_queue[_queueIndex]);
+      } else if (qIdx < _queueIndex) {
+        _queueIndex--;
+      }
+    } else if (isCurrent) {
+      if (_queue.isNotEmpty) {
+        _queueIndex = 0;
+        playSong(_queue.first);
+      } else {
+        _currentSong = null;
+        _isPlaying = false;
+        await _audioService.stop();
+      }
+    }
+
+    _statusNotice = 'Removed "${song.title}" from library.';
+    notifyListeners();
+
+    await _localDb.removeSongFromLibrary(songId, excludeFromFutureScans: excludeFromFutureScans);
+  }
+
+  /// Permanently deletes an audio file from device storage, then cleans up library state.
+  /// Requires explicit user confirmation beforehand.
+  Future<bool> deleteAudioFile(Song song) async {
+    final filePath = song.filePath;
+    if (filePath == null || filePath.isEmpty || song.isDemo) {
+      // Demo tracks or tracks without physical file paths are removed from library
+      await removeSongFromLibrary(song);
+      return true;
+    }
+
+    // If currently playing, stop playback first so file is not locked by ExoPlayer
+    if (_currentSong?.id == song.id) {
+      await _audioService.stop();
+    }
+
+    bool fileDeleted = false;
+    try {
+      final file = File(filePath);
+      if (file.existsSync()) {
+        file.deleteSync();
+        fileDeleted = true;
+      } else {
+        fileDeleted = true; // Already gone from disk
+      }
+    } catch (e) {
+      debugPrint('[Controller] File delete error: $e');
+      _playbackErrorMessage = 'Could not delete file from storage: permission denied or file locked.';
+      notifyListeners();
+      return false;
+    }
+
+    await removeSongFromLibrary(song, excludeFromFutureScans: true);
+    _statusNotice = 'Permanently deleted "${song.title}".';
+    notifyListeners();
+    return fileDeleted;
+  }
+
+  /// Bulk removes multiple songs from the library without touching physical files.
+  Future<void> removeSongsFromLibraryBatch(List<String> songIds, {bool excludeFromFutureScans = true}) async {
+    if (songIds.isEmpty) return;
+    final idSet = songIds.toSet();
+
+    _songs.removeWhere((s) => idSet.contains(s.id));
+    _recentlyPlayed.removeWhere((s) => idSet.contains(s.id));
+    _favoriteIds.removeWhere((id) => idSet.contains(id));
+
+    for (final pl in _playlists) {
+      pl.songs.removeWhere((s) => idSet.contains(s.id));
+    }
+
+    final isCurrentRemoved = _currentSong != null && idSet.contains(_currentSong!.id);
+    _queue.removeWhere((s) => idSet.contains(s.id));
+
+    if (_queue.isEmpty) {
+      _currentSong = null;
+      _isPlaying = false;
+      await _audioService.stop();
+      _queueIndex = 0;
+    } else if (isCurrentRemoved) {
+      _queueIndex = _queueIndex.clamp(0, _queue.length - 1);
+      playSong(_queue[_queueIndex]);
+    } else if (_currentSong != null) {
+      final activeIdx = _queue.indexWhere((s) => s.id == _currentSong!.id);
+      _queueIndex = activeIdx >= 0 ? activeIdx : 0;
+    }
+
+    _statusNotice = 'Removed ${songIds.length} track(s) from library.';
+    notifyListeners();
+
+    await _localDb.removeSongsFromLibraryBatch(songIds, excludeFromFutureScans: excludeFromFutureScans);
+  }
+
+  /// Bulk deletes audio files from device storage, then cleans up library state.
+  Future<Map<String, int>> deleteAudioFilesBatch(List<Song> songs) async {
+    if (songs.isEmpty) return {'deleted': 0, 'failed': 0};
+
+    int deleted = 0;
+    int failed = 0;
+    final List<String> removedIds = [];
+
+    for (final song in songs) {
+      final filePath = song.filePath;
+      if (filePath != null && filePath.isNotEmpty && !song.isDemo) {
+        if (_currentSong?.id == song.id) {
+          await _audioService.stop();
+        }
+        try {
+          final file = File(filePath);
+          if (file.existsSync()) {
+            file.deleteSync();
+          }
+          deleted++;
+          removedIds.add(song.id);
+        } catch (e) {
+          failed++;
+        }
+      } else {
+        deleted++;
+        removedIds.add(song.id);
+      }
+    }
+
+    if (removedIds.isNotEmpty) {
+      await removeSongsFromLibraryBatch(removedIds, excludeFromFutureScans: true);
+    }
+
+    _statusNotice = 'Deleted $deleted file(s)${failed > 0 ? ', $failed failed' : ''}.';
+    notifyListeners();
+
+    return {'deleted': deleted, 'failed': failed};
+  }
+
+  /// Returns how many file paths are currently excluded from automatic re-import.
+  int get excludedSongsCount => _excludedNormalizedPaths.length;
+
+  /// Clears the exclusion list so previously removed files will be re-scanned if present.
+  Future<void> clearLibraryExclusions() async {
+    await _localDb.clearExclusions();
+    _excludedNormalizedPaths.clear();
+    _statusNotice = 'Cleared exclusion list. All audio files can now be rescanned.';
+    notifyListeners();
+  }
+
+  bool _isDisposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) {
+      super.notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    _apiClient.dispose();
+    _audioService.dispose();
+    super.dispose();
+  }
+}

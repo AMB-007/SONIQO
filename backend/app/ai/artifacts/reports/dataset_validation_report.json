@@ -1,0 +1,240 @@
+{
+  "dataset_path": "C:\\Users\\arjun\\.gemini\\antigravity-ide\\scratch\\SONIQO\\music_ai_synthetic_dataset_20000.csv",
+  "row_count": 20000,
+  "column_count": 34,
+  "columns": [
+    "synthetic_record_id",
+    "record_type",
+    "language",
+    "primary_genre",
+    "subgenre",
+    "primary_mood",
+    "secondary_mood",
+    "vocal_type",
+    "region_or_tradition",
+    "production_style",
+    "listening_context",
+    "release_decade",
+    "musical_key",
+    "musical_mode",
+    "time_signature",
+    "tempo_bpm",
+    "tempo_confidence",
+    "energy",
+    "danceability",
+    "valence",
+    "acousticness",
+    "instrumentalness",
+    "speechiness",
+    "liveness",
+    "loudness_dbfs_estimate",
+    "duration_seconds",
+    "key_confidence",
+    "dominant_instruments",
+    "explicit_content",
+    "has_lyrics",
+    "target_language",
+    "target_genre",
+    "target_mood",
+    "descriptive_tags"
+  ],
+  "missing_values": {
+    "total": 0,
+    "by_column": {}
+  },
+  "duplicates": {
+    "duplicate_rows": 0,
+    "duplicate_synthetic_ids": 0,
+    "unique_synthetic_ids": 20000
+  },
+  "provenance": {
+    "has_record_type": true,
+    "all_records_synthetic": true,
+    "record_type_breakdown": {
+      "SYNTHETIC_NOT_REAL_AUDIO": 20000
+    },
+    "provenance_statement": "Every record is explicitly marked as SYNTHETIC_NOT_REAL_AUDIO. Data points represent artificial metadata rules and must not be treated as real audio measurements."
+  },
+  "target_consistency": {
+    "genre_mismatches": 0,
+    "genre_aligned": true,
+    "mood_mismatches": 0,
+    "mood_aligned": true,
+    "language_mismatches": 0,
+    "language_aligned": true
+  },
+  "numeric_feature_ranges": {
+    "tempo_bpm": {
+      "min": 35.0,
+      "max": 201.4,
+      "mean": 100.49883,
+      "std": 27.981017860312463,
+      "null_count": 0
+    },
+    "energy": {
+      "min": 0.0,
+      "max": 1.0,
+      "mean": 0.50183935,
+      "std": 0.27403619584538313,
+      "null_count": 0
+    },
+    "danceability": {
+      "min": 0.0,
+      "max": 1.0,
+      "mean": 0.49126775000000006,
+      "std": 0.23202664906909165,
+      "null_count": 0
+    },
+    "valence": {
+      "min": 0.0,
+      "max": 1.0,
+      "mean": 0.56700205,
+      "std": 0.22456708099027053,
+      "null_count": 0
+    },
+    "acousticness": {
+      "min": 0.0,
+      "max": 1.0,
+      "mean": 0.5079827499999999,
+      "std": 0.25239880508884743,
+      "null_count": 0
+    },
+    "instrumentalness": {
+      "min": 0.0,
+      "max": 0.853,
+      "mean": 0.1794848,
+      "std": 0.1432508865933663,
+      "null_count": 0
+    },
+    "speechiness": {
+      "min": 0.0,
+      "max": 0.715,
+      "mean": 0.12987890000000002,
+      "std": 0.10586621093399383,
+      "null_count": 0
+    },
+    "liveness": {
+      "min": 0.0,
+      "max": 0.825,
+      "mean": 0.20186010000000001,
+      "std": 0.13770154107238847,
+      "null_count": 0
+    },
+    "loudness_dbfs_estimate": {
+      "min": -34.69,
+      "max": 0.0,
+      "mean": -15.993225,
+      "std": 5.791948649015514,
+      "null_count": 0
+    },
+    "duration_seconds": {
+      "min": 30.0,
+      "max": 438.0,
+      "mean": 209.9622,
+      "std": 55.10792878843086,
+      "null_count": 0
+    }
+  },
+  "class_distributions": {
+    "genre": {
+      "num_classes": 22,
+      "min_count": 100,
+      "top_classes": {
+        "Pop": 2396,
+        "Hip-Hop/Rap": 1607,
+        "Rock": 1602,
+        "R&B/Soul": 1405,
+        "Electronic": 1396
+      },
+      "all_counts": {
+        "Pop": 2396,
+        "Hip-Hop/Rap": 1607,
+        "Rock": 1602,
+        "R&B/Soul": 1405,
+        "Electronic": 1396,
+        "Folk/Traditional": 1371,
+        "Devotional/Spiritual": 1205,
+        "Soundtrack/Score": 1126,
+        "Classical": 988,
+        "Latin": 830,
+        "World/Fusion": 807,
+        "Ambient/New Age": 797,
+        "Acoustic/Singer-Songwriter": 728,
+        "Jazz": 680,
+        "Metal": 661,
+        "Reggae/Ska": 534,
+        "Country": 501,
+        "Blues": 413,
+        "Punk": 371,
+        "Experimental": 277,
+        "Children's Music": 205,
+        "Comedy/Novelty": 100
+      }
+    },
+    "mood": {
+      "num_classes": 15,
+      "min_count": 467,
+      "top_classes": {
+        "Relaxed": 2410,
+        "Happy": 2208,
+        "Romantic": 2015,
+        "Energetic": 1950,
+        "Focused": 1713
+      },
+      "all_counts": {
+        "Relaxed": 2410,
+        "Happy": 2208,
+        "Romantic": 2015,
+        "Energetic": 1950,
+        "Focused": 1713,
+        "Sad": 1573,
+        "Hopeful": 1417,
+        "Spiritual": 1388,
+        "Neutral/Background": 1105,
+        "Angry": 789,
+        "Sensual": 785,
+        "Mysterious": 777,
+        "Epic": 708,
+        "Playful": 695,
+        "Fearful/Tense": 467
+      }
+    },
+    "language": {
+      "num_classes": 22,
+      "min_count": 171,
+      "top_classes": {
+        "English": 3159,
+        "Hindi": 2536,
+        "Malayalam": 1772,
+        "Tamil": 1596,
+        "Instrumental/No Lyrics": 1313
+      },
+      "all_counts": {
+        "English": 3159,
+        "Hindi": 2536,
+        "Malayalam": 1772,
+        "Tamil": 1596,
+        "Instrumental/No Lyrics": 1313,
+        "Telugu": 1228,
+        "Other/Multilingual": 1116,
+        "Kannada": 899,
+        "Spanish": 895,
+        "Punjabi": 706,
+        "Bengali": 705,
+        "Arabic": 485,
+        "French": 471,
+        "Urdu": 455,
+        "Korean": 452,
+        "Marathi": 431,
+        "Mandarin Chinese": 374,
+        "Gujarati": 366,
+        "Japanese": 334,
+        "Portuguese": 282,
+        "Odia": 254,
+        "Assamese": 171
+      }
+    }
+  },
+  "validation_passed": true,
+  "disclaimer": "These results measure performance on synthetic data generated using artificial feature-label relationships. They do not establish predictive accuracy on real music."
+}
