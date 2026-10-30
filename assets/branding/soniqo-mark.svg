@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none">
+  <!-- Background circular glyph base -->
+  <rect width="160" height="160" rx="36" fill="#080808" />
+  <rect x="0.5" y="0.5" width="159" height="159" rx="35.5" stroke="#1C1C1C" />
+
+  <!-- Acoustic Orbital Resonance Arcs -->
+  <!-- Top Arc (Northern Hemisphere) -->
+  <path d="M 42 56 A 48 48 0 0 1 118 56" stroke="#F4F3EF" stroke-width="3.5" stroke-linecap="round" opacity="0.85" />
+  
+  <!-- Bottom Arc (Southern Hemisphere) -->
+  <path d="M 42 104 A 48 48 0 0 0 102 122" stroke="#F4F3EF" stroke-width="3.5" stroke-linecap="round" opacity="0.85" />
+  
+  <!-- Q-Resonance Vector (45-degree acoustic impulse) -->
+  <line x1="108" y1="108" x2="128" y2="128" stroke="#F4F3EF" stroke-width="4" stroke-linecap="round" opacity="0.9" />
+
+  <!-- 7 Precision Harmonic Frequency Pillars -->
+  <!-- Pillar 1: ratio 0.26 -> height 18 -->
+  <rect x="44" y="71" width="5" height="18" rx="2.5" fill="#888888" />
+  <!-- Pillar 2: ratio 0.54 -> height 36 -->
+  <rect x="56" y="62" width="5" height="36" rx="2.5" fill="#ABABAB" />
+  <!-- Pillar 3: ratio 0.84 -> height 56 -->
+  <rect x="68" y="52" width="5" height="56" rx="2.5" fill="#DADADA" />
+  <!-- Pillar 4: ratio 1.00 -> height 68 (Center) -->
+  <rect x="80" y="46" width="5" height="68" rx="2.5" fill="#F4F3EF" />
+  <!-- Pillar 5: ratio 0.84 -> height 56 -->
+  <rect x="92" y="52" width="5" height="56" rx="2.5" fill="#DADADA" />
+  <!-- Pillar 6: ratio 0.54 -> height 36 -->
+  <rect x="104" y="62" width="5" height="36" rx="2.5" fill="#ABABAB" />
+  <!-- Pillar 7: ratio 0.26 -> height 18 -->
+  <rect x="116" y="71" width="5" height="18" rx="2.5" fill="#888888" />
+</svg>
