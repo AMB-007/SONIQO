@@ -634,7 +634,7 @@ class PremiumSongTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
 
             // Duration in tabular numbers
             Text(
@@ -645,7 +645,7 @@ class PremiumSongTile extends StatelessWidget {
                 fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 2),
 
             // Favorite button
             IconButton(
@@ -656,8 +656,8 @@ class PremiumSongTile extends StatelessWidget {
               ),
               tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              splashRadius: 22,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              splashRadius: 18,
               onPressed: onFavoriteToggle,
             ),
 
@@ -673,8 +673,8 @@ class PremiumSongTile extends StatelessWidget {
                 ),
                 tooltip: 'Track actions',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                splashRadius: 22,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                splashRadius: 18,
                 onPressed: onMoreOptions ?? () => SongActionsBottomSheet.show(context, song),
               ),
           ],

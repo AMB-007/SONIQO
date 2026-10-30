@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'local_database_service.dart';
@@ -96,6 +97,8 @@ class EqualizerService extends ChangeNotifier {
 
   List<EqBand> _bands = [];
   final List<EqPreset> _customPresets = [];
+  final List<int> _nativeBandCenterFreqs = [];
+  final List<int> _nativeBandIndices = [];
 
   // Standard 10-band target center frequencies (in Hz)
   static const List<int> defaultFrequencies = [
@@ -162,13 +165,15 @@ class EqualizerService extends ChangeNotifier {
           _isNativeSupported = true;
           final nativeBands = (res['bands'] as List<dynamic>?) ?? [];
           if (nativeBands.isNotEmpty) {
-            // Adopt the actual hardware supported bands
-            _bands = nativeBands.map((b) {
+            // Record hardware band properties without shrinking the 10 studio UI bands
+            _nativeBandIndices.clear();
+            _nativeBandCenterFreqs.clear();
+            for (final b in nativeBands) {
               final idx = (b['band'] as num).toInt();
               final freqHz = ((b['centerFreq'] as num).toInt() / 1000).round();
-              final currentDb = ((b['currentLevel'] as num).toInt() / 100.0);
-              return EqBand(index: idx, centerFreqHz: freqHz, gainDb: currentDb);
-            }).toList();
+              _nativeBandIndices.add(idx);
+              _nativeBandCenterFreqs.add(freqHz);
+            }
           }
 
           // Apply current state to hardware
@@ -223,14 +228,7 @@ class EqualizerService extends ChangeNotifier {
       notifyListeners();
 
       if (_isNativeSupported) {
-        try {
-          // Android level is in millibels (1 dB = 100 mB)
-          final mB = (_bands[bandIndex].gainDb * 100).round();
-          await _channel.invokeMethod('setBandLevel', {
-            'band': bandIndex,
-            'level': mB,
-          });
-        } catch (_) {}
+        await applyCurrentSettings();
       }
       _persistState();
     }
@@ -296,16 +294,43 @@ class EqualizerService extends ChangeNotifier {
   Future<void> applyCurrentSettings() async {
     if (!_isNativeSupported) return;
 
-    for (int i = 0; i < _bands.length; i++) {
-      final mB = (_bands[i].gainDb * 100).round();
-      try {
-        await _channel.invokeMethod('setBandLevel', {'band': i, 'level': mB});
-      } catch (_) {}
+    if (_nativeBandCenterFreqs.isNotEmpty) {
+      for (int i = 0; i < _nativeBandCenterFreqs.length; i++) {
+        final hwBandIdx = _nativeBandIndices.length > i ? _nativeBandIndices[i] : i;
+        final hwFreq = _nativeBandCenterFreqs[i];
+        final targetGainDb = _calculateHardwareBandGain(hwFreq);
+        final mB = (targetGainDb * 100).round();
+        try {
+          await _channel.invokeMethod('setBandLevel', {'band': hwBandIdx, 'level': mB});
+        } catch (_) {}
+      }
+    } else {
+      for (int i = 0; i < _bands.length; i++) {
+        final mB = (_bands[i].gainDb * 100).round();
+        try {
+          await _channel.invokeMethod('setBandLevel', {'band': i, 'level': mB});
+        } catch (_) {}
+      }
     }
 
     try {
       await _channel.invokeMethod('setBassBoost', {'strength': (_bassBoost * 1000).round()});
     } catch (_) {}
+  }
+
+  /// Interpolates the target gain for a hardware band center frequency based on the 10 UI bands.
+  double _calculateHardwareBandGain(int hwFreqHz) {
+    if (_bands.isEmpty) return 0.0;
+    EqBand closest = _bands.first;
+    double minLogDist = double.infinity;
+    for (final b in _bands) {
+      final dist = (math.log(b.centerFreqHz) - math.log(hwFreqHz)).abs();
+      if (dist < minLogDist) {
+        minLogDist = dist;
+        closest = b;
+      }
+    }
+    return closest.gainDb;
   }
 
   Future<void> _persistState() async {
@@ -338,8 +363,16 @@ class EqualizerService extends ChangeNotifier {
           final loadedBands = (data['bands'] as List)
               .map((b) => EqBand.fromJson(b as Map<String, dynamic>))
               .toList();
-          if (loadedBands.length == _bands.length) {
+          if (loadedBands.length == defaultFrequencies.length) {
             _bands = loadedBands;
+          } else {
+            // Restore saved values into the 10 bands without dropping any frequency
+            for (final lb in loadedBands) {
+              final idx = _bands.indexWhere((b) => (b.centerFreqHz - lb.centerFreqHz).abs() < 100);
+              if (idx != -1) {
+                _bands[idx].gainDb = lb.gainDb;
+              }
+            }
           }
         }
 

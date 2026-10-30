@@ -404,12 +404,15 @@ class _PlaylistsViewState extends State<PlaylistsView> {
   }
 
   static String _formatTotalDuration(Duration d) {
-    if (d.inSeconds == 0) return '';
+    if (d.inSeconds <= 0) return '';
     final h = d.inHours;
     final m = d.inMinutes % 60;
     if (h > 0) {
       return '${h}h ${m}m';
     }
-    return '${m}m';
+    if (d.inMinutes > 0) {
+      return '${d.inMinutes}m';
+    }
+    return '< 1m';
   }
 }

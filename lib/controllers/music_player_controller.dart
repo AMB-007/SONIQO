@@ -52,18 +52,7 @@ class MusicPlayerController extends ChangeNotifier {
   final List<Song> _songs = List<Song>.from(DemoData.initialSongs);
   final List<Song> _recentlyPlayed = [];
   final Set<String> _favoriteIds = {'demo_1', 'demo_3'};
-  final List<Playlist> _playlists = [
-    Playlist(
-      id: 'pl_1',
-      name: 'Late Night Chill',
-      songs: [DemoData.initialSongs[0], DemoData.initialSongs[3]],
-    ),
-    Playlist(
-      id: 'pl_2',
-      name: 'Focus & Work',
-      songs: [DemoData.initialSongs[1], DemoData.initialSongs[2]],
-    ),
-  ];
+  final List<Playlist> _playlists = [];
 
   List<Song> _queue = [];
   int _queueIndex = 0;
@@ -172,10 +161,8 @@ class MusicPlayerController extends ChangeNotifier {
       }
 
       final savedPlaylists = await _localDb.getAllPlaylists();
-      if (savedPlaylists.isNotEmpty) {
-        _playlists.clear();
-        _playlists.addAll(savedPlaylists);
-      }
+      _playlists.clear();
+      _playlists.addAll(savedPlaylists);
 
       final excluded = await _localDb.getExcludedNormalizedPaths();
       _excludedNormalizedPaths.clear();

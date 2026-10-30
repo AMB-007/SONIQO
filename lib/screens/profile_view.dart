@@ -268,25 +268,73 @@ class _ProfileViewState extends State<ProfileView> {
                   const SizedBox(height: 18),
                 ],
 
-                // 4. Most Played Tracks
+                // 4. Most Played Tracks or Empty Listening History State
                 () {
                   final mostPlayed = controller.allSongs.where((s) => s.playCount > 0).toList()
                     ..sort((a, b) => b.playCount.compareTo(a.playCount));
-                  final displaySongs = mostPlayed.isNotEmpty
-                      ? mostPlayed.take(4).toList()
-                      : controller.allSongs.take(4).toList();
 
-                  if (displaySongs.isEmpty) return const SizedBox.shrink();
+                  if (mostPlayed.isEmpty && controller.recentlyPlayed.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                        decoration: BoxDecoration(
+                          color: AppColors.elevatedSurface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.history_rounded,
+                              size: 36,
+                              color: AppColors.textDisabled,
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'No Listening History Yet',
+                              style: TextStyle(
+                                color: AppColors.primaryText,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Start playing tracks from your library to track your listening history and top songs.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: AppColors.secondaryText,
+                                fontSize: 12,
+                                height: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            TextButton.icon(
+                              onPressed: () => controller.setNavIndex(1),
+                              icon: const Icon(Icons.library_music_rounded, size: 16, color: AppColors.accent),
+                              label: const Text(
+                                'Browse Library',
+                                style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (mostPlayed.isEmpty) return const SizedBox.shrink();
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       PremiumSectionHeader(
-                        title: mostPlayed.isNotEmpty ? 'Most Played' : 'Featured Collection',
+                        title: 'Most Played',
                         actionText: 'View All',
                         onAction: () => controller.setNavIndex(1),
                       ),
-                      ...displaySongs.map((song) {
+                      ...mostPlayed.take(4).map((song) {
                         final isPlaying = controller.currentSong?.id == song.id && controller.isPlaying;
                         return PremiumSongTile(
                           song: song,
@@ -294,7 +342,7 @@ class _ProfileViewState extends State<ProfileView> {
                           isFavorite: controller.isFavorite(song.id),
                           onTap: () => controller.playSong(
                             song,
-                            queueContext: displaySongs,
+                            queueContext: mostPlayed,
                             sourceContext: 'Playing from Profile',
                           ),
                           onFavoriteToggle: () => controller.toggleFavorite(song.id),

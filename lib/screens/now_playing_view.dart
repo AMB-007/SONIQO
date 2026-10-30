@@ -164,90 +164,46 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
           child: SafeArea(
             child: Column(
               children: [
-                // 1. Custom Top Navigation Bar
+                // 1. Custom Top Navigation Bar (Clean single line without icon crowding)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primaryText, size: 30),
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primaryText, size: 28),
                         tooltip: 'Minimize',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                       Expanded(
-                        child: Column(
-                          children: [
-                            const Text(
-                              'NOW PLAYING',
-                              style: TextStyle(
-                                color: AppColors.secondaryText,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              controller.playbackSourceDescription,
-                              style: const TextStyle(
-                                color: AppColors.primaryText,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                        child: Text(
+                          controller.playbackSourceDescription,
+                          style: const TextStyle(
+                            color: AppColors.primaryText,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.1,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                      // Sleep Timer button
-                      IconButton(
-                        icon: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Icon(
-                              Icons.timer_outlined,
-                              color: controller.isSleepTimerActive ? AppColors.accent : AppColors.secondaryText,
-                              size: 22,
-                            ),
-                            if (controller.isSleepTimerActive)
-                              Positioned(
-                                top: 2,
-                                right: 2,
-                                child: Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.accent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        tooltip: 'Sleep Timer',
-                        onPressed: () => SleepTimerSheet.show(context, controller),
-                      ),
-                      // Equalizer button
-                      IconButton(
-                        icon: const Icon(Icons.equalizer_rounded, color: AppColors.secondaryText, size: 22),
-                        tooltip: 'Equalizer',
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const EqualizerView()),
-                          );
-                        },
                       ),
                       // Queue button
                       IconButton(
                         icon: const Icon(Icons.queue_music_rounded, color: AppColors.primaryText, size: 22),
                         tooltip: 'Queue',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                         onPressed: () => _showQueueBottomSheet(context, controller),
                       ),
                       // Track options menu
                       IconButton(
                         icon: const Icon(Icons.more_vert_rounded, color: AppColors.primaryText, size: 22),
                         tooltip: 'Options',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                         onPressed: () => SongActionsBottomSheet.show(context, song),
                       ),
                     ],
@@ -572,7 +528,90 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
+
+                // 6. Secondary Quick Actions Row (Sleep Timer & Equalizer)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      // Sleep Timer Quick Button
+                      InkWell(
+                        onTap: () {
+                          _safeHaptic();
+                          SleepTimerSheet.show(context, controller);
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: controller.isSleepTimerActive ? AppColors.accentContainer : AppColors.surfaceRaised,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: controller.isSleepTimerActive ? AppColors.accent : AppColors.divider,
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.timer_outlined,
+                                size: 15,
+                                color: controller.isSleepTimerActive ? AppColors.accent : AppColors.secondaryText,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                controller.isSleepTimerActive ? 'Timer Active' : 'Sleep Timer',
+                                style: TextStyle(
+                                  color: controller.isSleepTimerActive ? AppColors.accent : AppColors.secondaryText,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // Equalizer Quick Button
+                      InkWell(
+                        onTap: () {
+                          _safeHaptic();
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const EqualizerView()),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceRaised,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.divider, width: 0.8),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.equalizer_rounded, size: 15, color: AppColors.secondaryText),
+                              SizedBox(width: 6),
+                              Text(
+                                'Equalizer',
+                                style: TextStyle(
+                                  color: AppColors.secondaryText,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
               ],
             ),
           ),

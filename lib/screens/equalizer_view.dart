@@ -191,6 +191,24 @@ class _EqualizerViewState extends State<EqualizerView> {
                           ],
                         ),
                       ),
+                      if (bands.length > 5) ...[
+                        const SizedBox(height: 8),
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.swipe_rounded, size: 13, color: AppColors.textDisabled),
+                            SizedBox(width: 5),
+                            Text(
+                              'Swipe to adjust all 10 frequency bands',
+                              style: TextStyle(
+                                color: AppColors.textDisabled,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -267,7 +285,7 @@ class _EqualizerViewState extends State<EqualizerView> {
 
   Widget _buildBandColumn(EqBand band, bool isEnabled) {
     return SizedBox(
-      width: 58,
+      width: 48,
       child: Column(
         children: [
           // dB label
