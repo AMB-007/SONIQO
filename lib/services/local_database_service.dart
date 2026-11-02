@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -457,6 +458,40 @@ class LocalDatabaseService {
     );
   }
 
+  /// Persists full playback state (queue, track, position, modes, speed) atomically.
+  Future<void> savePlaybackState(SavedPlaybackState state) async {
+    final jsonStr = jsonEncode(state.toMap());
+    await setSetting('persisted_playback_state', jsonStr);
+  }
+
+  /// Loads the persisted playback state on cold startup.
+  Future<SavedPlaybackState?> loadPlaybackState() async {
+    final jsonStr = await getSetting('persisted_playback_state');
+    if (jsonStr == null || jsonStr.trim().isEmpty) return null;
+    try {
+      final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+      return SavedPlaybackState.fromMap(map);
+    } catch (e) {
+      debugPrint('[LocalDatabaseService] loadPlaybackState parse notice: $e');
+      return null;
+    }
+  }
+
+  /// Clears saved playback state if user resets or disables auto-resume.
+  Future<void> clearPlaybackState() async {
+    final db = await database;
+    await db.delete('app_settings', where: 'key = ?', whereArgs: ['persisted_playback_state']);
+  }
+
+  /// Accumulates real active listening time (in milliseconds) into persistent storage.
+  Future<void> addListeningTimeMs(int deltaMs) async {
+    if (deltaMs <= 0) return;
+    final currentStr = await getSetting('cumulative_listening_ms');
+    final currentMs = int.tryParse(currentStr ?? '') ?? 0;
+    final newMs = currentMs + deltaMs;
+    await setSetting('cumulative_listening_ms', newMs.toString());
+  }
+
   Future<Map<String, dynamic>> getProfileStats() async {
     final db = await database;
     final songsCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM songs')) ?? 0;
@@ -464,7 +499,10 @@ class LocalDatabaseService {
     final plCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM playlists')) ?? 0;
     final artistsCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(DISTINCT artist) FROM songs')) ?? 0;
     final albumsCount = Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(DISTINCT album) FROM songs')) ?? 0;
-    final totalMs = Sqflite.firstIntValue(await db.rawQuery('SELECT SUM(duration_listened_ms) FROM playback_history')) ?? 0;
+    final historyMs = Sqflite.firstIntValue(await db.rawQuery('SELECT SUM(duration_listened_ms) FROM playback_history')) ?? 0;
+    final accumulatedMsStr = await getSetting('cumulative_listening_ms');
+    final accumulatedMs = int.tryParse(accumulatedMsStr ?? '') ?? 0;
+    final totalMs = historyMs + accumulatedMs;
 
     return {
       'totalSongs': songsCount,
@@ -597,6 +635,62 @@ class LocalDatabaseService {
       sourceType: row['source_type']?.toString() ?? 'LOCAL_FILE',
       genres: genresCsv.isNotEmpty ? genresCsv.split(',').map((s) => s.trim()).toList() : [],
       moods: moodsCsv.isNotEmpty ? moodsCsv.split(',').map((s) => s.trim()).toList() : [],
+    );
+  }
+}
+
+/// Structured container holding full playback queue, index, position, and audio modes
+/// for seamless persistent resume across app restarts, swipe-away, or device reboots.
+class SavedPlaybackState {
+  final List<String> queueTrackIds;
+  final int queueIndex;
+  final String? currentTrackId;
+  final int positionMs;
+  final int durationMs;
+  final bool isShuffleEnabled;
+  final String repeatMode;
+  final double playbackSpeed;
+  final String sourceDescription;
+  final DateTime timestamp;
+
+  const SavedPlaybackState({
+    required this.queueTrackIds,
+    required this.queueIndex,
+    this.currentTrackId,
+    required this.positionMs,
+    required this.durationMs,
+    required this.isShuffleEnabled,
+    required this.repeatMode,
+    required this.playbackSpeed,
+    required this.sourceDescription,
+    required this.timestamp,
+  });
+
+  Map<String, dynamic> toMap() => {
+    'queueTrackIds': queueTrackIds,
+    'queueIndex': queueIndex,
+    'currentTrackId': currentTrackId,
+    'positionMs': positionMs,
+    'durationMs': durationMs,
+    'isShuffleEnabled': isShuffleEnabled,
+    'repeatMode': repeatMode,
+    'playbackSpeed': playbackSpeed,
+    'sourceDescription': sourceDescription,
+    'timestamp': timestamp.millisecondsSinceEpoch,
+  };
+
+  factory SavedPlaybackState.fromMap(Map<String, dynamic> map) {
+    return SavedPlaybackState(
+      queueTrackIds: (map['queueTrackIds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      queueIndex: map['queueIndex'] as int? ?? 0,
+      currentTrackId: map['currentTrackId'] as String?,
+      positionMs: map['positionMs'] as int? ?? 0,
+      durationMs: map['durationMs'] as int? ?? 0,
+      isShuffleEnabled: map['isShuffleEnabled'] as bool? ?? false,
+      repeatMode: map['repeatMode'] as String? ?? 'off',
+      playbackSpeed: (map['playbackSpeed'] as num?)?.toDouble() ?? 1.0,
+      sourceDescription: map['sourceDescription'] as String? ?? 'Playing from Library',
+      timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp'] as int? ?? 0),
     );
   }
 }

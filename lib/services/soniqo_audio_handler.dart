@@ -59,6 +59,7 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     required Duration duration,
     required Duration bufferedPosition,
     required ProcessingState processingState,
+    double speed = 1.0,
     bool hasPrevious = true,
     bool hasNext = true,
   }) {
@@ -94,7 +95,7 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
         playing: isPlaying,
         updatePosition: position,
         bufferedPosition: bufferedPosition,
-        speed: 1.0,
+        speed: speed,
         updateTime: DateTime.now(),
       ),
     );

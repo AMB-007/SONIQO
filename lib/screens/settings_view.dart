@@ -21,6 +21,7 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> {
   bool _autoResume = true;
+  bool _reduceEffects = false;
   bool _pauseOnHeadphoneDisconnect = true;
   bool _duckOnCall = true;
   String _cacheSizeStr = 'Checking...';
@@ -33,6 +34,7 @@ class _SettingsViewState extends State<SettingsView> {
 
   Future<void> _loadSettings() async {
     final resumeVal = await LocalDatabaseService.instance.getSetting('auto_resume');
+    final reduceVal = await LocalDatabaseService.instance.getSetting('reduce_effects');
     final duckVal = await LocalDatabaseService.instance.getSetting('audio_duck');
 
     // Calculate artwork cache size
@@ -49,6 +51,7 @@ class _SettingsViewState extends State<SettingsView> {
       if (mounted) {
         setState(() {
           _autoResume = resumeVal != 'false';
+          _reduceEffects = reduceVal == 'true';
           _duckOnCall = duckVal != 'false';
           _cacheSizeStr = '$mb MB';
         });
@@ -105,7 +108,27 @@ class _SettingsViewState extends State<SettingsView> {
                   ),
                   onChanged: (val) {
                     setState(() => _autoResume = val);
-                    LocalDatabaseService.instance.setSetting('auto_resume', val.toString());
+                    controller.setAutoResume(val);
+                  },
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
+                SwitchListTile.adaptive(
+                  value: _reduceEffects,
+                  activeThumbColor: AppColors.porcelain,
+                  activeTrackColor: AppColors.silver.withAlpha(120),
+                  inactiveThumbColor: AppColors.mutedText,
+                  inactiveTrackColor: AppColors.secondarySurface,
+                  title: const Text(
+                    'Reduce Effects',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Turn off vinyl spin, visualizer, glow & blur for battery saving',
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  onChanged: (val) {
+                    setState(() => _reduceEffects = val);
+                    controller.setReduceEffects(val);
                   },
                 ),
                 const Divider(color: AppColors.subtleBorder, height: 1),

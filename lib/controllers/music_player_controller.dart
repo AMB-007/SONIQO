@@ -28,7 +28,7 @@ enum SongSortOption {
 /// Central state controller managing the audio playback engine,
 /// local music import, smart library catalog, language & mood organization,
 /// queue, preferences, and local SQLite offline persistence.
-class MusicPlayerController extends ChangeNotifier {
+class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   final AudioPlayerService _audioService;
   final ApiClient _apiClient;
   final LocalDatabaseService _localDb;
@@ -67,6 +67,17 @@ class MusicPlayerController extends ChangeNotifier {
   String? _statusNotice;
   String _playbackSourceDescription = 'Playing from Library';
   String get playbackSourceDescription => _playbackSourceDescription;
+
+  // Persistent settings & performance states
+  bool _autoResume = true;
+  bool get autoResume => _autoResume;
+
+  bool _reduceEffects = false;
+  bool get reduceEffects => _reduceEffects;
+
+  Timer? _listeningTrackerTimer;
+  int _unflushedListeningMs = 0;
+  int _lastSavedPositionSec = 0;
 
   void setPlaybackSourceDescription(String description) {
     _playbackSourceDescription = description;
@@ -125,10 +136,178 @@ class MusicPlayerController extends ChangeNotifier {
         _localDb = localDb ?? LocalDatabaseService.instance {
     _currentSong = _songs.isNotEmpty ? _songs.first : null;
     _queue = List<Song>.from(_songs);
+    WidgetsBinding.instance.addObserver(this);
+    _startListeningTracker();
     _initAudioListeners();
     _initLocalDatabase();
     _initPermissions();
     initBackendSync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
+      _flushListeningTime();
+      savePlaybackStateImmediate();
+    }
+  }
+
+  void setAutoResume(bool value) {
+    _autoResume = value;
+    _localDb.setSetting('auto_resume', value.toString()).catchError((_) {});
+    if (!value) {
+      _localDb.clearPlaybackState().catchError((_) {});
+    } else {
+      savePlaybackStateImmediate();
+    }
+    notifyListeners();
+  }
+
+  void setReduceEffects(bool value) {
+    _reduceEffects = value;
+    _localDb.setSetting('reduce_effects', value.toString()).catchError((_) {});
+    notifyListeners();
+  }
+
+  void _startListeningTracker() {
+    _listeningTrackerTimer?.cancel();
+    _listeningTrackerTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_isPlaying) {
+        _unflushedListeningMs += 1000;
+        if (_unflushedListeningMs >= 10000) {
+          _flushListeningTime();
+        }
+      }
+    });
+  }
+
+  void _flushListeningTime() {
+    if (_unflushedListeningMs > 0) {
+      final delta = _unflushedListeningMs;
+      _unflushedListeningMs = 0;
+      _localDb.addListeningTimeMs(delta).catchError((_) {});
+    }
+  }
+
+  Future<void> savePlaybackStateImmediate() async {
+    if (!_autoResume) return;
+    if (_currentSong == null && _queue.isEmpty) return;
+
+    final state = SavedPlaybackState(
+      queueTrackIds: _queue.map((s) => s.id).toList(),
+      queueIndex: _queueIndex,
+      currentTrackId: _currentSong?.id,
+      positionMs: _currentPosition.inMilliseconds,
+      durationMs: _currentDuration.inMilliseconds,
+      isShuffleEnabled: _audioService.isShuffleEnabled,
+      repeatMode: _audioService.repeatMode.name,
+      playbackSpeed: _audioService.speed,
+      sourceDescription: _playbackSourceDescription,
+      timestamp: DateTime.now(),
+    );
+
+    try {
+      await _localDb.savePlaybackState(state);
+    } catch (e) {
+      debugPrint('[Controller] savePlaybackState notice: $e');
+    }
+  }
+
+  Future<void> _restorePlaybackState() async {
+    try {
+      final autoResumeStr = await _localDb.getSetting('auto_resume');
+      _autoResume = autoResumeStr != 'false';
+
+      final reduceEffectsStr = await _localDb.getSetting('reduce_effects');
+      _reduceEffects = reduceEffectsStr == 'true';
+
+      if (!_autoResume) return;
+
+      final saved = await _localDb.loadPlaybackState();
+      if (saved == null || saved.queueTrackIds.isEmpty) return;
+
+      final songMap = {for (final s in _songs) s.id: s};
+      final restoredQueue = <Song>[];
+
+      for (final id in saved.queueTrackIds) {
+        final s = songMap[id];
+        if (s != null) {
+          // If song has a file path and is not demo, verify file still exists
+          if (s.filePath != null && s.filePath!.isNotEmpty && !s.isDemo) {
+            try {
+              if (!File(s.filePath!).existsSync()) {
+                continue; // Skip moved or deleted file safely
+              }
+            } catch (_) {}
+          }
+          restoredQueue.add(s);
+        }
+      }
+
+      if (restoredQueue.isEmpty) return;
+
+      int targetIdx = 0;
+      if (saved.currentTrackId != null) {
+        final found = restoredQueue.indexWhere((s) => s.id == saved.currentTrackId);
+        if (found >= 0) {
+          targetIdx = found;
+        } else if (saved.queueIndex >= 0 && saved.queueIndex < restoredQueue.length) {
+          targetIdx = saved.queueIndex;
+        }
+      } else if (saved.queueIndex >= 0 && saved.queueIndex < restoredQueue.length) {
+        targetIdx = saved.queueIndex;
+      }
+
+      final targetSong = restoredQueue[targetIdx];
+
+      // Restore repeat mode
+      final repeatMode = switch (saved.repeatMode) {
+        'one' => PlaybackRepeatMode.one,
+        'all' => PlaybackRepeatMode.all,
+        _ => PlaybackRepeatMode.off,
+      };
+      _audioService.setRepeatMode(repeatMode);
+
+      // Restore shuffle mode
+      if (saved.isShuffleEnabled) {
+        _audioService.setShuffle(true);
+      }
+
+      // Restore playback speed
+      if (saved.playbackSpeed != 1.0) {
+        await _audioService.setSpeed(saved.playbackSpeed);
+      }
+
+      // Clamp saved position safely
+      final savedPos = Duration(milliseconds: saved.positionMs);
+      final trackDur = targetSong.duration > Duration.zero
+          ? targetSong.duration
+          : Duration(milliseconds: saved.durationMs);
+
+      final safePos = (trackDur > Duration.zero && savedPos > trackDur)
+          ? trackDur
+          : (savedPos < Duration.zero ? Duration.zero : savedPos);
+
+      _queue = restoredQueue;
+      _queueIndex = targetIdx;
+      _currentSong = targetSong;
+      _currentPosition = safePos;
+      _currentDuration = trackDur;
+      _playbackSourceDescription = saved.sourceDescription;
+      _isPlaying = false;
+
+      // Prepare audio engine in paused state and pre-seek to saved position
+      await _audioService.prepareSong(
+        targetSong,
+        queueContext: restoredQueue,
+        initialPosition: safePos,
+      );
+    } catch (e) {
+      debugPrint('[Controller] _restorePlaybackState notice: $e');
+    }
   }
 
   Future<void> _initPermissions() async {
@@ -168,6 +347,9 @@ class MusicPlayerController extends ChangeNotifier {
       _excludedNormalizedPaths.clear();
       _excludedNormalizedPaths.addAll(excluded);
 
+      // Restore persistent queue, track, and position on cold start
+      await _restorePlaybackState();
+
       notifyListeners();
     } catch (e) {
       debugPrint('[Controller] Local DB init note: $e');
@@ -177,6 +359,10 @@ class MusicPlayerController extends ChangeNotifier {
   void _initAudioListeners() {
     _audioService.onStateChanged = (state) {
       _isPlaying = state;
+      if (!state) {
+        _flushListeningTime();
+        savePlaybackStateImmediate();
+      }
       notifyListeners();
     };
 
@@ -186,6 +372,10 @@ class MusicPlayerController extends ChangeNotifier {
 
     _audioService.onPositionChanged = (pos) {
       _currentPosition = pos;
+      if ((pos.inSeconds - _lastSavedPositionSec).abs() >= 5) {
+        _lastSavedPositionSec = pos.inSeconds;
+        savePlaybackStateImmediate();
+      }
       notifyListeners();
     };
 
@@ -205,6 +395,7 @@ class MusicPlayerController extends ChangeNotifier {
       if (qIdx >= 0) {
         _queueIndex = qIdx;
       }
+      savePlaybackStateImmediate();
       notifyListeners();
     };
 
@@ -1075,7 +1266,12 @@ class MusicPlayerController extends ChangeNotifier {
   // PLAYBACK OPERATIONS (Always responsive & non-blocking)
   // =========================================================================
 
-  Future<void> playSong(Song song, {List<Song>? queueContext, String? sourceContext}) async {
+  Future<void> playSong(
+    Song song, {
+    List<Song>? queueContext,
+    String? sourceContext,
+    Duration? initialPosition,
+  }) async {
     _playbackErrorMessage = null;
     _currentSong = song;
 
@@ -1107,7 +1303,11 @@ class MusicPlayerController extends ChangeNotifier {
     }
 
     _statusNotice = null;
-    final ok = await _audioService.playSong(song, queueContext: _queue);
+    final ok = await _audioService.playSong(
+      song,
+      queueContext: _queue,
+      initialPosition: initialPosition,
+    );
     if (!ok) {
       _isPlaying = false;
       _playbackErrorMessage = 'Could not decode or play "${song.title}".';
@@ -1115,6 +1315,7 @@ class MusicPlayerController extends ChangeNotifier {
       _isPlaying = _audioService.isPlaying;
     }
 
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
@@ -1122,6 +1323,8 @@ class MusicPlayerController extends ChangeNotifier {
     if (_isPlaying) {
       await _audioService.pause();
       _isPlaying = false;
+      _flushListeningTime();
+      savePlaybackStateImmediate();
       notifyListeners();
     }
   }
@@ -1136,6 +1339,8 @@ class MusicPlayerController extends ChangeNotifier {
     if (_isPlaying) {
       await _audioService.pause();
       _isPlaying = false;
+      _flushListeningTime();
+      savePlaybackStateImmediate();
     } else {
       if (_currentSong != null && (_currentSong!.hasFile || _currentSong!.isDemo)) {
         if (_audioService.currentSong?.id == _currentSong!.id &&
@@ -1143,11 +1348,12 @@ class MusicPlayerController extends ChangeNotifier {
           await _audioService.resume();
           _isPlaying = _audioService.isPlaying;
         } else {
-          await playSong(_currentSong!, queueContext: _queue);
+          await playSong(_currentSong!, queueContext: _queue, initialPosition: _currentPosition);
         }
       } else if (_currentSong != null) {
         _isPlaying = true;
       }
+      savePlaybackStateImmediate();
     }
     notifyListeners();
   }
@@ -1157,6 +1363,7 @@ class MusicPlayerController extends ChangeNotifier {
       await _audioService.seek(position);
     }
     _currentPosition = position;
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
@@ -1719,6 +1926,10 @@ class MusicPlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    WidgetsBinding.instance.removeObserver(this);
+    _listeningTrackerTimer?.cancel();
+    _flushListeningTime();
+    savePlaybackStateImmediate();
     _sleepTimer?.cancel();
     _apiClient.dispose();
     _audioService.dispose();

@@ -35,6 +35,7 @@ class AudioPlayerService {
 
   PlaybackRepeatMode _repeatMode = PlaybackRepeatMode.off;
   bool _isShuffleEnabled = false;
+  double _speed = 1.0;
 
   List<Song> _queue = [];
   int _queueIndex = -1;
@@ -86,6 +87,7 @@ class AudioPlayerService {
       duration: _duration,
       bufferedPosition: _player.bufferedPosition,
       processingState: _player.processingState,
+      speed: _speed,
       hasPrevious: _queue.length > 1,
       hasNext: _queue.length > 1,
     );
@@ -240,20 +242,50 @@ class AudioPlayerService {
   String? get lastError => _lastError;
   PlaybackRepeatMode get repeatMode => _repeatMode;
   bool get isShuffleEnabled => _isShuffleEnabled;
+  double get speed => _speed;
   List<Song> get queue => List.unmodifiable(_queue);
   int get queueIndex => _queueIndex;
   Song? get currentSong =>
       (_queueIndex >= 0 && _queueIndex < _queue.length) ? _queue[_queueIndex] : null;
 
+  /// Sets audio playback speed (e.g. 0.5x, 1.0x, 1.25x, 1.5x, 2.0x).
+  Future<void> setSpeed(double speed) async {
+    _speed = speed.clamp(0.25, 3.0);
+    try {
+      await _player.setSpeed(_speed);
+    } catch (_) {}
+    _syncNotificationState();
+  }
+
+  /// Prepares an audio track and seeks to initial position while remaining PAUSED.
+  /// Used during cold boot / app restore to ensure instant responsiveness without auto-starting.
+  Future<bool> prepareSong(
+    Song song, {
+    List<Song>? queueContext,
+    Duration? initialPosition,
+  }) async {
+    return playSong(
+      song,
+      queueContext: queueContext,
+      autoPlay: false,
+      initialPosition: initialPosition,
+    );
+  }
+
   /// Loads and plays a single song or updates the active playback queue.
   /// Fully synchronized and race-condition protected.
-  Future<bool> playSong(Song song, {List<Song>? queueContext}) async {
+  Future<bool> playSong(
+    Song song, {
+    List<Song>? queueContext,
+    bool autoPlay = true,
+    Duration? initialPosition,
+  }) async {
     final opId = PlaybackDiagnosticsService.instance.nextOperationId();
     final requestId = ++_currentPlayRequestId;
     _lastError = null;
 
     PlaybackDiagnosticsService.instance.recordEvent(
-      eventType: 'play_requested',
+      eventType: autoPlay ? 'play_requested' : 'prepare_requested',
       trackId: song.id,
       trackTitle: song.title,
       sourceType: song.hasFile ? 'file' : (song.isDemo ? 'demo' : 'stub'),
@@ -319,6 +351,25 @@ class AudioPlayerService {
         _duration = song.duration;
       }
 
+      // Apply initial position seek if resuming from saved state
+      if (initialPosition != null && initialPosition > Duration.zero) {
+        final safeTarget = (_duration > Duration.zero && initialPosition > _duration)
+            ? _duration
+            : initialPosition;
+        _position = safeTarget;
+        try {
+          await _player.seek(safeTarget);
+        } catch (_) {}
+        onPositionChanged?.call(safeTarget);
+      }
+
+      // Apply playback speed
+      if (_speed != 1.0) {
+        try {
+          await _player.setSpeed(_speed);
+        } catch (_) {}
+      }
+
       _syncNotificationMediaItem(song);
       _syncNotificationState();
 
@@ -327,16 +378,31 @@ class AudioPlayerService {
         return false;
       }
 
-      await _player.play();
-      _syncNotificationState();
+      if (autoPlay) {
+        await _player.play();
+        _syncNotificationState();
 
-      PlaybackDiagnosticsService.instance.recordEvent(
-        eventType: 'playback_started',
-        trackId: song.id,
-        trackTitle: song.title,
-        duration: _duration,
-        operationId: opId,
-      );
+        PlaybackDiagnosticsService.instance.recordEvent(
+          eventType: 'playback_started',
+          trackId: song.id,
+          trackTitle: song.title,
+          duration: _duration,
+          operationId: opId,
+        );
+      } else {
+        _isPlaying = false;
+        onStateChanged?.call(false);
+        _syncNotificationState();
+
+        PlaybackDiagnosticsService.instance.recordEvent(
+          eventType: 'playback_prepared_paused',
+          trackId: song.id,
+          trackTitle: song.title,
+          duration: _duration,
+          position: _position,
+          operationId: opId,
+        );
+      }
 
       return true;
     } catch (e) {
