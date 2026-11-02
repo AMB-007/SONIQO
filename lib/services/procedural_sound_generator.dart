@@ -224,3 +224,4 @@ class ProceduralSoundGenerator {
     return wavBytes;
   }
 }
+

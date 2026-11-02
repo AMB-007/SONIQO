@@ -9,6 +9,7 @@ import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
 import android.media.audiofx.EnvironmentalReverb
 import android.media.audiofx.AudioEffect
+import java.util.UUID
 import android.os.Build
 import android.os.Bundle
 import androidx.annotation.NonNull
@@ -79,7 +80,7 @@ class MainActivity : AudioServiceActivity() {
                         }
 
                         try {
-                            if (AudioEffect.isEffectTypeAvailable(AudioEffect.EFFECT_TYPE_VIRTUALIZER)) {
+                            if (isAudioEffectAvailable(AudioEffect.EFFECT_TYPE_VIRTUALIZER)) {
                                 virtualizer = Virtualizer(0, sessionId).apply {
                                     enabled = true
                                 }
@@ -89,7 +90,7 @@ class MainActivity : AudioServiceActivity() {
                         }
 
                         try {
-                            if (AudioEffect.isEffectTypeAvailable(AudioEffect.EFFECT_TYPE_ENV_REVERB)) {
+                            if (isAudioEffectAvailable(AudioEffect.EFFECT_TYPE_ENV_REVERB)) {
                                 reverb = EnvironmentalReverb(0, sessionId).apply {
                                     enabled = true
                                 }
@@ -324,6 +325,15 @@ class MainActivity : AudioServiceActivity() {
             reverb?.release()
         } catch (_: Exception) {}
         reverb = null
+    }
+
+    private fun isAudioEffectAvailable(type: UUID): Boolean {
+        return try {
+            val effects = AudioEffect.queryEffects() ?: return false
+            effects.any { it.type == type }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     override fun onDestroy() {

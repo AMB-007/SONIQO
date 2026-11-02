@@ -11,3 +11,4 @@ class PillWidgetProvider : AppWidgetProvider() {
         }
     }
 }
+

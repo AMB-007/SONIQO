@@ -64,3 +64,4 @@
         android:scaleType="fitCenter"
         android:src="@drawable/ic_widget_play" />
 </FrameLayout>
+

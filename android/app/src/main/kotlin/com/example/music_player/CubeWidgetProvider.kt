@@ -11,3 +11,4 @@ class CubeWidgetProvider : AppWidgetProvider() {
         }
     }
 }
+

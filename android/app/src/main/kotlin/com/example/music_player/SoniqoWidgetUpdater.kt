@@ -157,3 +157,4 @@ object SoniqoWidgetUpdater {
         return PendingIntent.getBroadcast(context, keyCode + actionTag.hashCode(), intent, flags)
     }
 }
+

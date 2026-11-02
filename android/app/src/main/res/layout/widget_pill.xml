@@ -76,3 +76,4 @@
         android:scaleType="fitCenter"
         android:src="@drawable/ic_widget_next" />
 </LinearLayout>
+
