@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:audio_service/audio_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app.dart';
+import 'services/soniqo_audio_handler.dart';
 
 /// Appends a crash or diagnostic message to the local offline crash log file.
 Future<void> _logErrorToLocalFile(String message, [StackTrace? stackTrace]) async {
@@ -46,20 +47,26 @@ Future<void> main() async {
       databaseFactory = databaseFactoryFfi;
     }
 
-    // Initialize Android Media3 / ExoPlayer background audio playback notification service
+    // Initialize background audio playback and Android MediaSession notification service
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       try {
-        await JustAudioBackground.init(
-          androidNotificationChannelId: 'com.soniqo.playback.channel.audio',
-          androidNotificationChannelName: 'SONIQO Playback',
-          androidNotificationOngoing: true,
-          androidStopForegroundOnPause: true,
-          // Use mipmap/ic_launcher to guarantee valid bitmap resource resolution across all Android versions
-          androidNotificationIcon: 'mipmap/ic_launcher',
+        await AudioService.init(
+          builder: () => SoniqoAudioHandler(),
+          config: const AudioServiceConfig(
+            androidNotificationChannelId: 'com.soniqo.playback.channel.audio',
+            androidNotificationChannelName: 'Playback',
+            androidNotificationChannelDescription: 'SONIQO Music Player background playback',
+            androidNotificationIcon: 'drawable/ic_stat_soniqo',
+            notificationColor: Color(0xFF2EC4B6),
+            androidShowNotificationBadge: false,
+            androidNotificationOngoing: true,
+            androidStopForegroundOnPause: true,
+            androidNotificationClickStartsActivity: true,
+          ),
         );
       } catch (e, st) {
-        debugPrint('[SONIQO] Background audio initialization notice: $e');
-        _logErrorToLocalFile('JustAudioBackground.init error: $e', st);
+        debugPrint('[SONIQO] AudioService initialization notice: $e');
+        _logErrorToLocalFile('AudioService.init error: $e', st);
       }
     }
 

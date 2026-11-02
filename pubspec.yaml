@@ -43,7 +43,7 @@ dependencies:
   sqflite_common_ffi: ^2.3.4+4
   just_audio: ^0.10.6
   just_audio_windows: ^0.2.3
-  just_audio_background: ^0.0.1-beta.17
+  audio_service: ^0.18.19
   audio_session: ^0.2.4
   path: ^1.9.1
   permission_handler: ^11.4.0

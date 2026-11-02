@@ -4,11 +4,12 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
+import 'package:audio_service/audio_service.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/song.dart';
 import 'equalizer_service.dart';
 import 'playback_diagnostics_service.dart';
+import 'soniqo_audio_handler.dart';
 
 /// Supported playback repeat behaviors.
 enum PlaybackRepeatMode {
@@ -40,6 +41,7 @@ class AudioPlayerService {
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<Duration?>? _durationSub;
+  StreamSubscription<Duration>? _bufferedSub;
   StreamSubscription<int?>? _sessionIdSub;
 
   void Function(bool isPlaying)? onStateChanged;
@@ -52,7 +54,54 @@ class AudioPlayerService {
 
   AudioPlayerService() {
     _initAudioSession();
+    _initAudioHandlerBridge();
     _initListeners();
+  }
+
+  SoniqoAudioHandler? _getAudioHandler() {
+    final handler = SoniqoAudioHandler.instance;
+    if (handler != null && handler.onPlay == null) {
+      handler.onPlay = resume;
+      handler.onPause = pause;
+      handler.onStop = stop;
+      handler.onSeek = seek;
+      handler.onSkipToNext = playNext;
+      handler.onSkipToPrevious = playPrevious;
+    }
+    return handler;
+  }
+
+  void _initAudioHandlerBridge() {
+    _getAudioHandler();
+  }
+
+  void _syncNotificationState() {
+    final handler = _getAudioHandler();
+    if (handler == null) return;
+
+    handler.updatePlaybackState(
+      isPlaying: _isPlaying,
+      position: _position,
+      duration: _duration,
+      bufferedPosition: _player.bufferedPosition,
+      processingState: _player.processingState,
+      hasPrevious: _queue.length > 1,
+      hasNext: _queue.length > 1,
+    );
+  }
+
+  void _syncNotificationMediaItem(Song song) {
+    final handler = _getAudioHandler();
+    if (handler == null) return;
+
+    handler.updateCurrentMediaItem(
+      id: song.id,
+      title: song.title,
+      artist: song.artist,
+      album: song.album,
+      duration: _duration > Duration.zero ? _duration : song.duration,
+      artworkPath: song.artworkPath,
+    );
   }
 
   Future<void> _initAudioSession() async {
@@ -108,6 +157,7 @@ class AudioPlayerService {
 
       onStateChanged?.call(_isPlaying);
       onProcessingStateChanged?.call(processingState);
+      _syncNotificationState();
 
       PlaybackDiagnosticsService.instance.recordEvent(
         eventType: playing ? 'playback_active' : 'playback_paused',
@@ -144,9 +194,17 @@ class AudioPlayerService {
       if (dur != null && dur > Duration.zero) {
         _duration = dur;
         onDurationChanged?.call(_duration);
+        _syncNotificationState();
+        if (currentSong != null) {
+          _syncNotificationMediaItem(currentSong!);
+        }
       }
     }, onError: (err) {
       debugPrint('[AudioPlayerService] Duration error: $err');
+    });
+
+    _bufferedSub = _player.bufferedPositionStream.listen((_) {
+      _syncNotificationState();
     });
 
     // Attach native Android Equalizer as soon as audio session ID is assigned
@@ -212,6 +270,8 @@ class AudioPlayerService {
       }
 
       onCurrentSongChanged?.call(song);
+      _syncNotificationMediaItem(song);
+      _syncNotificationState();
 
       // 2. Resolve audio source
       final audioSource = await _resolveSingleAudioSource(song);
@@ -250,12 +310,16 @@ class AudioPlayerService {
         _duration = song.duration;
       }
 
+      _syncNotificationMediaItem(song);
+      _syncNotificationState();
+
       // 4. Re-check race condition before triggering playback
       if (requestId != _currentPlayRequestId) {
         return false;
       }
 
       await _player.play();
+      _syncNotificationState();
 
       PlaybackDiagnosticsService.instance.recordEvent(
         eventType: 'playback_started',
@@ -421,10 +485,13 @@ class AudioPlayerService {
   Future<void> pause() async {
     try {
       await _player.pause();
+      _isPlaying = false;
+      _syncNotificationState();
     } catch (e) {
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
         _isPlaying = false;
         onStateChanged?.call(false);
+        _syncNotificationState();
         return;
       }
       _lastError = e.toString();
@@ -439,10 +506,12 @@ class AudioPlayerService {
         return;
       }
       await _player.play();
+      _syncNotificationState();
     } catch (e) {
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
         _isPlaying = true;
         onStateChanged?.call(true);
+        _syncNotificationState();
         return;
       }
       _lastError = e.toString();
@@ -457,6 +526,7 @@ class AudioPlayerService {
       _position = Duration.zero;
       onStateChanged?.call(false);
       onPositionChanged?.call(Duration.zero);
+      _syncNotificationState();
     } catch (e) {
       _lastError = e.toString();
       onError?.call(_lastError!);
@@ -471,6 +541,7 @@ class AudioPlayerService {
       await _player.seek(safeTarget);
       _position = safeTarget;
       onPositionChanged?.call(safeTarget);
+      _syncNotificationState();
     } catch (e) {
       _lastError = e.toString();
       onError?.call(_lastError!);
@@ -617,6 +688,7 @@ class AudioPlayerService {
     _stateSub?.cancel();
     _positionSub?.cancel();
     _durationSub?.cancel();
+    _bufferedSub?.cancel();
     _sessionIdSub?.cancel();
     _player.dispose().catchError((_) {});
   }
