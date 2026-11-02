@@ -242,6 +242,65 @@ class _SettingsViewState extends State<SettingsView> {
                   },
                 ),
                 const Divider(color: AppColors.subtleBorder, height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Experimental Crossfade',
+                            style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: controller.crossfadeSeconds > 0
+                                  ? AppColors.silver.withAlpha(40)
+                                  : AppColors.secondarySurface,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              controller.crossfadeSeconds == 0 ? 'Off' : '${controller.crossfadeSeconds}s',
+                              style: TextStyle(
+                                color: controller.crossfadeSeconds > 0 ? AppColors.silver : AppColors.mutedText,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Fades volume between outgoing and incoming tracks. Hardware equalizer engages once crossfade completes.',
+                        style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                      ),
+                      const SizedBox(height: 6),
+                      SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          activeTrackColor: AppColors.porcelain,
+                          inactiveTrackColor: AppColors.secondarySurface,
+                          trackHeight: 3.0,
+                          thumbColor: AppColors.porcelain,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.0),
+                        ),
+                        child: Slider(
+                          value: controller.crossfadeSeconds.toDouble(),
+                          min: 0.0,
+                          max: 12.0,
+                          divisions: 12,
+                          onChanged: (val) {
+                            controller.setCrossfadeSeconds(val.round());
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
                 SwitchListTile.adaptive(
                   value: _reduceEffects,
                   activeThumbColor: AppColors.porcelain,

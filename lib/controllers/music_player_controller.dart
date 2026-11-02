@@ -186,6 +186,16 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  int _crossfadeSeconds = 0;
+  int get crossfadeSeconds => _crossfadeSeconds;
+
+  void setCrossfadeSeconds(int seconds) {
+    _crossfadeSeconds = seconds.clamp(0, 12);
+    _audioService.setCrossfadeSeconds(_crossfadeSeconds);
+    _localDb.setSetting('crossfade_seconds', _crossfadeSeconds.toString()).catchError((_) {});
+    notifyListeners();
+  }
+
   bool get reduceMotion => _reduceEffects;
 
   Future<String?> getSetting(String key) => _localDb.getSetting(key);
@@ -246,6 +256,12 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       final gaplessStr = await _localDb.getSetting('gapless_playback');
       _gaplessPlayback = gaplessStr != 'false';
       _audioService.setGapless(_gaplessPlayback);
+
+      final crossfadeStr = await _localDb.getSetting('crossfade_seconds');
+      if (crossfadeStr != null) {
+        _crossfadeSeconds = int.tryParse(crossfadeStr)?.clamp(0, 12) ?? 0;
+        _audioService.setCrossfadeSeconds(_crossfadeSeconds);
+      }
 
       if (!_autoResume) return;
 

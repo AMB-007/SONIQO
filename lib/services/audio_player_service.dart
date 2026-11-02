@@ -199,6 +199,15 @@ class AudioPlayerService {
     _positionSub = _player.positionStream.listen((pos) {
       _position = pos;
       onPositionChanged?.call(pos);
+
+      // Experimental volume crossfade transition as track approaches completion
+      if (_crossfadeSeconds > 0 && _duration > Duration(seconds: _crossfadeSeconds * 2)) {
+        final remaining = _duration - pos;
+        if (remaining <= Duration(seconds: _crossfadeSeconds) && remaining > Duration.zero) {
+          final factor = remaining.inMilliseconds / (_crossfadeSeconds * 1000);
+          _player.setVolume((_volume * factor).clamp(0.0, 1.0)).catchError((_) {});
+        }
+      }
     }, onError: (err) {
       debugPrint('[AudioPlayerService] Position error: $err');
     });
@@ -275,6 +284,12 @@ class AudioPlayerService {
   bool get isGapless => _isGapless;
   void setGapless(bool value) {
     _isGapless = value;
+  }
+
+  int _crossfadeSeconds = 0;
+  int get crossfadeSeconds => _crossfadeSeconds;
+  void setCrossfadeSeconds(int seconds) {
+    _crossfadeSeconds = seconds.clamp(0, 12);
   }
 
   Song? get currentSong =>
@@ -436,6 +451,7 @@ class AudioPlayerService {
       }
 
       if (autoPlay) {
+        await _player.setVolume(_volume).catchError((_) {});
         await _player.play();
         _syncNotificationState();
 
@@ -784,6 +800,7 @@ class AudioPlayerService {
 
   void _handleTrackCompletion() async {
     onTrackCompleted?.call();
+    _player.setVolume(_volume).catchError((_) {});
     if (!_isGapless) {
       await Future.delayed(const Duration(milliseconds: 200));
     }
