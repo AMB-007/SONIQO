@@ -54,6 +54,25 @@ class PermissionService {
     }
   }
 
+  /// Checks whether notification permission is granted for playback controls.
+  static Future<bool> hasNotificationPermission() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      return await Permission.notification.isGranted;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Directs the user to the system app settings to enable notifications or storage.
+  static Future<bool> openAppSettingsPage() async {
+    try {
+      return await openAppSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Checks whether storage or audio permission is already granted.
   static Future<bool> hasAudioPermission() async {
     if (kIsWeb || !Platform.isAndroid) return true;

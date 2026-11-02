@@ -57,15 +57,15 @@ Future<void> main() async {
         await AudioService.init(
           builder: () => SoniqoAudioHandler(),
           config: const AudioServiceConfig(
-            androidNotificationChannelId: 'com.soniqo.playback.audio_v3',
+            androidNotificationChannelId: 'com.soniqo.playback.audio_v4',
             androidNotificationChannelName: 'SONIQO Playback',
             androidNotificationChannelDescription: 'SONIQO Music Player background playback controls',
             androidNotificationIcon: 'drawable/ic_stat_soniqo',
-            notificationColor: Color(0xFF2EC4B6),
+            notificationColor: Color(0xFFD4AF6A),
             artDownscaleWidth: 512,
             artDownscaleHeight: 512,
             androidShowNotificationBadge: false,
-            androidNotificationOngoing: true,
+            androidNotificationOngoing: false,
             androidStopForegroundOnPause: true,
             androidNotificationClickStartsActivity: true,
           ),

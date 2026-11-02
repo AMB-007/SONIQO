@@ -51,7 +51,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   final List<Song> _songs = List<Song>.from(DemoData.initialSongs);
   final List<Song> _recentlyPlayed = [];
-  final Set<String> _favoriteIds = <String>{};
+  final Set<String> _favoriteIds = {'demo_1', 'demo_3'};
   final List<Playlist> _playlists = [];
 
   List<Song> _queue = [];
@@ -1298,6 +1298,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
     _localDb.recordPlay(song.id, durationMs: song.duration.inMilliseconds).catchError((_) {});
 
+    // Ensure Android 13+ notification permission is requested for lockscreen & status-bar controls
+    unawaited(PermissionService.requestNotificationPermission().catchError((_) => true));
+
     if (song.dbId != null) {
       _apiClient.recordHistory(song.dbId!).catchError((_) => false);
     }
@@ -1928,9 +1931,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _isDisposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _listeningTrackerTimer?.cancel();
-    _flushListeningTime();
-    savePlaybackStateImmediate();
+    _listeningTrackerTimer = null;
     _sleepTimer?.cancel();
+    _sleepTimer = null;
     _apiClient.dispose();
     _audioService.dispose();
     super.dispose();

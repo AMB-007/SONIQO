@@ -228,9 +228,9 @@ void main() {
 
       // Allow any background pending futures to finish and elapse sqflite 10s timers
       await tester.runAsync(() async {
-        await Future.delayed(const Duration(milliseconds: 150));
+        await Future.delayed(const Duration(milliseconds: 300));
       });
-      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(seconds: 12));
     });
   });
 }

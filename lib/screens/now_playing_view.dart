@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
@@ -24,9 +25,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   late final AnimationController _favAnimController;
   late final Animation<double> _favScaleAnimation;
   late final AnimationController _playPauseAnimController;
+  late final AnimationController _vinylAnimController;
+  late final AnimationController _glowPulseAnimController;
 
   Color _dominantColor = AppColors.accentContainer;
   String? _lastSongId;
+  bool _isVinylMode = false;
 
   @override
   void initState() {
@@ -44,12 +48,24 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       vsync: this,
       duration: const Duration(milliseconds: 240),
     );
+
+    _vinylAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 14),
+    );
+
+    _glowPulseAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
     _favAnimController.dispose();
     _playPauseAnimController.dispose();
+    _vinylAnimController.dispose();
+    _glowPulseAnimController.dispose();
     super.dispose();
   }
 
@@ -57,9 +73,27 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     _favAnimController.forward(from: 0.0);
   }
 
+  String _resolveQualityBadge(Song song) {
+    final format = song.fileFormat.toUpperCase();
+    final path = song.filePath?.toUpperCase() ?? '';
+    if (format.contains('FLAC') || path.endsWith('.FLAC')) {
+      return 'FLAC 24-bit Hi-Res';
+    }
+    if (format.contains('WAV') || path.endsWith('.WAV')) {
+      return 'WAV Lossless';
+    }
+    if (format.contains('AAC') || path.endsWith('.AAC') || path.endsWith('.M4A')) {
+      return 'AAC 256 kbps';
+    }
+    if (format.contains('OGG') || path.endsWith('.OGG')) {
+      return 'OGG Vorbis';
+    }
+    return 'MP3 320 kbps';
+  }
+
   static void _safeHaptic() {
     try {
-      _safeHaptic();
+      HapticFeedback.lightImpact();
     } catch (_) {}
   }
 
@@ -190,6 +224,21 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           textAlign: TextAlign.center,
                         ),
                       ),
+                      // Vinyl / Classic mode toggle
+                      IconButton(
+                        icon: Icon(
+                          _isVinylMode ? Icons.album_rounded : Icons.radio_rounded,
+                          color: _isVinylMode ? AppColors.accent : AppColors.primaryText,
+                          size: 22,
+                        ),
+                        tooltip: _isVinylMode ? 'Artwork View' : 'Vinyl Turntable View',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                        onPressed: () {
+                          _safeHaptic();
+                          setState(() => _isVinylMode = !_isVinylMode);
+                        },
+                      ),
                       // Queue button
                       IconButton(
                         icon: const Icon(Icons.queue_music_rounded, color: AppColors.primaryText, size: 22),
@@ -240,39 +289,41 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               scale: isReducedMotion ? 1.0 : (controller.isPlaying ? 1.0 : 0.96),
                               duration: const Duration(milliseconds: 320),
                               curve: Curves.easeOutCubic,
-                              child: Container(
-                                width: side,
-                                height: side,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: _dominantColor.withAlpha(60),
-                                      blurRadius: 36,
-                                      offset: const Offset(0, 16),
-                                      spreadRadius: 2,
+                              child: _isVinylMode
+                                  ? _buildVinylTurntable(song, side, isReducedMotion, controller)
+                                  : Container(
+                                      width: side,
+                                      height: side,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: _dominantColor.withAlpha(60),
+                                            blurRadius: 36,
+                                            offset: const Offset(0, 16),
+                                            spreadRadius: 2,
+                                          ),
+                                          BoxShadow(
+                                            color: Colors.black.withAlpha(140),
+                                            blurRadius: 22,
+                                            offset: const Offset(0, 8),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Hero(
+                                        tag: 'now_playing_art_${song.id}',
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(20),
+                                          child: PremiumArtwork(
+                                            artworkPath: song.artworkPath,
+                                            artworkBytes: song.artworkBytes,
+                                            size: side,
+                                            borderRadius: 20,
+                                            fallbackIcon: Icons.album_rounded,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                    BoxShadow(
-                                      color: Colors.black.withAlpha(140),
-                                      blurRadius: 22,
-                                      offset: const Offset(0, 8),
-                                    ),
-                                  ],
-                                ),
-                                child: Hero(
-                                  tag: 'now_playing_art_${song.id}',
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(20),
-                                    child: PremiumArtwork(
-                                      artworkPath: song.artworkPath,
-                                      artworkBytes: song.artworkBytes,
-                                      size: side,
-                                      borderRadius: 20,
-                                      fallbackIcon: Icons.album_rounded,
-                                    ),
-                                  ),
-                                ),
-                              ),
                             ),
                           );
                         },
@@ -313,6 +364,43 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accentContainer.withAlpha(90),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: AppColors.accent.withAlpha(140), width: 0.8),
+                                  ),
+                                  child: Text(
+                                    _resolveQualityBadge(song),
+                                    style: const TextStyle(
+                                      color: AppColors.accent,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                                if (song.album.isNotEmpty && song.album != song.title) ...[
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      song.album,
+                                      style: const TextStyle(
+                                        color: AppColors.textDisabled,
+                                        fontSize: 12,
+                                        fontFamily: 'Inter',
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ],
                         ),
@@ -444,21 +532,33 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         },
                       ),
 
-                      // Morphing Play / Pause Central Button
-                      Container(
-                        width: 68,
-                        height: 68,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.accent.withAlpha(80),
-                              blurRadius: 18,
-                              offset: const Offset(0, 4),
+                      // Morphing Play / Pause Central Button with breathing gold pulse
+                      AnimatedBuilder(
+                        animation: _glowPulseAnimController,
+                        builder: (context, child) {
+                          final glowVal = controller.reduceEffects || isReducedMotion
+                              ? 0.0
+                              : _glowPulseAnimController.value;
+                          final blur = 14.0 + (glowVal * 12.0);
+                          final spread = glowVal * 3.5;
+                          return Container(
+                            width: 68,
+                            height: 68,
+                            decoration: BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.accent.withAlpha(controller.isPlaying ? (100 + (glowVal * 70).toInt()) : 60),
+                                  blurRadius: blur,
+                                  spreadRadius: spread,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                            child: child,
+                          );
+                        },
                         child: IconButton(
                           icon: AnimatedIcon(
                             icon: AnimatedIcons.play_pause,
@@ -731,4 +831,177 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       ),
     );
   }
+
+  Widget _buildVinylTurntable(Song song, double side, bool isReducedMotion, MusicPlayerController controller) {
+    final shouldSpin = controller.isPlaying && !controller.reduceEffects && !isReducedMotion;
+    if (shouldSpin) {
+      if (!_vinylAnimController.isAnimating) {
+        _vinylAnimController.repeat();
+      }
+    } else {
+      if (_vinylAnimController.isAnimating) {
+        _vinylAnimController.stop();
+      }
+    }
+
+    return SizedBox(
+      width: side,
+      height: side,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // 1. Vinyl Record
+          RotationTransition(
+            turns: _vinylAnimController,
+            child: Container(
+              width: side,
+              height: side,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF101012),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(160),
+                    blurRadius: 28,
+                    offset: const Offset(0, 10),
+                  ),
+                  BoxShadow(
+                    color: AppColors.accent.withAlpha(35),
+                    blurRadius: 36,
+                    spreadRadius: 1,
+                  ),
+                ],
+                border: Border.all(color: const Color(0xFF26262A), width: 1.5),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Concentric Vinyl Grooves
+                  for (final r in [0.88, 0.78, 0.68, 0.58])
+                    Container(
+                      width: side * r,
+                      height: side * r,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF222226),
+                          width: 1.0,
+                        ),
+                      ),
+                    ),
+
+                  // Center Label (Album Artwork)
+                  Container(
+                    width: side * 0.44,
+                    height: side * 0.44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.accent, width: 2.0),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(100),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: PremiumArtwork(
+                      artworkPath: song.artworkPath,
+                      artworkBytes: song.artworkBytes,
+                      size: side * 0.44,
+                      borderRadius: side * 0.22,
+                    ),
+                  ),
+
+                  // Center Spindle Hole
+                  Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.background,
+                      border: Border.all(color: AppColors.accent, width: 2.0),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // 2. Turntable Tonearm
+          Positioned(
+            top: 4,
+            right: 8,
+            child: AnimatedRotation(
+              turns: controller.isPlaying ? 0.04 : -0.05,
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.easeInOutCubic,
+              alignment: Alignment.topRight,
+              child: SizedBox(
+                width: side * 0.35,
+                height: side * 0.60,
+                child: CustomPaint(
+                  painter: _TonearmPainter(
+                    color: AppColors.accent,
+                    accentDeep: AppColors.accentDeep,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TonearmPainter extends CustomPainter {
+  final Color color;
+  final Color accentDeep;
+
+  const _TonearmPainter({required this.color, required this.accentDeep});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pivotPaint = Paint()
+      ..color = accentDeep
+      ..style = PaintingStyle.fill;
+
+    final armPaint = Paint()
+      ..color = color
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final headPaint = Paint()
+      ..color = const Color(0xFF1B1B1E)
+      ..style = PaintingStyle.fill;
+
+    // Draw base pivot
+    final pivotCenter = Offset(size.width - 12, 12);
+    canvas.drawCircle(pivotCenter, 9, pivotPaint);
+    canvas.drawCircle(pivotCenter, 4, Paint()..color = color);
+
+    // Draw arm path with subtle curve
+    final path = Path();
+    path.moveTo(pivotCenter.dx, pivotCenter.dy);
+    path.lineTo(size.width * 0.45, size.height * 0.65);
+    path.lineTo(size.width * 0.35, size.height * 0.90);
+    canvas.drawPath(path, armPaint);
+
+    // Draw cartridge headshell
+    final headRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(size.width * 0.35, size.height * 0.90),
+        width: 14,
+        height: 22,
+      ),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(headRect, headPaint);
+    canvas.drawRRect(headRect, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1.0);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TonearmPainter oldDelegate) => false;
 }

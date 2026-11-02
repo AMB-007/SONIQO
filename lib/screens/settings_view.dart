@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
 import '../services/artwork_cache_service.dart';
 import '../services/local_database_service.dart';
+import '../services/permission_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -191,6 +192,29 @@ class _SettingsViewState extends State<SettingsView> {
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
                   onTap: () => SleepTimerSheet.show(context, controller),
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
+                ListTile(
+                  leading: const Icon(Icons.notifications_active_rounded, color: AppColors.silver),
+                  title: const Text(
+                    'Media Notification & Controls',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Show album artwork, seekbar & buttons in status bar & lock screen',
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      await PermissionService.requestNotificationPermission();
+                      await PermissionService.openAppSettingsPage();
+                    },
+                    child: const Text('Configure', style: TextStyle(color: AppColors.silver, fontWeight: FontWeight.w600)),
+                  ),
+                  onTap: () async {
+                    await PermissionService.requestNotificationPermission();
+                    await PermissionService.openAppSettingsPage();
+                  },
                 ),
               ],
             ),

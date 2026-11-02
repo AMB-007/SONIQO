@@ -1,35 +1,37 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens conforming to the SONIQO Design System.
-/// Dark palette with refined teal accent (#2EC4B6) on deep obsidian (#0A0C0D).
+/// Design tokens conforming to the SONIQO Obsidian Hi-Fi Design System.
+/// Dark palette with champagne gold (#D4AF6A) & bronze (#8C6B3F) on obsidian (#09090A).
 class AppColors {
   AppColors._();
 
-  // Dark Theme Tokens (Mandatory Phase 2 Palette: Teal Obsidian)
-  static const Color background = Color(0xFF0A0C0D); // #0A0C0D
-  static const Color surface = Color(0xFF141719); // #141719
-  static const Color surfaceRaised = Color(0xFF1C2023); // #1C2023
-  static const Color divider = Color(0xFF2A2F33); // #2A2F33
-  static const Color textPrimary = Color(0xFFF2F5F5); // #F2F5F5
-  static const Color textSecondary = Color(0xFF9AA4A8); // #9AA4A8
-  static const Color textDisabled = Color(0xFF5F696D); // #5F696D
-  static const Color accent = Color(0xFF2EC4B6); // #2EC4B6 (Teal primary)
-  static const Color accentContainer = Color(0xFF12302D); // #12302D
-  static const Color onAccent = Color(0xFF04110F); // #04110F
-  static const Color error = Color(0xFFFF6B81); // #FF6B81
+  // Dark Theme Tokens (Obsidian Hi-Fi)
+  static const Color background = Color(0xFF09090A); // #09090A deep obsidian
+  static const Color surface = Color(0xFF141416); // #141416 glass cards
+  static const Color surfaceRaised = Color(0xFF1B1B1E); // #1B1B1E
+  static const Color divider = Color(0xFF2A2A2E); // #2A2A2E
+  static const Color accent = Color(0xFFD4AF6A); // #D4AF6A champagne gold
+  static const Color accentDeep = Color(0xFF8C6B3F); // #8C6B3F bronze
+  static const Color accentContainer = Color(0xFF2A2216); // #2A2216
+  static const Color onAccent = Color(0xFF0B0905); // #0B0905
+  static const Color textPrimary = Color(0xFFF4EFE6); // #F4EFE6 warm ivory
+  static const Color textSecondary = Color(0xFFA39C90); // #A39C90
+  static const Color textDisabled = Color(0xFF6A655C); // #6A655C
+  static const Color error = Color(0xFFFF6B81); // #FF6B81 destructive actions only
   static const Color success = Color(0xFF4ADE80);
   static const Color warning = Color(0xFFFBBF24);
+  static const Color goldHairline = Color(0x33D4AF6A); // ~20% opacity gold border
 
-  // Light Theme Tokens (Teal on crisp paper)
-  static const Color lightBackground = Color(0xFFF5F8F8);
+  // Light Theme Tokens (Warm paper & bronze)
+  static const Color lightBackground = Color(0xFFF9F7F4);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceRaised = Color(0xFFE8ECEE);
-  static const Color lightDivider = Color(0xFFD6DBDE);
-  static const Color lightTextPrimary = Color(0xFF141719);
-  static const Color lightTextSecondary = Color(0xFF5F696D);
-  static const Color lightTextDisabled = Color(0xFF9AA4A8);
-  static const Color lightAccent = Color(0xFF008B7D);
-  static const Color lightAccentContainer = Color(0xFFC2F2EC);
+  static const Color lightSurfaceRaised = Color(0xFFEFECE6);
+  static const Color lightDivider = Color(0xFFDFD9CE);
+  static const Color lightTextPrimary = Color(0xFF1F1C18);
+  static const Color lightTextSecondary = Color(0xFF6E685E);
+  static const Color lightTextDisabled = Color(0xFFA39C90);
+  static const Color lightAccent = Color(0xFF8C6B3F);
+  static const Color lightAccentContainer = Color(0xFFF2E9DA);
   static const Color lightOnAccent = Color(0xFFFFFFFF);
   static const Color lightError = Color(0xFFE03131);
 
@@ -38,7 +40,7 @@ class AppColors {
   static const Color secondaryBackground = surface;
   static const Color primarySurface = surface;
   static const Color elevatedSurface = surfaceRaised;
-  static const Color secondaryElevatedSurface = Color(0xFF23282C);
+  static const Color secondaryElevatedSurface = Color(0xFF222226);
   static const Color secondarySurface = surfaceRaised;
 
   static const Color primaryText = textPrimary;
@@ -47,11 +49,11 @@ class AppColors {
   static const Color mutedText = textDisabled;
 
   static const Color silver = accent;
-  static const Color softSilver = Color(0xFF5CE1D6);
+  static const Color softSilver = accent;
   static const Color darkSilver = accentContainer;
-  static const Color mutedSilver = Color(0xFF1B4E49);
+  static const Color mutedSilver = accentDeep;
 
-  static const Color subtleBorder = divider;
+  static const Color subtleBorder = goldHairline;
 
   // Legacy grayscale compatibility aliases
   static const Color pureBlack = background;
@@ -133,9 +135,14 @@ class AppMotion {
   static const Curve smooth = Curves.easeInOutCubic;
 }
 
-/// Strict typography scale adhering to the design system with offline Indic/Malayalam fallback.
+/// Strict typography scale adhering to the Obsidian Hi-Fi system:
+/// Fraunces refined serif for titles, album names & big numerals.
+/// Inter clean sans for body, captions, labels, with offline Noto Sans Malayalam fallback.
 class AppTypography {
   AppTypography._();
+
+  static const String serifFont = 'Fraunces';
+  static const String bodyFont = 'Inter';
 
   static const List<String> fontFallbacks = [
     'Noto Sans Malayalam',
@@ -144,15 +151,17 @@ class AppTypography {
   ];
 
   static const TextStyle display = TextStyle(
+    fontFamily: serifFont,
     color: AppColors.textPrimary,
     fontSize: 28,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w700,
     letterSpacing: -0.6,
     height: 1.2,
     fontFamilyFallback: fontFallbacks,
   );
 
   static const TextStyle titleLarge = TextStyle(
+    fontFamily: serifFont,
     color: AppColors.textPrimary,
     fontSize: 22,
     fontWeight: FontWeight.w700,
@@ -162,6 +171,7 @@ class AppTypography {
   );
 
   static const TextStyle titleMedium = TextStyle(
+    fontFamily: serifFont,
     color: AppColors.textPrimary,
     fontSize: 18,
     fontWeight: FontWeight.w600,
@@ -171,6 +181,7 @@ class AppTypography {
   );
 
   static const TextStyle body = TextStyle(
+    fontFamily: bodyFont,
     color: AppColors.textPrimary,
     fontSize: 14,
     fontWeight: FontWeight.w400,
@@ -179,6 +190,7 @@ class AppTypography {
   );
 
   static const TextStyle secondary = TextStyle(
+    fontFamily: bodyFont,
     color: AppColors.textSecondary,
     fontSize: 12.5,
     fontWeight: FontWeight.w400,
@@ -186,6 +198,7 @@ class AppTypography {
   );
 
   static const TextStyle caption = TextStyle(
+    fontFamily: bodyFont,
     color: AppColors.textDisabled,
     fontSize: 11,
     fontWeight: FontWeight.w500,
@@ -198,6 +211,7 @@ class AppTypography {
   static const TextStyle screenHeading = titleLarge;
   static const TextStyle sectionHeading = titleMedium;
   static const TextStyle songTitle = TextStyle(
+    fontFamily: bodyFont,
     color: AppColors.textPrimary,
     fontSize: 14.5,
     fontWeight: FontWeight.w600,
@@ -208,10 +222,20 @@ class AppTypography {
 
   /// Tabular numeral styling for continuous playback counters and time durations.
   static const TextStyle durationNumbers = TextStyle(
+    fontFamily: bodyFont,
     color: AppColors.textSecondary,
     fontSize: 12.5,
     fontWeight: FontWeight.w500,
     fontFeatures: [FontFeature.tabularFigures()],
+    fontFamilyFallback: fontFallbacks,
+  );
+
+  /// Outlined or prominent gold numbers for ranked sections (e.g. Top 10, On Repeat)
+  static const TextStyle rankedNumber = TextStyle(
+    fontFamily: serifFont,
+    color: AppColors.accent,
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
     fontFamilyFallback: fontFallbacks,
   );
 }

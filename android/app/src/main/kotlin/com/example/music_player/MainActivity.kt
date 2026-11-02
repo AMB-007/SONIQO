@@ -30,13 +30,14 @@ class MainActivity : AudioServiceActivity() {
             try {
                 notificationManager.deleteNotificationChannel("com.soniqo.playback.audio")
                 notificationManager.deleteNotificationChannel("com.soniqo.playback.audio_v2")
+                notificationManager.deleteNotificationChannel("com.soniqo.playback.audio_v3")
             } catch (_: Exception) {}
 
-            val channelId = "com.soniqo.playback.audio_v3"
+            val channelId = "com.soniqo.playback.audio_v4"
             val channel = NotificationChannel(
                 channelId,
                 "SONIQO Playback",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "SONIQO Music Player background playback controls"
                 setShowBadge(false)
