@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/demo_data.dart';
+import '../models/editable_audio_tags.dart';
 import '../models/playlist.dart';
 import '../models/smart_playlist.dart';
 import '../models/song.dart';
 import '../services/api_client.dart';
+import '../services/audio_metadata_editor_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/artwork_cache_service.dart';
 import '../services/equalizer_service.dart';
@@ -1965,6 +1968,76 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _excludedNormalizedPaths.clear();
     _statusNotice = 'Cleared exclusion list. All audio files can now be rescanned.';
     notifyListeners();
+  }
+
+  /// Edits audio tags and embedded artwork for a song with copy-verify-write safety.
+  Future<TagEditResult> editSongTags(Song song, EditableAudioTags tags) async {
+    final result = await AudioMetadataEditorService.instance.editSongTags(
+      song: song,
+      tags: tags,
+    );
+
+    if (result.success && result.updatedSong != null) {
+      final updated = result.updatedSong!;
+      final idx = _songs.indexWhere((s) => s.id == song.id);
+      if (idx != -1) {
+        _songs[idx] = updated;
+      }
+      if (_currentSong?.id == song.id) {
+        _currentSong = updated;
+      }
+      for (int i = 0; i < _queue.length; i++) {
+        if (_queue[i].id == song.id) {
+          _queue[i] = updated;
+        }
+      }
+      _statusNotice = result.modifiedPhysicalFile
+          ? 'Updated tags & audio file for "${updated.title}".'
+          : 'Updated tags in SONIQO library for "${updated.title}".';
+      notifyListeners();
+    }
+    return result;
+  }
+
+  /// Batch updates metadata for multiple songs (e.g. whole album or folder).
+  Future<List<TagEditResult>> batchEditSongs({
+    required List<Song> songs,
+    String? newArtist,
+    String? newAlbum,
+    String? newGenre,
+    String? newYear,
+    Uint8List? newArtworkBytes,
+  }) async {
+    final results = await AudioMetadataEditorService.instance.batchEditSongs(
+      songs: songs,
+      newArtist: newArtist,
+      newAlbum: newAlbum,
+      newGenre: newGenre,
+      newYear: newYear,
+      newArtworkBytes: newArtworkBytes,
+    );
+
+    for (final res in results) {
+      if (res.success && res.updatedSong != null) {
+        final updated = res.updatedSong!;
+        final idx = _songs.indexWhere((s) => s.id == updated.id);
+        if (idx != -1) {
+          _songs[idx] = updated;
+        }
+        if (_currentSong?.id == updated.id) {
+          _currentSong = updated;
+        }
+        for (int i = 0; i < _queue.length; i++) {
+          if (_queue[i].id == updated.id) {
+            _queue[i] = updated;
+          }
+        }
+      }
+    }
+
+    _statusNotice = 'Batch updated ${results.where((r) => r.success).length} track(s).';
+    notifyListeners();
+    return results;
   }
 
   bool _isDisposed = false;

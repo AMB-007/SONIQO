@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/song.dart';
+import 'song_tag_editor_view.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_strings.dart';
 import '../widgets/music_player_scope.dart';
@@ -48,6 +49,20 @@ class AlbumDetailView extends StatelessWidget {
         title: albumName,
         subtitle: artistName,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_note_rounded, color: AppColors.silver),
+            tooltip: 'Batch Edit Album Tags',
+            onPressed: sortedSongs.isNotEmpty
+                ? () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SongTagEditorView(
+                        song: sortedSongs.first,
+                        batchSongs: sortedSongs,
+                      ),
+                    ),
+                  )
+                : null,
+          ),
           IconButton(
             icon: const Icon(Icons.shuffle_rounded, color: AppColors.silver),
             tooltip: 'Shuffle Album',

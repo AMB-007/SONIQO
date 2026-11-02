@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/song.dart';
+import '../screens/song_tag_editor_view.dart';
 import '../theme/app_theme.dart';
 import 'create_playlist_dialog.dart';
 import 'music_player_scope.dart';
@@ -144,6 +145,19 @@ class SongActionsBottomSheet {
                   onTap: () {
                     Navigator.of(ctx).pop();
                     _showSongDetailsDialog(context, song);
+                  },
+                ),
+                _buildActionTile(
+                  ctx,
+                  icon: Icons.edit_note_rounded,
+                  label: 'Edit Tags & Artwork',
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SongTagEditorView(song: song),
+                      ),
+                    );
                   },
                 ),
 

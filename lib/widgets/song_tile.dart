@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/song.dart';
+import '../screens/song_tag_editor_view.dart';
 import '../theme/app_theme.dart';
 import 'bulk_edit_language_dialog.dart';
-import 'edit_song_dialog.dart';
 import 'monochrome_artwork.dart';
 import 'music_player_scope.dart';
 
@@ -394,9 +394,10 @@ class _SongActionsMenu extends StatelessWidget {
       ),
       onSelected: (val) {
         if (val == 'edit_tags') {
-          showDialog(
-            context: context,
-            builder: (ctx) => EditSongDialog(song: song),
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => SongTagEditorView(song: song),
+            ),
           );
         } else if (val == 'set_language') {
           showDialog(

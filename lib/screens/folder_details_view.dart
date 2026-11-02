@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/song.dart';
+import 'song_tag_editor_view.dart';
 import '../theme/app_theme.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -41,6 +42,23 @@ class FolderDetailsView extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_note_rounded, color: AppColors.silver),
+            tooltip: 'Batch Edit Folder Tags',
+            onPressed: songs.isNotEmpty
+                ? () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SongTagEditorView(
+                        song: songs.first,
+                        batchSongs: songs,
+                      ),
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
