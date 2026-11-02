@@ -82,5 +82,12 @@ void main() {
 
       expect(updatedMins, greaterThanOrEqualTo(initialMins + 2));
     });
+
+    test('Profile name can be saved and updated', () async {
+      final db = LocalDatabaseService.instance;
+      await db.setSetting('profile_name', 'Arjun Audiophile');
+      final name = await db.getSetting('profile_name');
+      expect(name, equals('Arjun Audiophile'));
+    });
   });
 }

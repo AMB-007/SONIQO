@@ -35,6 +35,12 @@ class _ProfileViewState extends State<ProfileView> {
     _loadProfileData();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadProfileData();
+  }
+
   Future<void> _loadProfileData() async {
     try {
       final name = await LocalDatabaseService.instance.getSetting('profile_name');

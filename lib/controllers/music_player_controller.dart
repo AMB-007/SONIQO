@@ -51,7 +51,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   final List<Song> _songs = List<Song>.from(DemoData.initialSongs);
   final List<Song> _recentlyPlayed = [];
-  final Set<String> _favoriteIds = {'demo_1', 'demo_3'};
+  final Set<String> _favoriteIds = <String>{};
   final List<Playlist> _playlists = [];
 
   List<Song> _queue = [];

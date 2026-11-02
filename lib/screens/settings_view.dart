@@ -8,6 +8,7 @@ import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/soniqo_brand_assets.dart';
+import 'duplicates_tool_view.dart';
 
 /// Application Settings view providing full local control over playback, library,
 /// storage cache, data backups, exclusions, and offline privacy.
@@ -240,6 +241,24 @@ class _SettingsViewState extends State<SettingsView> {
                     onPressed: _showClearCacheDialog,
                     child: const Text('Clear', style: TextStyle(color: AppColors.silver)),
                   ),
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
+                ListTile(
+                  leading: const Icon(Icons.copy_rounded, color: AppColors.silver),
+                  title: const Text(
+                    'Duplicates Finder',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Detect identical tracks and clean extra copies',
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const DuplicatesToolView()),
+                    );
+                  },
                 ),
                 const Divider(color: AppColors.subtleBorder, height: 1),
                 ListTile(
