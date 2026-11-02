@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_pill_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_pill_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="6dp">
+
+    <!-- Square Artwork / Icon -->
+    <ImageView
+        android:id="@+id/widget_pill_artwork"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="#1B1B1E"
+        android:contentDescription="Artwork"
+        android:scaleType="centerCrop"
+        android:src="@drawable/ic_stat_music" />
+
+    <!-- Title & Artist -->
+    <LinearLayout
+        android:id="@+id/widget_pill_text_layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="6dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_pill_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="SONIQO Hi-Fi"
+            android:textColor="#F4EFE6"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_pill_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Offline Music Player"
+            android:textColor="#A39C90"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Play/Pause Button -->
+    <ImageView
+        android:id="@+id/widget_pill_btn_play"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/widget_circle_button"
+        android:contentDescription="Play or Pause"
+        android:padding="7dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_widget_play" />
+
+    <!-- Skip Next Button -->
+    <ImageView
+        android:id="@+id/widget_pill_btn_next"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="6dp"
+        android:contentDescription="Skip Next"
+        android:padding="5dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_widget_next" />
+</LinearLayout>

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../services/widget_service.dart';
 import 'themed_worlds.dart';
 
 /// Central theme controller managing active theme, live previews, persistence,
@@ -85,6 +86,7 @@ class ThemeManager extends ChangeNotifier {
     if (_isIconChangeEnabled) {
       _updateLauncherIcon(world.id);
     }
+    WidgetService.instance.syncWidget(song: null, isPlaying: false, world: world).catchError((_) {});
   }
 
   /// Toggles dynamic launcher icon switching.

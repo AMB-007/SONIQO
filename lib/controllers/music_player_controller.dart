@@ -17,6 +17,7 @@ import '../services/music_import_service.dart';
 import '../services/permission_service.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import '../services/playback_diagnostics_service.dart';
+import '../services/widget_service.dart';
 
 /// Available sorting modes for library views.
 enum SongSortOption {
@@ -381,6 +382,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   void _initAudioListeners() {
     _audioService.onStateChanged = (state) {
       _isPlaying = state;
+      WidgetService.instance.syncWidget(song: _currentSong, isPlaying: state);
       if (!state) {
         _flushListeningTime();
         savePlaybackStateImmediate();
@@ -413,6 +415,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
     _audioService.onCurrentSongChanged = (song) {
       _currentSong = song;
+      WidgetService.instance.syncWidget(song: song, isPlaying: _isPlaying);
       final qIdx = _queue.indexWhere((s) => s.id == song.id);
       if (qIdx >= 0) {
         _queueIndex = qIdx;

@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Vinyl Disc Base -->
+    <path
+        android:fillColor="#111114"
+        android:pathData="M48,48m-46,0a46,46 0 1,0 92,0a46,46 0 1,0 -92,0" />
+    <!-- Outer Rim -->
+    <path
+        android:strokeColor="#2A2A2E"
+        android:strokeWidth="1.5"
+        android:pathData="M48,48m-44,0a44,44 0 1,0 88,0a44,44 0 1,0 -88,0" />
+    <!-- Grooves -->
+    <path
+        android:strokeColor="#1B1B1E"
+        android:strokeWidth="1"
+        android:pathData="M48,48m-36,0a36,36 0 1,0 72,0a36,36 0 1,0 -72,0" />
+    <path
+        android:strokeColor="#222226"
+        android:strokeWidth="1"
+        android:pathData="M48,48m-28,0a28,28 0 1,0 56,0a28,28 0 1,0 -56,0" />
+    <!-- Center Label -->
+    <path
+        android:fillColor="#D4AF6A"
+        android:pathData="M48,48m-18,0a18,18 0 1,0 36,0a18,18 0 1,0 -36,0" />
+    <!-- Spindle Hole -->
+    <path
+        android:fillColor="#09090A"
+        android:pathData="M48,48m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
+</vector>

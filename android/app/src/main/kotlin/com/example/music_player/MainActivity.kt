@@ -156,6 +156,36 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val WIDGET_CHANNEL = "com.soniqo.widget"
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "updateWidget" -> {
+                    val title = call.argument<String>("title") ?: "SONIQO Hi-Fi"
+                    val artist = call.argument<String>("artist") ?: "Offline Music Player"
+                    val isPlaying = call.argument<Boolean>("isPlaying") ?: false
+                    val accentHex = call.argument<String>("accentHex") ?: "#D4AF6A"
+                    val bgHex = call.argument<String>("bgHex") ?: "#141416"
+                    val textHex = call.argument<String>("textHex") ?: "#F4EFE6"
+                    val artworkPath = call.argument<String>("artworkPath")
+                    val themeName = call.argument<String>("themeName") ?: "Obsidian Gold"
+
+                    SoniqoWidgetUpdater.title = title
+                    SoniqoWidgetUpdater.artist = artist
+                    SoniqoWidgetUpdater.isPlaying = isPlaying
+                    try {
+                        SoniqoWidgetUpdater.accentColor = android.graphics.Color.parseColor(accentHex)
+                        SoniqoWidgetUpdater.backgroundColor = android.graphics.Color.parseColor(bgHex)
+                        SoniqoWidgetUpdater.textColor = android.graphics.Color.parseColor(textHex)
+                    } catch (_: Exception) {}
+                    SoniqoWidgetUpdater.artworkPath = artworkPath
+                    SoniqoWidgetUpdater.themeName = themeName
+                    SoniqoWidgetUpdater.updateAll(this@MainActivity)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     private fun switchLauncherIcon(themeId: String): Boolean {
