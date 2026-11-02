@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
+import '../services/ambient_sound_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import '../utils/dominant_color.dart';
+import '../widgets/ambient_mixer_sheet.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -726,6 +728,51 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             ],
                           ),
                         ),
+                      ),
+
+                      // Ambience & Focus Soundscape Button
+                      AnimatedBuilder(
+                        animation: AmbientSoundService.instance,
+                        builder: (ctx, _) {
+                          final isAmbActive = AmbientSoundService.instance.isAnyAmbientActive;
+                          return InkWell(
+                            onTap: () {
+                              _safeHaptic();
+                              AmbientMixerSheet.show(context);
+                            },
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: isAmbActive ? AppColors.accentContainer : AppColors.surfaceRaised,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isAmbActive ? AppColors.accent : AppColors.divider,
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.waves_rounded,
+                                    size: 15,
+                                    color: isAmbActive ? AppColors.accent : AppColors.secondaryText,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    isAmbActive ? 'Ambience Active' : 'Ambience',
+                                    style: TextStyle(
+                                      color: isAmbActive ? AppColors.accent : AppColors.secondaryText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
