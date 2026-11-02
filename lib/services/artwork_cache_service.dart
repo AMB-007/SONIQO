@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
 /// Persistent local artwork caching engine.
@@ -273,5 +274,35 @@ class ArtworkCacheService {
         }
       }
     } catch (_) {}
+  }
+
+  /// Ensures a fallback cover image exists on disk for media session notifications.
+  static Future<String?> ensureDefaultArtworkFile() async {
+    try {
+      final dir = await getCacheDirectory();
+      final defaultFile = File('${dir.path}${Platform.pathSeparator}default_cover.png');
+      if (defaultFile.existsSync() && defaultFile.lengthSync() > 0) {
+        return defaultFile.path;
+      }
+      final byteData = await rootBundle.load('assets/icons/app_icon.png');
+      final bytes = byteData.buffer.asUint8List();
+      await defaultFile.writeAsBytes(bytes, flush: true);
+      return defaultFile.path;
+    } catch (e) {
+      debugPrint('[ArtworkCache] Default artwork notice: $e');
+      return null;
+    }
+  }
+
+  /// Synchronous retrieval of default artwork file path if already saved on disk.
+  static String? getDefaultArtworkPathSync() {
+    try {
+      final dir = getSyncCacheDirectory();
+      final defaultFile = File('${dir.path}${Platform.pathSeparator}default_cover.png');
+      if (defaultFile.existsSync() && defaultFile.lengthSync() > 0) {
+        return defaultFile.path;
+      }
+    } catch (_) {}
+    return null;
   }
 }

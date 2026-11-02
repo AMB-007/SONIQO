@@ -8,6 +8,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/song.dart';
 import 'equalizer_service.dart';
+import 'artwork_cache_service.dart';
 import 'playback_diagnostics_service.dart';
 import 'soniqo_audio_handler.dart';
 
@@ -94,13 +95,21 @@ class AudioPlayerService {
     final handler = _getAudioHandler();
     if (handler == null) return;
 
+    final resolvedArtworkPath = ArtworkCacheService.resolveArtworkPath(
+      artworkPath: song.artworkPath,
+      contentHash: song.contentHash,
+      artist: song.artist,
+      album: song.album,
+    );
+
     handler.updateCurrentMediaItem(
       id: song.id,
       title: song.title,
       artist: song.artist,
       album: song.album,
       duration: _duration > Duration.zero ? _duration : song.duration,
-      artworkPath: song.artworkPath,
+      artworkPath: resolvedArtworkPath ?? song.artworkPath,
+      artworkBytes: song.artworkBytes,
     );
   }
 
@@ -504,6 +513,9 @@ class AudioPlayerService {
       if (_player.processingState == ProcessingState.idle && currentSong != null) {
         await playSong(currentSong!, queueContext: _queue);
         return;
+      }
+      if (currentSong != null) {
+        _syncNotificationMediaItem(currentSong!);
       }
       await _player.play();
       _syncNotificationState();

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
+import 'artwork_cache_service.dart';
 
 /// Dedicated background audio and system media notification handler for SONIQO.
 /// Connects Android MediaSessionCompat, ExoPlayer, and Bluetooth/Headset buttons
@@ -107,11 +108,44 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     required String album,
     required Duration duration,
     String? artworkPath,
+    Uint8List? artworkBytes,
   }) {
     Uri? artUri;
-    if (artworkPath != null && artworkPath.isNotEmpty) {
+    String? resolvedPath = artworkPath;
+
+    // 1. Verify if provided path actually exists and is non-empty
+    if (resolvedPath != null && resolvedPath.isNotEmpty) {
       try {
-        final artFile = File(artworkPath);
+        final artFile = File(resolvedPath);
+        if (!artFile.existsSync() || artFile.lengthSync() == 0) {
+          resolvedPath = null;
+        }
+      } catch (_) {
+        resolvedPath = null;
+      }
+    }
+
+    // 2. Resolve via ArtworkCacheService lookup by artist and album
+    resolvedPath ??= ArtworkCacheService.resolveArtworkPath(
+      artist: artist,
+      album: album,
+    );
+
+    // 3. If artwork bytes exist but file not yet on disk, save atomically
+    if (resolvedPath == null && artworkBytes != null && artworkBytes.isNotEmpty) {
+      resolvedPath = ArtworkCacheService.saveArtworkBytesSync(
+        artworkBytes,
+        artist: artist,
+        album: album,
+      );
+    }
+
+    // 4. Fallback to pre-cached default SONIQO album art file
+    resolvedPath ??= ArtworkCacheService.getDefaultArtworkPathSync();
+
+    if (resolvedPath != null && resolvedPath.isNotEmpty) {
+      try {
+        final artFile = File(resolvedPath);
         if (artFile.existsSync() && artFile.lengthSync() > 0) {
           artUri = artFile.uri;
         }
@@ -203,3 +237,4 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     }
   }
 }
+

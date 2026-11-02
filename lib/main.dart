@@ -6,6 +6,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app.dart';
+import 'services/artwork_cache_service.dart';
 import 'services/soniqo_audio_handler.dart';
 
 /// Appends a crash or diagnostic message to the local offline crash log file.
@@ -50,14 +51,19 @@ Future<void> main() async {
     // Initialize background audio playback and Android MediaSession notification service
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       try {
+        // Pre-cache fallback artwork so Android MediaSession always has a valid artwork cover
+        unawaited(ArtworkCacheService.ensureDefaultArtworkFile().catchError((_) => null));
+
         await AudioService.init(
           builder: () => SoniqoAudioHandler(),
           config: const AudioServiceConfig(
-            androidNotificationChannelId: 'com.soniqo.playback.channel.audio',
-            androidNotificationChannelName: 'Playback',
-            androidNotificationChannelDescription: 'SONIQO Music Player background playback',
+            androidNotificationChannelId: 'com.soniqo.playback.audio_v2',
+            androidNotificationChannelName: 'SONIQO Playback',
+            androidNotificationChannelDescription: 'SONIQO Music Player background playback controls',
             androidNotificationIcon: 'drawable/ic_stat_soniqo',
             notificationColor: Color(0xFF2EC4B6),
+            artDownscaleWidth: 512,
+            artDownscaleHeight: 512,
             androidShowNotificationBadge: false,
             androidNotificationOngoing: true,
             androidStopForegroundOnPause: true,
