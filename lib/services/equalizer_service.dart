@@ -90,10 +90,17 @@ class EqualizerService extends ChangeNotifier {
 
   bool _isEnabled = true;
   bool _isNativeSupported = false;
+  bool _virtualizerSupported = false;
+  bool _reverbSupported = false;
+  bool _spatialEnabled = false;
+  double _virtualizerStrength = 0.0;
+  String _reverbPreset = 'Off';
   int? _attachedSessionId;
   double _preampDb = 0.0;
   double _bassBoost = 0.0;
   String _activePresetName = 'Flat';
+
+  static const List<String> reverbPresets = ['Off', 'Studio', 'Jazz Cellar', 'Concert Hall', 'Arena'];
 
   List<EqBand> _bands = [];
   final List<EqPreset> _customPresets = [];
@@ -128,6 +135,12 @@ class EqualizerService extends ChangeNotifier {
   // Getters
   bool get isEnabled => _isEnabled;
   bool get isNativeSupported => _isNativeSupported;
+  bool get virtualizerSupported => _virtualizerSupported;
+  bool get reverbSupported => _reverbSupported;
+  bool get isSpatialSupported => _virtualizerSupported || _reverbSupported;
+  bool get spatialEnabled => _spatialEnabled;
+  double get virtualizerStrength => _virtualizerStrength;
+  String get reverbPreset => _reverbPreset;
   double get preampDb => _preampDb;
   double get bassBoost => _bassBoost;
   String get activePresetName => _activePresetName;
@@ -163,6 +176,8 @@ class EqualizerService extends ChangeNotifier {
 
         if (res != null && res['supported'] == true) {
           _isNativeSupported = true;
+          _virtualizerSupported = res['virtualizerSupported'] == true;
+          _reverbSupported = res['reverbSupported'] == true;
           final nativeBands = (res['bands'] as List<dynamic>?) ?? [];
           if (nativeBands.isNotEmpty) {
             // Record hardware band properties without shrinking the 10 studio UI bands
@@ -179,6 +194,9 @@ class EqualizerService extends ChangeNotifier {
           // Apply current state to hardware
           await _channel.invokeMethod('setEnabled', {'enabled': _isEnabled});
           await applyCurrentSettings();
+          await _channel.invokeMethod('setSpatialEnabled', {'enabled': _spatialEnabled});
+          await _channel.invokeMethod('setVirtualizerStrength', {'strength': (_virtualizerStrength * 1000).toInt()});
+          await _channel.invokeMethod('setReverbPreset', {'preset': _reverbPreset});
         }
       } catch (e) {
         debugPrint('[EqualizerService] Native attach warning: $e');
@@ -216,6 +234,41 @@ class EqualizerService extends ChangeNotifier {
         await _channel.invokeMethod('setBassBoost', {
           'strength': (_bassBoost * 1000).round(),
         });
+      } catch (_) {}
+    }
+    _persistState();
+  }
+
+  Future<void> setSpatialEnabled(bool enabled) async {
+    _spatialEnabled = enabled;
+    notifyListeners();
+    if (_isNativeSupported) {
+      try {
+        await _channel.invokeMethod('setSpatialEnabled', {'enabled': enabled});
+      } catch (_) {}
+    }
+    _persistState();
+  }
+
+  Future<void> setVirtualizerStrength(double strength) async {
+    _virtualizerStrength = strength.clamp(0.0, 1.0);
+    notifyListeners();
+    if (_isNativeSupported) {
+      try {
+        await _channel.invokeMethod('setVirtualizerStrength', {
+          'strength': (_virtualizerStrength * 1000).round(),
+        });
+      } catch (_) {}
+    }
+    _persistState();
+  }
+
+  Future<void> setReverbPreset(String preset) async {
+    _reverbPreset = preset;
+    notifyListeners();
+    if (_isNativeSupported) {
+      try {
+        await _channel.invokeMethod('setReverbPreset', {'preset': preset});
       } catch (_) {}
     }
     _persistState();
@@ -340,6 +393,9 @@ class EqualizerService extends ChangeNotifier {
         'isEnabled': _isEnabled,
         'preampDb': _preampDb,
         'bassBoost': _bassBoost,
+        'spatialEnabled': _spatialEnabled,
+        'virtualizerStrength': _virtualizerStrength,
+        'reverbPreset': _reverbPreset,
         'activePresetName': _activePresetName,
         'bands': _bands.map((b) => b.toJson()).toList(),
         'customPresets': _customPresets.map((p) => p.toJson()).toList(),
@@ -357,6 +413,9 @@ class EqualizerService extends ChangeNotifier {
         _isEnabled = data['isEnabled'] as bool? ?? true;
         _preampDb = (data['preampDb'] as num?)?.toDouble() ?? 0.0;
         _bassBoost = (data['bassBoost'] as num?)?.toDouble() ?? 0.0;
+        _spatialEnabled = data['spatialEnabled'] as bool? ?? false;
+        _virtualizerStrength = (data['virtualizerStrength'] as num?)?.toDouble() ?? 0.0;
+        _reverbPreset = data['reverbPreset'] as String? ?? 'Off';
         _activePresetName = data['activePresetName'] as String? ?? 'Flat';
 
         if (data['bands'] is List) {

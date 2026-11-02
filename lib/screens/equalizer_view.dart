@@ -274,6 +274,120 @@ class _EqualizerViewState extends State<EqualizerView> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+
+                // 3D Virtual Soundstage & Reverb Card
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySurface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.spatial_audio_rounded, size: 18, color: AppColors.silver),
+                              SizedBox(width: 8),
+                              Text(
+                                '3D Soundstage & Reverb',
+                                style: TextStyle(
+                                  color: AppColors.primaryText,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Switch.adaptive(
+                            value: _eq.spatialEnabled,
+                            activeThumbColor: AppColors.porcelain,
+                            activeTrackColor: AppColors.silver.withAlpha(120),
+                            inactiveThumbColor: AppColors.mutedText,
+                            inactiveTrackColor: AppColors.secondarySurface,
+                            onChanged: _eq.isEnabled
+                                ? (val) => _eq.setSpatialEnabled(val)
+                                : null,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (!_eq.isNativeSupported) ...[
+                        const Text(
+                          'Spatial virtualization and DSP reverb require physical Android audio hardware with AudioEffect support. Software fallback is engaged.',
+                          style: TextStyle(
+                            color: AppColors.mutedText,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ] else ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Virtualizer 3D Width',
+                              style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                            ),
+                            Text(
+                              '${(_eq.virtualizerStrength * 100).round()}%',
+                              style: const TextStyle(
+                                color: AppColors.silver,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            activeTrackColor: AppColors.accent,
+                            inactiveTrackColor: AppColors.secondarySurface,
+                            trackHeight: 3.0,
+                            thumbColor: AppColors.accent,
+                            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                          ),
+                          child: Slider(
+                            value: _eq.virtualizerStrength,
+                            onChanged: (_eq.isEnabled && _eq.spatialEnabled)
+                                ? (val) => _eq.setVirtualizerStrength(val)
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Environmental Reverb Room Preset',
+                          style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: EqualizerService.reverbPresets.map((preset) {
+                            final isSel = _eq.reverbPreset == preset;
+                            return ChoiceChip(
+                              label: Text(preset, style: TextStyle(
+                                color: isSel ? AppColors.pureBlack : AppColors.primaryText,
+                                fontSize: 11.5,
+                                fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                              )),
+                              selected: isSel,
+                              selectedColor: AppColors.silver,
+                              backgroundColor: AppColors.secondarySurface,
+                              onSelected: (_eq.isEnabled && _eq.spatialEnabled)
+                                  ? (_) => _eq.setReverbPreset(preset)
+                                  : null,
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 24),
               ],
             ),

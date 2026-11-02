@@ -6,6 +6,9 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.Virtualizer
+import android.media.audiofx.EnvironmentalReverb
+import android.media.audiofx.AudioEffect
 import android.os.Build
 import android.os.Bundle
 import androidx.annotation.NonNull
@@ -18,6 +21,8 @@ class MainActivity : AudioServiceActivity() {
     private val EQUALIZER_CHANNEL = "com.soniqo.equalizer"
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
+    private var virtualizer: Virtualizer? = null
+    private var reverb: EnvironmentalReverb? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +78,26 @@ class MainActivity : AudioServiceActivity() {
                             bassBoost = null
                         }
 
+                        try {
+                            if (AudioEffect.isEffectTypeAvailable(AudioEffect.EFFECT_TYPE_VIRTUALIZER)) {
+                                virtualizer = Virtualizer(0, sessionId).apply {
+                                    enabled = true
+                                }
+                            }
+                        } catch (_: Exception) {
+                            virtualizer = null
+                        }
+
+                        try {
+                            if (AudioEffect.isEffectTypeAvailable(AudioEffect.EFFECT_TYPE_ENV_REVERB)) {
+                                reverb = EnvironmentalReverb(0, sessionId).apply {
+                                    enabled = true
+                                }
+                            }
+                        } catch (_: Exception) {
+                            reverb = null
+                        }
+
                         val numBands = equalizer!!.numberOfBands.toInt()
                         val range = equalizer!!.bandLevelRange
                         val minLevel = range[0].toInt() // in millibels (mB), e.g. -1500
@@ -99,7 +124,9 @@ class MainActivity : AudioServiceActivity() {
                                 "minLevel" to minLevel,
                                 "maxLevel" to maxLevel,
                                 "bands" to bands,
-                                "bassBoostSupported" to (bassBoost?.strengthSupported ?: false)
+                                "bassBoostSupported" to (bassBoost?.strengthSupported ?: false),
+                                "virtualizerSupported" to (virtualizer?.strengthSupported ?: false),
+                                "reverbSupported" to (reverb != null)
                             )
                         )
                     } catch (e: Exception) {
@@ -133,6 +160,58 @@ class MainActivity : AudioServiceActivity() {
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("SET_BASS_ERROR", e.message, null)
+                    }
+                }
+                "setVirtualizerStrength" -> {
+                    val strength = call.argument<Int>("strength")?.toShort() ?: 0
+                    try {
+                        virtualizer?.setStrength(strength)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("SET_VIRT_ERROR", e.message, null)
+                    }
+                }
+                "setReverbPreset" -> {
+                    val preset = call.argument<String>("preset") ?: "Off"
+                    try {
+                        when (preset) {
+                            "Studio" -> {
+                                reverb?.roomLevel = -1000
+                                reverb?.roomHFLevel = -100
+                                reverb?.decayTime = 1490
+                            }
+                            "Jazz Cellar" -> {
+                                reverb?.roomLevel = -1000
+                                reverb?.roomHFLevel = -200
+                                reverb?.decayTime = 2690
+                            }
+                            "Concert Hall" -> {
+                                reverb?.roomLevel = -1000
+                                reverb?.roomHFLevel = -500
+                                reverb?.decayTime = 4240
+                            }
+                            "Arena" -> {
+                                reverb?.roomLevel = -1000
+                                reverb?.roomHFLevel = -1000
+                                reverb?.decayTime = 7000
+                            }
+                            else -> {
+                                reverb?.roomLevel = -9000
+                            }
+                        }
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("SET_REVERB_ERROR", e.message, null)
+                    }
+                }
+                "setSpatialEnabled" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    try {
+                        virtualizer?.enabled = enabled
+                        reverb?.enabled = enabled
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("SET_SPATIAL_ERROR", e.message, null)
                     }
                 }
                 "release" -> {
@@ -235,6 +314,16 @@ class MainActivity : AudioServiceActivity() {
             bassBoost?.release()
         } catch (_: Exception) {}
         bassBoost = null
+
+        try {
+            virtualizer?.release()
+        } catch (_: Exception) {}
+        virtualizer = null
+
+        try {
+            reverb?.release()
+        } catch (_: Exception) {}
+        reverb = null
     }
 
     override fun onDestroy() {
