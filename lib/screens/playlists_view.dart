@@ -281,9 +281,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                     physics: const BouncingScrollPhysics(),
                     itemCount: playlist.songs.length,
                     onReorderItem: (oldIndex, newIndex) {
-                      final song = playlist.songs.removeAt(oldIndex);
-                      playlist.songs.insert(newIndex, song);
-                      controller.notifyListeners();
+                      controller.reorderPlaylistSongs(playlist.id, oldIndex, newIndex);
                     },
                     itemBuilder: (context, idx) {
                       final song = playlist.songs[idx];
@@ -365,6 +363,14 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.edit_rounded, color: AppColors.silver),
+              title: const Text('Rename Playlist', style: TextStyle(color: AppColors.primaryText)),
+              onTap: () {
+                Navigator.of(context).pop();
+                _showRenamePlaylistDialog(context, controller, playlist);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
               title: const Text('Delete Playlist', style: TextStyle(color: AppColors.error)),
               onTap: () {
@@ -375,6 +381,59 @@ class _PlaylistsViewState extends State<PlaylistsView> {
             const SizedBox(height: 12),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showRenamePlaylistDialog(
+    BuildContext context,
+    MusicPlayerController controller,
+    Playlist playlist,
+  ) {
+    final textController = TextEditingController(text: playlist.name);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.elevatedSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Rename Playlist', style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.bold)),
+        content: TextField(
+          controller: textController,
+          autofocus: true,
+          style: const TextStyle(color: AppColors.primaryText),
+          decoration: InputDecoration(
+            hintText: 'Enter new playlist name',
+            hintStyle: const TextStyle(color: AppColors.mutedText),
+            filled: true,
+            fillColor: AppColors.secondaryBackground,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: AppColors.silver, width: 1.2),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.porcelain,
+              foregroundColor: AppColors.primaryBackground,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () {
+              final newName = textController.text.trim();
+              if (newName.isNotEmpty) {
+                controller.renamePlaylist(playlist.id, newName);
+                Navigator.of(ctx).pop();
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
       ),
     );
   }

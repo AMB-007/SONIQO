@@ -1296,7 +1296,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _recentlyPlayed.removeLast();
     }
 
-    _localDb.recordPlay(song.id, durationMs: song.duration.inMilliseconds).catchError((_) {});
+    _localDb.recordPlaybackStart(song.id).catchError((_) {});
 
     // Ensure Android 13+ notification permission is requested for lockscreen & status-bar controls
     unawaited(PermissionService.requestNotificationPermission().catchError((_) => true));
@@ -1736,6 +1736,37 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
             .removeSongFromPlaylist(p.dbId!, removedSong.dbId!)
             .catchError((_) => false);
       }
+    }
+  }
+
+  bool renamePlaylist(String playlistId, String newName) {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) return false;
+    final index = _playlists.indexWhere((p) => p.id == playlistId);
+    if (index >= 0) {
+      _playlists[index] = _playlists[index].copyWith(name: trimmed);
+      notifyListeners();
+      _localDb.renamePlaylist(playlistId, trimmed).catchError((_) {});
+      return true;
+    }
+    return false;
+  }
+
+  void reorderPlaylistSongs(String playlistId, int oldIndex, int newIndex) {
+    final index = _playlists.indexWhere((p) => p.id == playlistId);
+    if (index >= 0) {
+      final playlist = _playlists[index];
+      if (oldIndex < 0 || oldIndex >= playlist.songs.length) return;
+      if (newIndex < 0 || newIndex > playlist.songs.length) return;
+      int targetIndex = newIndex;
+      if (oldIndex < newIndex) {
+        targetIndex -= 1;
+      }
+      final song = playlist.songs.removeAt(oldIndex);
+      playlist.songs.insert(targetIndex, song);
+      notifyListeners();
+      final songIds = playlist.songs.map((s) => s.id).toList();
+      _localDb.reorderPlaylistSongs(playlistId, songIds).catchError((_) {});
     }
   }
 

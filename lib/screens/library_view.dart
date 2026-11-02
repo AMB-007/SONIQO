@@ -4,6 +4,7 @@ import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_strings.dart';
+import '../widgets/fast_alphabet_scroller.dart';
 import '../widgets/import_music_dialog.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -25,6 +26,8 @@ class LibraryView extends StatefulWidget {
 class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _songsScrollController = ScrollController();
+  final ScrollController _artistsScrollController = ScrollController();
   bool _isSearching = false;
   bool _isMultiSelect = false;
   final Set<String> _selectedSongIds = {};
@@ -39,6 +42,8 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
   void dispose() {
     _tabController.dispose();
     _searchController.dispose();
+    _songsScrollController.dispose();
+    _artistsScrollController.dispose();
     super.dispose();
   }
 
@@ -307,11 +312,22 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
       );
     }
 
-    return ListView.builder(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      itemCount: songs.length,
-      itemBuilder: (context, idx) {
+    final isAlphabetical = controller.sortOption == SongSortOption.title ||
+        controller.sortOption == SongSortOption.artist ||
+        controller.sortOption == SongSortOption.album;
+
+    return FastAlphabetScroller<Song>(
+      scrollController: _songsScrollController,
+      items: songs,
+      titleSelector: (s) => controller.sortOption == SongSortOption.artist ? s.artist : s.title,
+      itemExtent: 68.0,
+      enabled: isAlphabetical && !_isMultiSelect,
+      child: ListView.builder(
+        controller: _songsScrollController,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        itemCount: songs.length,
+        itemBuilder: (context, idx) {
         final song = songs[idx];
         final isSelected = _selectedSongIds.contains(song.id);
         final isCur = controller.currentSong?.id == song.id && controller.isPlaying;
@@ -360,7 +376,8 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
           onMoreOptions: () => SongActionsBottomSheet.show(context, song),
         );
       },
-    );
+    ),
+  );
   }
 
   Widget _buildAlbumsTab(
@@ -430,44 +447,51 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
     }
 
     final artistNames = artistMap.keys.toList();
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      physics: const BouncingScrollPhysics(),
-      itemCount: artistNames.length,
-      itemBuilder: (context, idx) {
-        final artistName = artistNames[idx];
-        final aSongs = artistMap[artistName]!;
-        final albumsCount = aSongs.map((s) => s.album).toSet().length;
+    return FastAlphabetScroller<String>(
+      scrollController: _artistsScrollController,
+      items: artistNames,
+      titleSelector: (name) => name,
+      itemExtent: 64.0,
+      child: ListView.builder(
+        controller: _artistsScrollController,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        physics: const BouncingScrollPhysics(),
+        itemCount: artistNames.length,
+        itemBuilder: (context, idx) {
+          final artistName = artistNames[idx];
+          final aSongs = artistMap[artistName]!;
+          final albumsCount = aSongs.map((s) => s.album).toSet().length;
 
-        return ListTile(
-          contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          leading: ArtistAvatar(
-            name: artistName,
-            size: 48,
-            artworkPath: aSongs.firstWhere((s) => s.hasArtwork, orElse: () => aSongs.first).artworkPath,
-            artworkBytes: aSongs.firstWhere((s) => s.hasArtwork, orElse: () => aSongs.first).artworkBytes,
-          ),
-          title: Text(
-            artistName,
-            style: const TextStyle(color: AppColors.primaryText, fontSize: 14.5, fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(
-            '${AppStrings.albums(albumsCount)} • ${AppStrings.tracks(aSongs.length)}',
-            style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
-          ),
-          trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText, size: 20),
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ArtistDetailView(
-                  artistName: artistName,
-                  songs: aSongs,
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+            leading: ArtistAvatar(
+              name: artistName,
+              size: 48,
+              artworkPath: aSongs.firstWhere((s) => s.hasArtwork, orElse: () => aSongs.first).artworkPath,
+              artworkBytes: aSongs.firstWhere((s) => s.hasArtwork, orElse: () => aSongs.first).artworkBytes,
+            ),
+            title: Text(
+              artistName,
+              style: const TextStyle(color: AppColors.primaryText, fontSize: 14.5, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              '${AppStrings.albums(albumsCount)} • ${AppStrings.tracks(aSongs.length)}',
+              style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText, size: 20),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ArtistDetailView(
+                    artistName: artistName,
+                    songs: aSongs,
+                  ),
                 ),
-              ),
-            );
-          },
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 

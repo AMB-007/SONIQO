@@ -326,6 +326,17 @@ class LocalDatabaseService {
     });
   }
 
+  Future<void> recordPlaybackStart(String songId) async {
+    final db = await database;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.update(
+      'songs',
+      {'last_played_at': now},
+      where: 'id = ?',
+      whereArgs: [songId],
+    );
+  }
+
   Future<void> bulkUpdateLanguage(
     List<String> songIds,
     String language, {
@@ -436,6 +447,30 @@ class LocalDatabaseService {
   Future<void> deletePlaylist(String playlistId) async {
     final db = await database;
     await db.delete('playlists', where: 'id = ?', whereArgs: [playlistId]);
+  }
+
+  Future<void> renamePlaylist(String playlistId, String newName) async {
+    final db = await database;
+    await db.update(
+      'playlists',
+      {'name': newName},
+      where: 'id = ?',
+      whereArgs: [playlistId],
+    );
+  }
+
+  Future<void> reorderPlaylistSongs(String playlistId, List<String> songIds) async {
+    final db = await database;
+    final batch = db.batch();
+    for (int i = 0; i < songIds.length; i++) {
+      batch.update(
+        'playlist_songs',
+        {'position': i},
+        where: 'playlist_id = ? AND song_id = ?',
+        whereArgs: [playlistId, songIds[i]],
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   // ===========================================================================
