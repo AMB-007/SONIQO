@@ -298,3 +298,4 @@ class _AmbientPainter extends CustomPainter {
     return oldDelegate.progress != progress || oldDelegate.world.id != world.id;
   }
 }
+

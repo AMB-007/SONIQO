@@ -39,12 +39,14 @@ class AudioPlayerService {
 
   List<Song> _queue = [];
   int _queueIndex = -1;
+  bool _isGapless = true;
 
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<Duration?>? _durationSub;
   StreamSubscription<Duration>? _bufferedSub;
   StreamSubscription<int?>? _sessionIdSub;
+  StreamSubscription<int?>? _currentIndexSub;
 
   void Function(bool isPlaying)? onStateChanged;
   void Function(ProcessingState state)? onProcessingStateChanged;
@@ -227,6 +229,31 @@ class AudioPlayerService {
       });
     }
 
+    // Gapless track advance listener
+    _currentIndexSub = _player.currentIndexStream.listen((index) async {
+      if (index != null && _isGapless) {
+        if (index > 0 && _queueIndex + 1 < _queue.length) {
+          _queueIndex++;
+          final nextSong = _queue[_queueIndex];
+          onTrackCompleted?.call();
+          onCurrentSongChanged?.call(nextSong);
+          _syncNotificationMediaItem(nextSong);
+          _syncNotificationState();
+
+          // Lookahead buffer: append the subsequent track into native player queue
+          if (_queueIndex + 1 < _queue.length) {
+            try {
+              final lookaheadSong = _queue[_queueIndex + 1];
+              final lookaheadSource = await _resolveSingleAudioSource(lookaheadSong);
+              if (lookaheadSource != null) {
+                await _player.addAudioSource(lookaheadSource);
+              }
+            } catch (_) {}
+          }
+        }
+      }
+    });
+
     _player.setVolume(_volume).catchError((_) {});
   }
 
@@ -245,6 +272,11 @@ class AudioPlayerService {
   double get speed => _speed;
   List<Song> get queue => List.unmodifiable(_queue);
   int get queueIndex => _queueIndex;
+  bool get isGapless => _isGapless;
+  void setGapless(bool value) {
+    _isGapless = value;
+  }
+
   Song? get currentSong =>
       (_queueIndex >= 0 && _queueIndex < _queue.length) ? _queue[_queueIndex] : null;
 
@@ -342,8 +374,33 @@ class AudioPlayerService {
         operationId: opId,
       );
 
-      // Load audio source directly into ExoPlayer / Media3 / Windows MF
-      final loadedDuration = await _player.setAudioSource(audioSource);
+      // Load audio source with native ExoPlayer gapless pre-buffering if enabled
+      Duration? loadedDuration;
+      if (_isGapless) {
+        AudioSource? nextSource;
+        if (_queueIndex + 1 < _queue.length) {
+          try {
+            nextSource = await _resolveSingleAudioSource(_queue[_queueIndex + 1]);
+          } catch (_) {}
+        }
+
+        final children = <AudioSource>[audioSource];
+        if (nextSource != null) {
+          children.add(nextSource);
+        }
+
+        loadedDuration = await _player.setAudioSources(
+          children,
+          initialIndex: 0,
+          initialPosition: initialPosition,
+        );
+      } else {
+        loadedDuration = await _player.setAudioSource(
+          audioSource,
+          initialPosition: initialPosition,
+        );
+      }
+
       if (loadedDuration != null && loadedDuration > Duration.zero) {
         _duration = loadedDuration;
         onDurationChanged?.call(loadedDuration);
@@ -447,6 +504,10 @@ class AudioPlayerService {
       );
 
       onError?.call('Could not play "${song.title}". Format may be unsupported or file moved.');
+      // Cleanly skip to next track without freezing playback pipeline
+      if (_queue.length > 1) {
+        Future.microtask(() => playNext());
+      }
       return false;
     }
   }
@@ -721,8 +782,11 @@ class AudioPlayerService {
     }
   }
 
-  void _handleTrackCompletion() {
+  void _handleTrackCompletion() async {
     onTrackCompleted?.call();
+    if (!_isGapless) {
+      await Future.delayed(const Duration(milliseconds: 200));
+    }
     playNext();
   }
 
@@ -768,6 +832,7 @@ class AudioPlayerService {
     _durationSub?.cancel();
     _bufferedSub?.cancel();
     _sessionIdSub?.cancel();
+    _currentIndexSub?.cancel();
     _player.dispose().catchError((_) {});
   }
 }

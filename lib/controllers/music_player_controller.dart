@@ -172,6 +172,16 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  bool _gaplessPlayback = true;
+  bool get gaplessPlayback => _gaplessPlayback;
+
+  void setGaplessPlayback(bool value) {
+    _gaplessPlayback = value;
+    _audioService.setGapless(value);
+    _localDb.setSetting('gapless_playback', value.toString()).catchError((_) {});
+    notifyListeners();
+  }
+
   bool get reduceMotion => _reduceEffects;
 
   Future<String?> getSetting(String key) => _localDb.getSetting(key);
@@ -228,6 +238,10 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
       final reduceEffectsStr = await _localDb.getSetting('reduce_effects');
       _reduceEffects = reduceEffectsStr == 'true';
+
+      final gaplessStr = await _localDb.getSetting('gapless_playback');
+      _gaplessPlayback = gaplessStr != 'false';
+      _audioService.setGapless(_gaplessPlayback);
 
       if (!_autoResume) return;
 

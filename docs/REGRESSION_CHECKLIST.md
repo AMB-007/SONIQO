@@ -90,3 +90,4 @@ This checklist must be executed and verified at each development phase to preven
 - [ ] App operates completely with Wi-Fi and Mobile Data disabled.
 - [ ] Zero unbundled network dependencies or external font/image requests.
 - [ ] Album artwork caching operates purely locally (`ArtworkCacheService`).
+

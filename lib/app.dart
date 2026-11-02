@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+ import 'package:flutter/material.dart';
 import 'controllers/music_player_controller.dart';
 import 'screens/music_main_shell.dart';
 import 'screens/splash_screen.dart';

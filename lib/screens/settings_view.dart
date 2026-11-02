@@ -224,6 +224,25 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
                 const Divider(color: AppColors.subtleBorder, height: 1),
                 SwitchListTile.adaptive(
+                  value: controller.gaplessPlayback,
+                  activeThumbColor: AppColors.porcelain,
+                  activeTrackColor: AppColors.silver.withAlpha(120),
+                  inactiveThumbColor: AppColors.mutedText,
+                  inactiveTrackColor: AppColors.secondarySurface,
+                  title: const Text(
+                    'Gapless Playback',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Seamless transition between consecutive tracks with zero silence',
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  onChanged: (val) {
+                    controller.setGaplessPlayback(val);
+                  },
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
+                SwitchListTile.adaptive(
                   value: _reduceEffects,
                   activeThumbColor: AppColors.porcelain,
                   activeTrackColor: AppColors.silver.withAlpha(120),
