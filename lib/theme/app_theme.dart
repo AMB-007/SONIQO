@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'theme_manager.dart';
+import 'themed_worlds.dart';
 
 /// Design tokens conforming to the SONIQO Obsidian Hi-Fi Design System.
 /// Dark palette with champagne gold (#D4AF6A) & bronze (#8C6B3F) on obsidian (#09090A).
@@ -120,6 +122,7 @@ class AppRadius {
   static const double card = 16.0;
   static const double lg = 18.0;
   static const double xl = 20.0;
+  static const double dialog = 16.0;
   static const double bottomSheet = 24.0;
 }
 
@@ -244,66 +247,69 @@ class AppTypography {
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get darkTheme {
+  static ThemeData themeForWorld(ThemedWorld world) {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.background,
-      canvasColor: AppColors.background,
-      cardColor: AppColors.surfaceRaised,
-      dividerColor: AppColors.divider,
+      scaffoldBackgroundColor: world.background,
+      canvasColor: world.background,
+      cardColor: world.surfaceRaised,
+      dividerColor: world.border,
       splashFactory: InkRipple.splashFactory,
-      colorScheme: const ColorScheme(
+      colorScheme: ColorScheme(
         brightness: Brightness.dark,
-        primary: AppColors.accent,
-        onPrimary: AppColors.onAccent,
-        primaryContainer: AppColors.accentContainer,
-        onPrimaryContainer: AppColors.textPrimary,
-        secondary: AppColors.accent,
-        onSecondary: AppColors.onAccent,
-        secondaryContainer: AppColors.surfaceRaised,
-        onSecondaryContainer: AppColors.textPrimary,
-        tertiary: Color(0xFF5CE1D6),
-        onTertiary: AppColors.onAccent,
-        tertiaryContainer: AppColors.accentContainer,
-        onTertiaryContainer: AppColors.textPrimary,
-        surface: AppColors.surface,
-        onSurface: AppColors.textPrimary,
-        surfaceContainerLowest: AppColors.background,
-        surfaceContainerLow: AppColors.surface,
-        surfaceContainer: AppColors.surface,
-        surfaceContainerHigh: AppColors.surfaceRaised,
-        surfaceContainerHighest: Color(0xFF23282C),
-        onSurfaceVariant: AppColors.textSecondary,
-        outline: AppColors.divider,
-        outlineVariant: Color(0xFF202528),
+        primary: world.accent,
+        onPrimary: world.onAccent,
+        primaryContainer: world.accentDeep,
+        onPrimaryContainer: world.textPrimary,
+        secondary: world.accent,
+        onSecondary: world.onAccent,
+        secondaryContainer: world.surfaceRaised,
+        onSecondaryContainer: world.textPrimary,
+        tertiary: world.secondaryAccent ?? world.accent,
+        onTertiary: world.onAccent,
+        tertiaryContainer: world.surfaceRaised,
+        onTertiaryContainer: world.textPrimary,
+        surface: world.surface,
+        onSurface: world.textPrimary,
+        surfaceContainerLowest: world.background,
+        surfaceContainerLow: world.surface,
+        surfaceContainer: world.surface,
+        surfaceContainerHigh: world.surfaceRaised,
+        surfaceContainerHighest: world.surfaceRaised,
+        onSurfaceVariant: world.textSecondary,
+        outline: world.border,
+        outlineVariant: world.border,
         shadow: Colors.black,
         scrim: Colors.black,
-        inverseSurface: AppColors.textPrimary,
-        onInverseSurface: AppColors.background,
-        inversePrimary: AppColors.textDisabled,
+        inverseSurface: world.textPrimary,
+        onInverseSurface: world.background,
+        inversePrimary: world.textSecondary,
         error: AppColors.error,
-        onError: AppColors.onAccent,
-        errorContainer: Color(0xFF3B151C),
+        onError: Colors.white,
+        errorContainer: const Color(0xFF3B151C),
         onErrorContainer: AppColors.error,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: world.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: AppColors.textPrimary, size: 22),
-        titleTextStyle: AppTypography.titleLarge,
+        iconTheme: IconThemeData(color: world.textPrimary, size: 22),
+        titleTextStyle: AppTypography.titleLarge.copyWith(
+          color: world.textPrimary,
+          fontFamily: world.fontOverride ?? AppTypography.serifFont,
+        ),
       ),
-      iconTheme: const IconThemeData(
-        color: AppColors.textPrimary,
+      iconTheme: IconThemeData(
+        color: world.textPrimary,
         size: 22,
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: AppColors.accent,
-        inactiveTrackColor: AppColors.surfaceRaised,
-        thumbColor: AppColors.accent,
-        overlayColor: AppColors.accent.withAlpha(30),
+        activeTrackColor: world.accent,
+        inactiveTrackColor: world.surfaceRaised,
+        thumbColor: world.accent,
+        overlayColor: world.accent.withValues(alpha: 0.15),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
         trackHeight: 3,
@@ -311,91 +317,98 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppColors.onAccent;
+            return world.onAccent;
           }
-          return AppColors.textDisabled;
+          return world.textSecondary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppColors.accent;
+            return world.accent;
           }
-          return AppColors.surfaceRaised;
+          return world.surfaceRaised;
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppColors.accent;
+            return world.accent;
           }
           return Colors.transparent;
         }),
-        checkColor: WidgetStateProperty.all(AppColors.onAccent),
-        side: const BorderSide(color: AppColors.divider, width: 1.2),
+        checkColor: WidgetStateProperty.all(world.onAccent),
+        side: BorderSide(color: world.border, width: 1.2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.accent,
-        linearTrackColor: AppColors.surfaceRaised,
-        circularTrackColor: AppColors.surfaceRaised,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: world.accent,
+        linearTrackColor: world.surfaceRaised,
+        circularTrackColor: world.surfaceRaised,
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.accent,
-        unselectedItemColor: AppColors.textDisabled,
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: world.surface,
+        selectedItemColor: world.accent,
+        unselectedItemColor: world.textSecondary.withValues(alpha: 0.5),
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.surfaceRaised,
-        modalBackgroundColor: AppColors.surfaceRaised,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: world.surfaceRaised,
+        modalBackgroundColor: world.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.bottomSheet)),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: AppColors.surfaceRaised,
+        color: world.surfaceRaised,
         surfaceTintColor: Colors.transparent,
-        textStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 13.5),
+        textStyle: TextStyle(color: world.textPrimary, fontSize: 13.5),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.divider, width: 1),
+          side: BorderSide(color: world.border, width: 1),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: world.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.dialog),
+          side: BorderSide(color: world.border, width: 1),
+        ),
+        titleTextStyle: AppTypography.titleMedium.copyWith(
+          color: world.textPrimary,
+          fontFamily: world.fontOverride ?? AppTypography.serifFont,
+        ),
+        contentTextStyle: TextStyle(color: world.textPrimary),
+      ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceRaised,
-        contentTextStyle: const TextStyle(color: AppColors.textPrimary),
+        backgroundColor: world.surfaceRaised,
+        contentTextStyle: TextStyle(color: world.textPrimary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.divider, width: 1),
+          side: BorderSide(color: world.border, width: 1),
         ),
         behavior: SnackBarBehavior.floating,
       ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.surfaceRaised,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.divider, width: 1),
-        ),
-      ),
       cardTheme: CardThemeData(
-        color: AppColors.surfaceRaised,
+        color: world.surfaceRaised,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.divider, width: 0.8),
+          side: BorderSide(color: world.border, width: 0.8),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.divider,
+      dividerTheme: DividerThemeData(
+        color: world.border,
         thickness: 0.8,
         space: 1,
       ),
     );
   }
+
+  static ThemeData get darkTheme => themeForWorld(ThemeManager.instance.activeWorld);
 
   static ThemeData get lightTheme {
     return ThemeData(

@@ -144,6 +144,55 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
         }
+
+        val THEME_CHANNEL = "com.soniqo.theme/launcher_icon"
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, THEME_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setLauncherIcon" -> {
+                    val themeId = call.argument<String>("themeId") ?: "default"
+                    val success = switchLauncherIcon(themeId)
+                    result.success(success)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun switchLauncherIcon(themeId: String): Boolean {
+        try {
+            val pm = packageManager
+            val pkg = packageName
+            val aliases = mapOf(
+                "default" to "$pkg.MainActivity",
+                "obsidian_gold" to "$pkg.MainActivityObsidianGold",
+                "midnight_jazz" to "$pkg.MainActivityMidnightJazz",
+                "nordic_frost" to "$pkg.MainActivityNordicFrost",
+                "deep_ocean" to "$pkg.MainActivityDeepOcean",
+                "synthwave_80s" to "$pkg.MainActivitySynthwave80s",
+                "vintage_lofi" to "$pkg.MainActivityVintageLofi",
+                "bloodmoon_horror" to "$pkg.MainActivityBloodmoonHorror",
+                "matrix_hacker" to "$pkg.MainActivityMatrixHacker",
+                "sweetheart_romance" to "$pkg.MainActivitySweetheartRomance"
+            )
+
+            val targetAlias = aliases[themeId] ?: "$pkg.MainActivity"
+
+            for ((_, className) in aliases) {
+                val state = if (className == targetAlias) {
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                } else {
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                }
+                pm.setComponentEnabledSetting(
+                    android.content.ComponentName(pkg, className),
+                    state,
+                    android.content.pm.PackageManager.DONT_KILL_APP
+                )
+            }
+            return true
+        } catch (_: Exception) {
+            return false
+        }
     }
 
     private fun releaseEffects() {

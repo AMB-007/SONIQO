@@ -3,6 +3,7 @@ import 'controllers/music_player_controller.dart';
 import 'screens/music_main_shell.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_manager.dart';
 import 'widgets/music_player_scope.dart';
 
 /// Root application widget configuring themes and central controller scope.
@@ -33,6 +34,18 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
       _controller = MusicPlayerController();
       _ownsController = true;
     }
+
+    _controller.getSetting('soniqo_active_theme_world').then((themeId) {
+      _controller.getSetting('soniqo_dynamic_icon_switch').then((iconSwitch) {
+        _controller.getSetting('soniqo_auto_night_switch').then((nightSwitch) {
+          ThemeManager.instance.init(
+            initialThemeId: themeId,
+            iconSwitch: iconSwitch == 'true',
+            nightSwitch: nightSwitch == 'true',
+          );
+        });
+      });
+    }).catchError((_) {});
   }
 
   @override
@@ -46,19 +59,23 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _controller,
+      listenable: Listenable.merge([_controller, ThemeManager.instance]),
       builder: (context, _) {
-        return MusicPlayerScope(
-          controller: _controller,
-          child: MaterialApp(
-            title: 'SONIQO',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.darkTheme,
-            darkTheme: AppTheme.darkTheme,
-            themeMode: ThemeMode.dark,
-            home: (widget.controller != null || widget.skipSplashScreen)
-                ? const MusicMainShell()
-                : const SoniqoSplashScreen(),
+        final activeWorld = ThemeManager.instance.activeWorld;
+        return ThemedWorldScope(
+          world: activeWorld,
+          child: MusicPlayerScope(
+            controller: _controller,
+            child: MaterialApp(
+              title: 'SONIQO',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.themeForWorld(activeWorld),
+              darkTheme: AppTheme.themeForWorld(activeWorld),
+              themeMode: ThemeMode.dark,
+              home: (widget.controller != null || widget.skipSplashScreen)
+                  ? const MusicMainShell()
+                  : const SoniqoSplashScreen(),
+            ),
           ),
         );
       },

@@ -5,12 +5,16 @@ import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
+import '../theme/themed_worlds.dart';
 import '../utils/dominant_color.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_actions_bottom_sheet.dart';
+import '../widgets/themed_disc_painter.dart';
 import 'equalizer_view.dart';
+import 'theme_gallery_view.dart';
 
 /// Full-screen luxury Monochrome Now Playing experience with dynamic ambient color,
 /// motion system, morphing play/pause, swipe gestures, queue management, and sleep timer.
@@ -93,7 +97,16 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
   static void _safeHaptic() {
     try {
-      HapticFeedback.lightImpact();
+      final world = ThemeManager.instance.activeWorld;
+      if (world.id == ThemedWorlds.bloodmoonHorror.id) {
+        // Bloodmoon Horror heartbeat double-pulse haptic
+        HapticFeedback.lightImpact();
+        Future.delayed(const Duration(milliseconds: 140), () {
+          HapticFeedback.lightImpact();
+        });
+      } else {
+        HapticFeedback.lightImpact();
+      }
     } catch (_) {}
   }
 
@@ -272,6 +285,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
                           return GestureDetector(
                             behavior: HitTestBehavior.opaque,
+                            onLongPress: () {
+                              _safeHaptic();
+                              Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const ThemeGalleryView()),
+                              );
+                            },
                             onHorizontalDragEnd: (details) {
                               if (details.primaryVelocity != null) {
                                 if (details.primaryVelocity! < -300) {
@@ -850,77 +869,56 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // 1. Vinyl Record
+          // 1. Parameterized Themed Vinyl Record
+          AnimatedBuilder(
+            animation: _vinylAnimController,
+            builder: (context, _) {
+              final activeWorld = ThemeManager.instance.activeWorld;
+              return RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(side, side),
+                  painter: ThemedDiscPainter(
+                    world: activeWorld,
+                    rotation: _vinylAnimController.value * 2 * math.pi,
+                  ),
+                ),
+              );
+            },
+          ),
+
+          // Center Label Artwork
           RotationTransition(
             turns: _vinylAnimController,
             child: Container(
-              width: side,
-              height: side,
+              width: side * 0.35,
+              height: side * 0.35,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF101012),
+                border: Border.all(color: ThemeManager.instance.activeWorld.accent, width: 1.8),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withAlpha(160),
-                    blurRadius: 28,
-                    offset: const Offset(0, 10),
-                  ),
-                  BoxShadow(
-                    color: AppColors.accent.withAlpha(35),
-                    blurRadius: 36,
-                    spreadRadius: 1,
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 8,
                   ),
                 ],
-                border: Border.all(color: const Color(0xFF26262A), width: 1.5),
               ),
+              clipBehavior: Clip.antiAlias,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  // Concentric Vinyl Grooves
-                  for (final r in [0.88, 0.78, 0.68, 0.58])
-                    Container(
-                      width: side * r,
-                      height: side * r,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFF222226),
-                          width: 1.0,
-                        ),
-                      ),
-                    ),
-
-                  // Center Label (Album Artwork)
-                  Container(
-                    width: side * 0.44,
-                    height: side * 0.44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.accent, width: 2.0),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(100),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: PremiumArtwork(
-                      artworkPath: song.artworkPath,
-                      artworkBytes: song.artworkBytes,
-                      size: side * 0.44,
-                      borderRadius: side * 0.22,
-                    ),
+                  PremiumArtwork(
+                    artworkPath: song.artworkPath,
+                    artworkBytes: song.artworkBytes,
+                    size: side * 0.35,
+                    borderRadius: side * 0.175,
                   ),
-
                   // Center Spindle Hole
                   Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
+                    width: 14,
+                    height: 14,
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.background,
-                      border: Border.all(color: AppColors.accent, width: 2.0),
+                      color: Colors.black,
                     ),
                   ),
                 ],

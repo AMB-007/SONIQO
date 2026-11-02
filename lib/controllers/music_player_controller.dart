@@ -172,6 +172,11 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  bool get reduceMotion => _reduceEffects;
+
+  Future<String?> getSetting(String key) => _localDb.getSetting(key);
+  Future<void> setSetting(String key, String value) => _localDb.setSetting(key, value);
+
   void _startListeningTracker() {
     _listeningTrackerTimer?.cancel();
     _listeningTrackerTimer = Timer.periodic(const Duration(seconds: 1), (_) {

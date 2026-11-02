@@ -5,11 +5,13 @@ import '../services/artwork_cache_service.dart';
 import '../services/local_database_service.dart';
 import '../services/permission_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/soniqo_brand_assets.dart';
 import 'duplicates_tool_view.dart';
+import 'theme_gallery_view.dart';
 
 /// Application Settings view providing full local control over playback, library,
 /// storage cache, data backups, exclusions, and offline privacy.
@@ -84,6 +86,113 @@ class _SettingsViewState extends State<SettingsView> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         children: [
+          // 0. Appearance & Worlds
+          const PremiumSectionHeader(title: 'Appearance & Worlds'),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.elevatedSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined, color: AppColors.silver),
+                  title: const Text(
+                    'Themed Worlds',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'Active: ${ThemeManager.instance.activeWorld.displayName}',
+                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ThemeGalleryView()),
+                    );
+                  },
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
+                SwitchListTile.adaptive(
+                  value: ThemeManager.instance.autoNightSwitchEnabled,
+                  activeThumbColor: AppColors.porcelain,
+                  activeTrackColor: AppColors.silver.withAlpha(120),
+                  inactiveThumbColor: AppColors.mutedText,
+                  inactiveTrackColor: AppColors.secondarySurface,
+                  title: const Text(
+                    'Auto Night Theme',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Automatically switch to Midnight Jazz after 9:00 PM',
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  onChanged: (val) {
+                    ThemeManager.instance.setAutoNightSwitch(
+                      val,
+                      onSavePref: (k, v) => controller.setSetting(k, v),
+                    );
+                  },
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
+                SwitchListTile.adaptive(
+                  value: ThemeManager.instance.isIconChangeEnabled,
+                  activeThumbColor: AppColors.porcelain,
+                  activeTrackColor: AppColors.silver.withAlpha(120),
+                  inactiveThumbColor: AppColors.mutedText,
+                  inactiveTrackColor: AppColors.secondarySurface,
+                  title: const Text(
+                    'Change App Icon with Theme',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Dynamically update launcher icon to match selected world',
+                    style: TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  onChanged: (val) {
+                    if (val) {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          backgroundColor: AppColors.elevatedSurface,
+                          title: const Text('Dynamic App Icon', style: TextStyle(color: AppColors.primaryText)),
+                          content: const Text(
+                            'Note: Switching launcher icons uses Android component aliases. On some launchers, the change may take a few seconds or reset home screen placement.',
+                            style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: AppColors.silver, foregroundColor: AppColors.primaryBackground),
+                              onPressed: () {
+                                Navigator.of(ctx).pop();
+                                ThemeManager.instance.setIconChangeEnabled(
+                                  true,
+                                  onSavePref: (k, v) => controller.setSetting(k, v),
+                                );
+                              },
+                              child: const Text('Enable'),
+                            ),
+                          ],
+                        ),
+                      );
+                    } else {
+                      ThemeManager.instance.setIconChangeEnabled(
+                        false,
+                        onSavePref: (k, v) => controller.setSetting(k, v),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
           // 1. Playback Section
           const PremiumSectionHeader(title: 'Audio Playback'),
           Container(
