@@ -57,7 +57,7 @@ Future<void> main() async {
         await AudioService.init(
           builder: () => SoniqoAudioHandler(),
           config: const AudioServiceConfig(
-            androidNotificationChannelId: 'com.soniqo.playback.audio_v2',
+            androidNotificationChannelId: 'com.soniqo.playback.audio_v3',
             androidNotificationChannelName: 'SONIQO Playback',
             androidNotificationChannelDescription: 'SONIQO Music Player background playback controls',
             androidNotificationIcon: 'drawable/ic_stat_soniqo',

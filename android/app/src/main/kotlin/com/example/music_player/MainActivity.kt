@@ -27,15 +27,21 @@ class MainActivity : AudioServiceActivity() {
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channelId = "com.soniqo.playback.audio_v2"
+            try {
+                notificationManager.deleteNotificationChannel("com.soniqo.playback.audio")
+                notificationManager.deleteNotificationChannel("com.soniqo.playback.audio_v2")
+            } catch (_: Exception) {}
+
+            val channelId = "com.soniqo.playback.audio_v3"
             val channel = NotificationChannel(
                 channelId,
                 "SONIQO Playback",
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "SONIQO Music Player background playback controls"
                 setShowBadge(false)
                 setSound(null, null)
+                enableVibration(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             notificationManager.createNotificationChannel(channel)
@@ -45,13 +51,6 @@ class MainActivity : AudioServiceActivity() {
     override fun provideFlutterEngine(context: Context): FlutterEngine {
         return AudioServicePlugin.getFlutterEngine(context)
     }
-
-    override fun getCachedEngineId(): String? {
-        AudioServicePlugin.getFlutterEngine(this)
-        return AudioServicePlugin.getFlutterEngineId()
-    }
-
-    override fun shouldDestroyEngineWithHost(): Boolean = false
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

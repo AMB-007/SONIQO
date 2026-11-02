@@ -53,6 +53,32 @@
             </intent-filter>
         </receiver>
 
+        <!-- Retain notification and media control drawables from being stripped by AAPT2/R8 -->
+        <meta-data
+            android:name="com.soniqo.playback.notification_icon"
+            android:resource="@drawable/ic_stat_soniqo" />
+        <meta-data
+            android:name="com.soniqo.playback.audio_service_play"
+            android:resource="@drawable/audio_service_play_arrow" />
+        <meta-data
+            android:name="com.soniqo.playback.audio_service_pause"
+            android:resource="@drawable/audio_service_pause" />
+        <meta-data
+            android:name="com.soniqo.playback.audio_service_skip_next"
+            android:resource="@drawable/audio_service_skip_next" />
+        <meta-data
+            android:name="com.soniqo.playback.audio_service_skip_previous"
+            android:resource="@drawable/audio_service_skip_previous" />
+        <meta-data
+            android:name="com.soniqo.playback.audio_service_stop"
+            android:resource="@drawable/audio_service_stop" />
+        <meta-data
+            android:name="com.soniqo.playback.audio_service_fast_forward"
+            android:resource="@drawable/audio_service_fast_forward" />
+        <meta-data
+            android:name="com.soniqo.playback.audio_service_fast_rewind"
+            android:resource="@drawable/audio_service_fast_rewind" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
