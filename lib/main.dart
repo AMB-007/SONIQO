@@ -7,7 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app.dart';
 import 'services/artwork_cache_service.dart';
+import 'services/local_database_service.dart';
 import 'services/soniqo_audio_handler.dart';
+import 'theme/app_theme.dart';
+import 'theme/theme_manager.dart';
 
 /// Appends a crash or diagnostic message to the local offline crash log file.
 Future<void> _logErrorToLocalFile(String message, [StackTrace? stackTrace]) async {
@@ -61,7 +64,7 @@ Future<void> main() async {
             androidNotificationChannelName: 'SONIQO Playback',
             androidNotificationChannelDescription: 'SONIQO Music Player background playback controls',
             androidNotificationIcon: 'drawable/ic_stat_soniqo',
-            notificationColor: Color(0xFFD4AF6A),
+            notificationColor: AppColors.accent,
             artDownscaleWidth: 512,
             artDownscaleHeight: 512,
             androidShowNotificationBadge: false,
@@ -75,6 +78,21 @@ Future<void> main() async {
         _logErrorToLocalFile('AudioService.init error: $e', st);
       }
     }
+
+    // Synchronously restore theme and skin level BEFORE first frame to eliminate color flashing
+    try {
+      final db = LocalDatabaseService.instance;
+      final themeId = await db.getSetting('soniqo_active_theme_world');
+      final skinLevel = await db.getSetting('soniqo_skin_level');
+      final iconSwitch = await db.getSetting('soniqo_dynamic_icon_switch');
+      final nightSwitch = await db.getSetting('soniqo_auto_night_switch');
+      await ThemeManager.instance.init(
+        initialThemeId: themeId,
+        skinLevel: skinLevel,
+        iconSwitch: iconSwitch == 'true',
+        nightSwitch: nightSwitch == 'true',
+      );
+    } catch (_) {}
 
     runApp(const MusicPlayerApp());
   }, (error, stack) {

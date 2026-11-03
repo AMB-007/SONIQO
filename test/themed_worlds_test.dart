@@ -7,10 +7,10 @@ import 'package:music_player/widgets/ambient_particle_layer.dart';
 
 void main() {
   group('Phase 1: Themed Worlds Data Integrity & WCAG AA Contrast Tests', () {
-    test('Catalog contains all 9 curated worlds with unique IDs and categories', () {
-      expect(ThemedWorlds.all.length, equals(9));
+    test('Catalog contains all 10 curated worlds with unique IDs and categories', () {
+      expect(ThemedWorlds.all.length, equals(10));
       final ids = ThemedWorlds.all.map((w) => w.id).toSet();
-      expect(ids.length, equals(9));
+      expect(ids.length, equals(10));
 
       for (final world in ThemedWorlds.all) {
         expect(world.displayName.isNotEmpty, isTrue);

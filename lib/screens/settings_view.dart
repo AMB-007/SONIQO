@@ -114,6 +114,45 @@ class _SettingsViewState extends State<SettingsView> {
                   },
                 ),
                 const Divider(color: AppColors.subtleBorder, height: 1),
+                ListTile(
+                  leading: const Icon(Icons.style_outlined, color: AppColors.silver),
+                  title: const Text(
+                    'Skin Level',
+                    style: TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    ThemeManager.instance.skinLevel == SkinLevel.fullWorld
+                        ? 'Full World (ambient aura & tinted surfaces)'
+                        : 'Minimal (neutral charcoal background, accent on controls)',
+                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                  ),
+                  trailing: SegmentedButton<SkinLevel>(
+                    segments: const [
+                      ButtonSegment<SkinLevel>(
+                        value: SkinLevel.fullWorld,
+                        label: Text('Full', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      ),
+                      ButtonSegment<SkinLevel>(
+                        value: SkinLevel.minimal,
+                        label: Text('Minimal', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      ),
+                    ],
+                    selected: {ThemeManager.instance.skinLevel},
+                    onSelectionChanged: (Set<SkinLevel> newSelection) {
+                      final selected = newSelection.first;
+                      ThemeManager.instance.setSkinLevel(
+                        selected,
+                        onSavePref: (k, v) => controller.setSetting(k, v),
+                      );
+                      setState(() {});
+                    },
+                    style: ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ),
+                const Divider(color: AppColors.subtleBorder, height: 1),
                 SwitchListTile.adaptive(
                   value: ThemeManager.instance.autoNightSwitchEnabled,
                   activeThumbColor: AppColors.porcelain,

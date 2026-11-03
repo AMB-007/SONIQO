@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_pack.dart';
+import '../widgets/music_player_scope.dart';
 import '../widgets/soniqo_brand_assets.dart';
 import 'music_main_shell.dart';
 
 /// The authoritative SONIQO 2.0 branded opening experience.
 /// An intentional, rhythmic startup animation where the harmonic sound emblem
-/// unfolds quietly from obsidian, resolving into the porcelain wordmark,
-/// then seamlessly transitioning into the MusicMainShell.
+/// unfolds quietly, resolving into the wordmark, then smoothly fading into the app.
 class SoniqoSplashScreen extends StatefulWidget {
   const SoniqoSplashScreen({super.key});
 
@@ -24,28 +24,26 @@ class _SoniqoSplashScreenState extends State<SoniqoSplashScreen> with SingleTick
   @override
   void initState() {
     super.initState();
+    // Short themed splash animation (650ms)
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
+      duration: const Duration(milliseconds: 650),
     );
 
-    // 1. Emblem harmonic unfold (0ms to 750ms)
     _emblemProgress = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.0, 0.70, curve: Curves.easeOutCubic),
     );
 
-    // 2. Wordmark fade-in (550ms to 900ms)
     _wordmarkOpacity = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.50, 0.85, curve: Curves.easeIn),
+      curve: const Interval(0.40, 0.85, curve: Curves.easeIn),
     );
 
-    // 3. Wordmark subtle typographic contraction (550ms to 950ms)
-    _wordmarkSpacing = Tween<double>(begin: 8.0, end: 4.5).animate(
+    _wordmarkSpacing = Tween<double>(begin: 7.0, end: 4.5).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.50, 0.90, curve: Curves.easeOutCubic),
+        curve: const Interval(0.40, 0.90, curve: Curves.easeOutCubic),
       ),
     );
 
@@ -71,7 +69,7 @@ class _SoniqoSplashScreenState extends State<SoniqoSplashScreen> with SingleTick
             child: child,
           );
         },
-        transitionDuration: const Duration(milliseconds: 260),
+        transitionDuration: const Duration(milliseconds: 240),
       ),
     );
   }
@@ -84,14 +82,23 @@ class _SoniqoSplashScreenState extends State<SoniqoSplashScreen> with SingleTick
 
   @override
   Widget build(BuildContext context) {
-    // Respect user's reduced-motion preference
+    final soniqo = context.soniqo;
     final mediaQuery = MediaQuery.of(context);
-    if (mediaQuery.disableAnimations && !_hasNavigated) {
+
+    // Skip immediately under system reduce motion or in-app reduce effects
+    bool skipEffects = mediaQuery.disableAnimations;
+    try {
+      if (MusicPlayerScope.of(context).reduceMotion) {
+        skipEffects = true;
+      }
+    } catch (_) {}
+
+    if (skipEffects && !_hasNavigated) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _navigateToApp());
     }
 
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: soniqo.background,
       body: Center(
         child: AnimatedBuilder(
           animation: _controller,
@@ -102,7 +109,7 @@ class _SoniqoSplashScreenState extends State<SoniqoSplashScreen> with SingleTick
                 // Animated Sound Emblem
                 SoniqoEmblem(
                   size: 80,
-                  color: AppColors.primaryText,
+                  color: soniqo.accent,
                   progress: _emblemProgress.value,
                   showOrbitalRing: true,
                 ),
@@ -113,7 +120,7 @@ class _SoniqoSplashScreenState extends State<SoniqoSplashScreen> with SingleTick
                   opacity: _wordmarkOpacity.value,
                   child: SoniqoWordmark(
                     fontSize: 22,
-                    color: AppColors.primaryText,
+                    color: soniqo.textPrimary,
                     letterSpacing: _wordmarkSpacing.value,
                     fontWeight: FontWeight.w700,
                   ),
@@ -123,13 +130,13 @@ class _SoniqoSplashScreenState extends State<SoniqoSplashScreen> with SingleTick
                 // Minimal Brand Ethos
                 Opacity(
                   opacity: (_wordmarkOpacity.value * 0.7).clamp(0.0, 1.0),
-                  child: const Text(
+                  child: Text(
                     'SOUND IN ITS PUREST FORM',
                     style: TextStyle(
-                      fontFamily: 'sans-serif',
+                      fontFamily: soniqo.bodyFont,
                       fontSize: 9.5,
                       letterSpacing: 2.4,
-                      color: AppColors.mutedText,
+                      color: soniqo.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

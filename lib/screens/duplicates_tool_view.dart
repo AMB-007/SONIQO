@@ -141,7 +141,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.onAccent,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete Permanently'),

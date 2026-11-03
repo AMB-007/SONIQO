@@ -263,7 +263,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
+                            color: world.background.withValues(alpha: 0.3),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -305,7 +305,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.4),
+                              color: world.background.withValues(alpha: 0.4),
                               blurRadius: 6,
                             ),
                           ],

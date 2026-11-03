@@ -318,7 +318,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                             spreadRadius: 2,
                                           ),
                                           BoxShadow(
-                                            color: Colors.black.withAlpha(140),
+                                            color: AppColors.background.withValues(alpha: 0.55),
                                             blurRadius: 22,
                                             offset: const Offset(0, 8),
                                           ),
@@ -937,7 +937,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                 border: Border.all(color: ThemeManager.instance.activeWorld.accent, width: 1.8),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
+                    color: ThemeManager.instance.activeWorld.background.withValues(alpha: 0.3),
                     blurRadius: 8,
                   ),
                 ],
@@ -956,9 +956,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                   Container(
                     width: 14,
                     height: 14,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.black,
+                      color: ThemeManager.instance.activeWorld.background,
                     ),
                   ),
                 ],
@@ -1012,7 +1012,7 @@ class _TonearmPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     final headPaint = Paint()
-      ..color = const Color(0xFF1B1B1E)
+      ..color = accentDeep
       ..style = PaintingStyle.fill;
 
     // Draw base pivot

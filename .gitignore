@@ -63,3 +63,5 @@ venv/
 # Release distribution artifacts
 *.apk
 !/SONIQO.apk
+/soniqo_demo.mp3
+/soniqo_demo.wav

@@ -61,17 +61,20 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, ThemeManager.instance]),
       builder: (context, _) {
-        final activeWorld = ThemeManager.instance.activeWorld;
+        final themeManager = ThemeManager.instance;
+        final activePack = themeManager.activePack;
+        final activeThemeData = AppTheme.themeForPack(activePack, themeManager.skinLevel);
+
         return ThemedWorldScope(
-          world: activeWorld,
+          world: themeManager.activeWorld,
           child: MusicPlayerScope(
             controller: _controller,
             child: MaterialApp(
               title: 'SONIQO',
               debugShowCheckedModeBanner: false,
-              theme: AppTheme.themeForWorld(activeWorld),
-              darkTheme: AppTheme.themeForWorld(activeWorld),
-              themeMode: ThemeMode.dark,
+              theme: activeThemeData,
+              darkTheme: activeThemeData,
+              themeMode: activePack.isDark ? ThemeMode.dark : ThemeMode.light,
               home: (widget.controller != null || widget.skipSplashScreen)
                   ? const MusicMainShell()
                   : const SoniqoSplashScreen(),

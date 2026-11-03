@@ -406,7 +406,7 @@ class SongActionsBottomSheet {
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onAccent,
               ),
               onPressed: () async {
                 Navigator.of(ctx).pop();

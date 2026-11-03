@@ -2,40 +2,60 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/widget_service.dart';
+import 'theme_pack.dart';
 import 'themed_worlds.dart';
 
+export 'theme_pack.dart';
+
 /// Central theme controller managing active theme, live previews, persistence,
-/// night-mode scheduling, and dynamic launcher icon switching.
+/// skin rendering level, night-mode scheduling, and dynamic launcher icon switching.
 class ThemeManager extends ChangeNotifier {
   static final ThemeManager instance = ThemeManager._();
   ThemeManager._();
 
   static const String _prefThemeKey = 'soniqo_active_theme_world';
+  static const String _prefSkinLevelKey = 'soniqo_skin_level';
   static const String _prefIconSwitchKey = 'soniqo_dynamic_icon_switch';
   static const String _prefNightSwitchKey = 'soniqo_auto_night_switch';
 
   static const MethodChannel _iconChannel = MethodChannel('com.soniqo.theme/launcher_icon');
 
-  ThemedWorld _currentWorld = ThemedWorlds.obsidianGold;
-  ThemedWorld? _previewWorld;
+  ThemePack _currentPack = ThemePacks.obsidianGold;
+  ThemePack? _previewPack;
+  SkinLevel _skinLevel = SkinLevel.fullWorld;
   bool _isIconChangeEnabled = false;
   bool _autoNightSwitchEnabled = false;
   bool _isInitialized = false;
 
-  ThemedWorld get currentWorld => _currentWorld;
-  ThemedWorld? get previewWorld => _previewWorld;
-  ThemedWorld get activeWorld => _previewWorld ?? _currentWorld;
+  ThemePack get currentPack => _currentPack;
+  ThemePack? get activePreviewPack => _previewPack;
+  ThemePack get activePack => _previewPack ?? _currentPack;
+  SkinLevel get skinLevel => _skinLevel;
+
+  // Compatibility getters for existing ThemedWorld references
+  ThemedWorld get currentWorld => ThemedWorlds.byId(_currentPack.id);
+  ThemedWorld? get previewWorld => _previewPack != null ? ThemedWorlds.byId(_previewPack!.id) : null;
+  ThemedWorld get activeWorld => ThemedWorlds.byId(activePack.id);
+
   bool get isIconChangeEnabled => _isIconChangeEnabled;
   bool get autoNightSwitchEnabled => _autoNightSwitchEnabled;
-  bool get isPreviewing => _previewWorld != null;
+  bool get isPreviewing => _previewPack != null;
 
   /// Loads persisted theme preference before the first frame renders.
-  Future<void> init({String? initialThemeId, bool? iconSwitch, bool? nightSwitch}) async {
+  Future<void> init({
+    String? initialThemeId,
+    String? skinLevel,
+    bool? iconSwitch,
+    bool? nightSwitch,
+  }) async {
     if (_isInitialized) return;
     _isInitialized = true;
 
     if (initialThemeId != null) {
-      _currentWorld = ThemedWorlds.byId(initialThemeId);
+      _currentPack = ThemePacks.byId(initialThemeId);
+    }
+    if (skinLevel != null) {
+      _skinLevel = (skinLevel == 'minimal') ? SkinLevel.minimal : SkinLevel.fullWorld;
     }
     if (iconSwitch != null) {
       _isIconChangeEnabled = iconSwitch;
@@ -53,40 +73,60 @@ class ThemeManager extends ChangeNotifier {
     final hour = DateTime.now().hour;
     // Auto switch to Midnight Jazz after 9 PM (21:00) and before 6 AM
     if (hour >= 21 || hour < 6) {
-      if (_currentWorld.id == ThemedWorlds.obsidianGold.id) {
-        _currentWorld = ThemedWorlds.midnightJazz;
+      if (_currentPack.id == ThemePacks.obsidianGold.id) {
+        _currentPack = ThemePacks.midnightJazz;
       }
     }
   }
 
   /// Temporarily previews a theme across the application.
   void preview(ThemedWorld world) {
-    _previewWorld = world;
+    _previewPack = ThemePacks.byId(world.id);
+    notifyListeners();
+  }
+
+  /// Temporarily previews a theme pack across the application.
+  void previewPack(ThemePack pack) {
+    _previewPack = pack;
     notifyListeners();
   }
 
   /// Cancels any active preview and restores the saved theme.
   void cancelPreview() {
-    if (_previewWorld != null) {
-      _previewWorld = null;
+    if (_previewPack != null) {
+      _previewPack = null;
       notifyListeners();
     }
   }
 
   /// Permanently applies and persists the chosen theme.
   Future<void> applyWorld(ThemedWorld world, {Future<void> Function(String key, String value)? onSavePref}) async {
-    _currentWorld = world;
-    _previewWorld = null;
+    await applyPack(ThemePacks.byId(world.id), onSavePref: onSavePref);
+  }
+
+  /// Permanently applies and persists the chosen theme pack.
+  Future<void> applyPack(ThemePack pack, {Future<void> Function(String key, String value)? onSavePref}) async {
+    _currentPack = pack;
+    _previewPack = null;
     notifyListeners();
 
     if (onSavePref != null) {
-      await onSavePref(_prefThemeKey, world.id);
+      await onSavePref(_prefThemeKey, pack.id);
     }
 
     if (_isIconChangeEnabled) {
-      _updateLauncherIcon(world.id);
+      _updateLauncherIcon(pack.id);
     }
-    WidgetService.instance.syncWidget(song: null, isPlaying: false, world: world).catchError((_) {});
+    WidgetService.instance.syncWidget(song: null, isPlaying: false, world: ThemedWorlds.byId(pack.id)).catchError((_) {});
+  }
+
+  /// Sets skin rendering level (Minimal vs Full World) and persists it.
+  Future<void> setSkinLevel(SkinLevel level, {Future<void> Function(String key, String value)? onSavePref}) async {
+    _skinLevel = level;
+    notifyListeners();
+    if (onSavePref != null) {
+      await onSavePref(_prefSkinLevelKey, level.name);
+    }
   }
 
   /// Toggles dynamic launcher icon switching.
@@ -97,7 +137,7 @@ class ThemeManager extends ChangeNotifier {
       await onSavePref(_prefIconSwitchKey, enabled ? 'true' : 'false');
     }
     if (enabled) {
-      _updateLauncherIcon(_currentWorld.id);
+      _updateLauncherIcon(_currentPack.id);
     } else {
       // Revert to default
       _updateLauncherIcon('default');

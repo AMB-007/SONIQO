@@ -216,7 +216,7 @@ class _FastAlphabetScrollerState<T> extends State<FastAlphabetScroller<T>> {
                     border: Border.all(color: AppColors.silver, width: 1.5),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
+                        color: AppColors.background.withValues(alpha: 0.4),
                         blurRadius: 10,
                         offset: const Offset(-2, 2),
                       ),

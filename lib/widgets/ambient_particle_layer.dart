@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 
 /// Single particle definition.
@@ -60,7 +61,10 @@ class _AmbientParticleLayerState extends State<AmbientParticleLayer>
 
     _initParticles();
 
-    if (!widget.reduceEffects) {
+    final shouldAnimate = !widget.reduceEffects &&
+        ThemeManager.instance.skinLevel != SkinLevel.minimal &&
+        widget.world.ambientEffect != AmbientEffectType.none;
+    if (shouldAnimate) {
       _animController.repeat();
     }
   }
@@ -72,7 +76,10 @@ class _AmbientParticleLayerState extends State<AmbientParticleLayer>
       _animController.stop();
     } else if (state == AppLifecycleState.resumed) {
       _isBackgrounded = false;
-      if (!widget.reduceEffects && mounted) {
+      final shouldAnimate = !widget.reduceEffects &&
+          ThemeManager.instance.skinLevel != SkinLevel.minimal &&
+          widget.world.ambientEffect != AmbientEffectType.none;
+      if (shouldAnimate && mounted) {
         _animController.repeat();
       }
     }
@@ -84,12 +91,13 @@ class _AmbientParticleLayerState extends State<AmbientParticleLayer>
     if (oldWidget.world.ambientEffect != widget.world.ambientEffect) {
       _initParticles();
     }
-    if (oldWidget.reduceEffects != widget.reduceEffects) {
-      if (widget.reduceEffects) {
-        _animController.stop();
-      } else if (!_isBackgrounded) {
-        _animController.repeat();
-      }
+    final shouldAnimate = !widget.reduceEffects &&
+        ThemeManager.instance.skinLevel != SkinLevel.minimal &&
+        widget.world.ambientEffect != AmbientEffectType.none;
+    if (!shouldAnimate) {
+      _animController.stop();
+    } else if (!_isBackgrounded && !_animController.isAnimating) {
+      _animController.repeat();
     }
   }
 
@@ -143,6 +151,8 @@ class _AmbientParticleLayerState extends State<AmbientParticleLayer>
         case AmbientEffectType.perspectiveGrid:
         case AmbientEffectType.filmGrain:
         case AmbientEffectType.creepingFog:
+        case AmbientEffectType.auroraRibbons:
+        case AmbientEffectType.none:
           // Controlled by shader or pulse in CustomPainter
           break;
       }
@@ -201,7 +211,11 @@ class _AmbientPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (reduceEffects) return;
+    if (reduceEffects ||
+        ThemeManager.instance.skinLevel == SkinLevel.minimal ||
+        world.ambientEffect == AmbientEffectType.none) {
+      return;
+    }
 
     final accent = world.accent;
 
@@ -289,6 +303,24 @@ class _AmbientPainter extends CustomPainter {
             ],
           ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
         canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), moonPaint);
+        break;
+
+      case AmbientEffectType.auroraRibbons:
+        final ribbonY = size.height * 0.28 + math.sin(progress * 2 * math.pi) * 18.0;
+        final auroraPaint = Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              accent.withValues(alpha: 0.12),
+              (world.secondaryAccent ?? accent).withValues(alpha: 0.18),
+              Colors.transparent,
+            ],
+          ).createShader(Rect.fromLTWH(0, ribbonY - 60, size.width, 140));
+        canvas.drawRect(Rect.fromLTWH(0, ribbonY - 60, size.width, 140), auroraPaint);
+        break;
+
+      case AmbientEffectType.none:
         break;
     }
   }

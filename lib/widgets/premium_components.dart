@@ -525,7 +525,7 @@ class ArtistAvatar extends StatelessWidget {
         child: Text(
           initials,
           style: TextStyle(
-            color: Colors.white,
+            color: AppColors.onAccent,
             fontSize: size * 0.38,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
@@ -931,7 +931,7 @@ class PremiumMiniPlayer extends StatelessWidget {
             border: Border.all(color: AppColors.divider, width: 0.8),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(80),
+                color: AppColors.background.withValues(alpha: 0.3),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),

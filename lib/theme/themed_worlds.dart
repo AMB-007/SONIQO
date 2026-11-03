@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// Categories grouping the 9 curated Themed Worlds.
+/// Categories grouping the 10 curated Themed Worlds.
 enum ThemedCategory {
   all('All'),
   luxury('Luxury'),
@@ -10,7 +10,8 @@ enum ThemedCategory {
   energetic('Energetic'),
   scary('Scary'),
   hacker('Hacker'),
-  love('Love');
+  love('Love'),
+  premium('Premium');
 
   final String label;
   const ThemedCategory(this.label);
@@ -27,6 +28,7 @@ enum DiscSkinType {
   bloodmoonHorror,
   matrixHacker,
   sweetheartRomance,
+  platinumAurora,
 }
 
 /// Ambient background effect type rendered behind content at low opacity.
@@ -40,6 +42,8 @@ enum AmbientEffectType {
   creepingFog,
   codeRain,
   risingPetals,
+  auroraRibbons,
+  none,
 }
 
 /// Data model representing a complete, self-contained Themed World.
@@ -47,6 +51,7 @@ class ThemedWorld {
   final String id;
   final String displayName;
   final ThemedCategory category;
+  final Brightness brightness;
   final String moodPhrase;
   final String greeting;
   final Color background;
@@ -67,6 +72,7 @@ class ThemedWorld {
     required this.id,
     required this.displayName,
     required this.category,
+    this.brightness = Brightness.dark,
     required this.moodPhrase,
     required this.greeting,
     required this.background,
@@ -84,60 +90,75 @@ class ThemedWorld {
     this.copyOverrides,
   });
 
+  bool get isDark => brightness == Brightness.dark;
+  bool get isLight => brightness == Brightness.light;
+
   /// WCAG contrast-compliant on-accent color (black or white).
   Color get onAccent {
     final lum = _relativeLuminance(accent);
-    // Relative luminance of pure white is 1.0, pure black is 0.0.
     final whiteContrast = (1.0 + 0.05) / (lum + 0.05);
     final blackContrast = (lum + 0.05) / (0.0 + 0.05);
-    return (whiteContrast >= blackContrast) ? Colors.white : const Color(0xFF09090A);
+    return (whiteContrast >= blackContrast) ? const Color(0xFFFFFFFF) : const Color(0xFF09090A);
   }
 
-  /// Calculates relative luminance according to WCAG 2.1 specs.
-  static double _relativeLuminance(Color c) {
-    double transform(double s) {
-      return (s <= 0.03928) ? s / 12.92 : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
+  /// Validates WCAG AA contrast ratio compliance (>= 4.5:1 for body copy).
+  bool get isWcagCompliant {
+    final bodyOnSurface = _contrastRatio(textPrimary, surface);
+    final bodyOnBg = _contrastRatio(textPrimary, background);
+    final onAccentRatio = _contrastRatio(onAccent, accent);
+    return bodyOnSurface >= 4.5 && bodyOnBg >= 4.5 && onAccentRatio >= 3.0;
+  }
+
+  static double _relativeLuminance(Color color) {
+    double transform(double channel) {
+      return channel <= 0.03928
+          ? channel / 12.92
+          : math.pow((channel + 0.055) / 1.055, 2.4).toDouble();
     }
-    return 0.2126 * transform(c.r) + 0.7152 * transform(c.g) + 0.0722 * transform(c.b);
+
+    final r = transform(color.r);
+    final g = transform(color.g);
+    final b = transform(color.b);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  /// Calculates WCAG contrast ratio between two colors (e.g. 4.5:1 for AA text).
-  static double calculateContrastRatio(Color foreground, Color background) {
-    final l1 = _relativeLuminance(foreground);
-    final l2 = _relativeLuminance(background);
-    final brighter = math.max(l1, l2);
+  static double _contrastRatio(Color c1, Color c2) {
+    final l1 = _relativeLuminance(c1);
+    final l2 = _relativeLuminance(c2);
+    final lighter = math.max(l1, l2);
     final darker = math.min(l1, l2);
-    return (brighter + 0.05) / (darker + 0.05);
+    return (lighter + 0.05) / (darker + 0.05);
   }
 
-  /// Verifies that all body text colors pass WCAG AA (>= 4.5:1) against surface and background.
+  static double calculateContrastRatio(Color c1, Color c2) => _contrastRatio(c1, c2);
+
   Map<String, double> validateContrastRatios() {
     return {
-      'textPrimary_on_bg': calculateContrastRatio(textPrimary, background),
-      'textPrimary_on_surface': calculateContrastRatio(textPrimary, surface),
-      'textSecondary_on_bg': calculateContrastRatio(textSecondary, background),
-      'textSecondary_on_surface': calculateContrastRatio(textSecondary, surface),
-      'onAccent_on_accent': calculateContrastRatio(onAccent, accent),
+      'textPrimary_on_bg': _contrastRatio(textPrimary, background),
+      'textPrimary_on_surface': _contrastRatio(textPrimary, surface),
+      'textSecondary_on_bg': _contrastRatio(textSecondary, background),
+      'textSecondary_on_surface': _contrastRatio(textSecondary, surface),
+      'onAccent_on_accent': _contrastRatio(onAccent, accent),
     };
   }
 
-  /// Copy override helper.
   String copy(String key, String defaultString) {
     return copyOverrides?[key] ?? defaultString;
   }
 }
 
-/// Curated catalog of the 9 Themed Worlds for SONIQO.
+/// Curated registry of all 10 Themed Worlds in SONIQO.
 class ThemedWorlds {
   ThemedWorlds._();
 
-  // 1. Obsidian Gold (Default Luxury)
+  // 1. Obsidian Gold (Luxury, default)
   static const ThemedWorld obsidianGold = ThemedWorld(
     id: 'obsidian_gold',
     displayName: 'Obsidian Gold',
     category: ThemedCategory.luxury,
-    moodPhrase: 'Sonic perfection in timeless gold',
-    greeting: 'Welcome back to pure sound',
+    brightness: Brightness.dark,
+    moodPhrase: 'Champagne gold on deep obsidian glass',
+    greeting: 'Good evening • Obsidian Hi-Fi',
     background: Color(0xFF09090A),
     surface: Color(0xFF141416),
     surfaceRaised: Color(0xFF1B1B1E),
@@ -155,8 +176,9 @@ class ThemedWorlds {
     id: 'midnight_jazz',
     displayName: 'Midnight Jazz',
     category: ThemedCategory.cosy,
-    moodPhrase: 'Warm vinyl, amber glow, smooth brass',
-    greeting: 'Pour a cup and let it spin',
+    brightness: Brightness.dark,
+    moodPhrase: 'Warm amber tones and smoky club grooves',
+    greeting: 'Evening. Take a seat.',
     background: Color(0xFF0E0A08),
     surface: Color(0xFF1A130F),
     surfaceRaised: Color(0xFF231A14),
@@ -174,8 +196,9 @@ class ThemedWorlds {
     id: 'nordic_frost',
     displayName: 'Nordic Frost',
     category: ThemedCategory.calm,
-    moodPhrase: 'Breathe in the stillness of deep winter',
-    greeting: 'Stillness, clarity, acoustics',
+    brightness: Brightness.dark,
+    moodPhrase: 'Glacial cyan needles through quiet arctic mist',
+    greeting: 'Stay calm.',
     background: Color(0xFF070B0E),
     surface: Color(0xFF101820),
     surfaceRaised: Color(0xFF17222C),
@@ -193,8 +216,9 @@ class ThemedWorlds {
     id: 'deep_ocean',
     displayName: 'Deep Ocean',
     category: ThemedCategory.calm,
-    moodPhrase: 'Submerged in infinite aquatic depth',
-    greeting: 'Drift through the silent depths',
+    brightness: Brightness.dark,
+    moodPhrase: 'Abyssal depth with bioluminescent ripples',
+    greeting: 'Dive in.',
     background: Color(0xFF04090F),
     surface: Color(0xFF0A1722),
     surfaceRaised: Color(0xFF10202E),
@@ -212,8 +236,9 @@ class ThemedWorlds {
     id: 'synthwave_80s',
     displayName: '80s Synthwave',
     category: ThemedCategory.energetic,
-    moodPhrase: 'Neon dreams, wireframe grids, midnight drive',
-    greeting: 'IGNITION SEQUENCE: READY',
+    brightness: Brightness.dark,
+    moodPhrase: 'Electric magenta with cyan laser highlights',
+    greeting: 'Welcome back to the grid.',
     background: Color(0xFF0B0614),
     surface: Color(0xFF160B26),
     surfaceRaised: Color(0xFF1F1135),
@@ -232,8 +257,9 @@ class ThemedWorlds {
     id: 'vintage_lofi',
     displayName: 'Vintage Lo-Fi',
     category: ThemedCategory.cosy,
-    moodPhrase: 'Tape hiss, dusty 78 RPM shellac, memories',
-    greeting: 'Cozy beats to unwind to',
+    brightness: Brightness.dark,
+    moodPhrase: 'Crackling vinyl dust specks and warm honey lamp light',
+    greeting: 'Pull up a chair.',
     background: Color(0xFF1A100B),
     surface: Color(0xFF26170F),
     surfaceRaised: Color(0xFF311E14),
@@ -251,8 +277,9 @@ class ThemedWorlds {
     id: 'bloodmoon_horror',
     displayName: 'Bloodmoon Horror',
     category: ThemedCategory.scary,
-    moodPhrase: 'The night is listening in scarlet shadows',
-    greeting: 'The night is listening…',
+    brightness: Brightness.dark,
+    moodPhrase: 'Moody crimson fog with a heartbeat in the dark',
+    greeting: 'The night is listening...',
     background: Color(0xFF0A0506),
     surface: Color(0xFF160A0C),
     surfaceRaised: Color(0xFF1F1013),
@@ -270,8 +297,9 @@ class ThemedWorlds {
     id: 'matrix_hacker',
     displayName: 'Matrix Hacker',
     category: ThemedCategory.hacker,
-    moodPhrase: 'Wake up, Neo... Follow the white rabbit',
-    greeting: 'root@soniqo:~\$ now playing',
+    brightness: Brightness.dark,
+    moodPhrase: 'Monochrome green terminal with falling phosphor scanlines',
+    greeting: 'root@soniqo:~\$ now_playing',
     background: Color(0xFF000A04),
     surface: Color(0xFF06140A),
     surfaceRaised: Color(0xFF0B1F10),
@@ -285,25 +313,47 @@ class ThemedWorlds {
     fontOverride: 'monospace',
   );
 
-  // 9. Sweetheart Romance (Love)
+  // 9. Sweetheart Romance (Love, LIGHT)
   static const ThemedWorld sweetheartRomance = ThemedWorld(
     id: 'sweetheart_romance',
     displayName: 'Sweetheart Romance',
     category: ThemedCategory.love,
-    moodPhrase: 'In every melody, my heart beats for you',
-    greeting: 'Songs from the heart',
-    background: Color(0xFF12070C),
-    surface: Color(0xFF1F0E15),
-    surfaceRaised: Color(0xFF2A131D),
-    accent: Color(0xFFFF6584),
+    brightness: Brightness.light,
+    moodPhrase: 'Soft blush rose petals and gentle heartbeat warmth',
+    greeting: 'Hello, lovely.',
+    background: Color(0xFFFFF1F4),
+    surface: Color(0xFFFFF8FA),
+    surfaceRaised: Color(0xFFFFFFFF),
+    accent: Color(0xFFD63A62),
     secondaryAccent: Color(0xFFB76E79),
-    accentDeep: Color(0xFFB76E79),
-    textPrimary: Color(0xFFFFEFF2),
-    textSecondary: Color(0xFFC79AA6),
-    border: Color(0xFF4A2431),
+    accentDeep: Color(0xFFA82446),
+    textPrimary: Color(0xFF3A1623),
+    textSecondary: Color(0xFF8A5A68),
+    border: Color(0xFFF3C6D1),
     discSkin: DiscSkinType.sweetheartRomance,
     ambientEffect: AmbientEffectType.risingPetals,
     copyOverrides: {'favourites': 'Loved'},
+  );
+
+  // 10. Platinum Aurora (Premium)
+  static const ThemedWorld platinumAurora = ThemedWorld(
+    id: 'platinum_aurora',
+    displayName: 'Platinum Aurora',
+    category: ThemedCategory.premium,
+    brightness: Brightness.dark,
+    moodPhrase: 'Brushed platinum shifting under a majestic polar aurora',
+    greeting: 'The sky is clear tonight.',
+    background: Color(0xFF07090D),
+    surface: Color(0xFF0F1319),
+    surfaceRaised: Color(0xFF161C24),
+    accent: Color(0xFF7CF2D2),
+    secondaryAccent: Color(0xFF6EC8FF),
+    accentDeep: Color(0xFF2E9C86),
+    textPrimary: Color(0xFFEEF2F7),
+    textSecondary: Color(0xFF98A3B3),
+    border: Color(0xFF232C38),
+    discSkin: DiscSkinType.platinumAurora,
+    ambientEffect: AmbientEffectType.auroraRibbons,
   );
 
   static const List<ThemedWorld> all = [
@@ -316,6 +366,7 @@ class ThemedWorlds {
     bloodmoonHorror,
     matrixHacker,
     sweetheartRomance,
+    platinumAurora,
   ];
 
   static ThemedWorld byId(String? id) {

@@ -767,7 +767,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.error,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.onAccent,
               ),
               onPressed: () async {
                 Navigator.of(ctx).pop();

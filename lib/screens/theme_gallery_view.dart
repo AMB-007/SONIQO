@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
@@ -17,11 +18,16 @@ class ThemeGalleryView extends StatefulWidget {
   State<ThemeGalleryView> createState() => _ThemeGalleryViewState();
 }
 
-class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerProviderStateMixin {
+class _ThemeGalleryViewState extends State<ThemeGalleryView> with TickerProviderStateMixin {
   late final PageController _pageController;
   late final AnimationController _spinController;
+  late final AnimationController _revealController;
+
   ThemedCategory _selectedCategory = ThemedCategory.all;
   int _currentPageIndex = 0;
+
+  ThemedWorld? _revealingWorld;
+  Offset _revealCenter = Offset.zero;
 
   @override
   void initState() {
@@ -35,14 +41,52 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerPr
       vsync: this,
       duration: const Duration(seconds: 12),
     )..repeat();
+
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
   }
 
   @override
   void dispose() {
     _pageController.dispose();
     _spinController.dispose();
+    _revealController.dispose();
     ThemeManager.instance.cancelPreview();
     super.dispose();
+  }
+
+  void _triggerApplyWithReveal(ThemedWorld targetWorld, Offset tapPosition, MusicPlayerController controller) {
+    if (controller.reduceMotion) {
+      ThemeManager.instance.applyWorld(targetWorld, onSavePref: (k, v) => controller.setSetting(k, v));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Applied "${targetWorld.displayName}" theme.'), duration: const Duration(seconds: 2)),
+      );
+      return;
+    }
+
+    final screenSize = MediaQuery.of(context).size;
+    final center = tapPosition == Offset.zero
+        ? Offset(screenSize.width / 2, screenSize.height / 2)
+        : tapPosition;
+
+    setState(() {
+      _revealingWorld = targetWorld;
+      _revealCenter = center;
+    });
+
+    _revealController.forward(from: 0.0).then((_) {
+      ThemeManager.instance.applyWorld(targetWorld, onSavePref: (k, v) => controller.setSetting(k, v));
+      if (mounted) {
+        setState(() {
+          _revealingWorld = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Applied "${targetWorld.displayName}" theme.'), duration: const Duration(seconds: 2)),
+        );
+      }
+    });
   }
 
   List<ThemedWorld> get _filteredWorlds {
@@ -235,26 +279,23 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerPr
                           child: Text('Cancel', style: TextStyle(color: activeWorld.textSecondary)),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: activeWorld.accent,
-                            foregroundColor: activeWorld.onAccent,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        Builder(
+                          builder: (btnCtx) => ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: activeWorld.accent,
+                              foregroundColor: activeWorld.onAccent,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            onPressed: () {
+                              final box = btnCtx.findRenderObject() as RenderBox?;
+                              final pos = box != null
+                                  ? box.localToGlobal(box.size.center(Offset.zero))
+                                  : Offset.zero;
+                              _triggerApplyWithReveal(activeWorld, pos, controller);
+                            },
+                            child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w700)),
                           ),
-                          onPressed: () {
-                            themeManager.applyWorld(
-                              activeWorld,
-                              onSavePref: (k, v) => controller.setSetting(k, v),
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Applied "${activeWorld.displayName}" theme.'),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                          child: const Text('Apply', style: TextStyle(fontWeight: FontWeight.w700)),
                         ),
                       ],
                     ),
@@ -264,6 +305,59 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerPr
               ],
             ),
           ),
+
+          // Circular reveal transition overlay
+          if (_revealingWorld != null)
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _revealController,
+                builder: (context, _) {
+                  return ClipPath(
+                    clipper: _CircularRevealClipper(
+                      fraction: Curves.easeOutCubic.transform(_revealController.value),
+                      center: _revealCenter,
+                    ),
+                    child: Container(
+                      color: _revealingWorld!.background,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: AmbientParticleLayer(
+                              world: _revealingWorld!,
+                              reduceEffects: controller.reduceMotion,
+                            ),
+                          ),
+                          Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _revealingWorld!.displayName,
+                                  style: TextStyle(
+                                    color: _revealingWorld!.textPrimary,
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _revealingWorld!.moodPhrase,
+                                  style: TextStyle(
+                                    color: _revealingWorld!.textSecondary,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
@@ -295,7 +389,7 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerPr
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: world.background.withValues(alpha: 0.35),
               blurRadius: 16,
               offset: const Offset(0, 8),
             ),
@@ -476,7 +570,7 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerPr
                   ),
                   const SizedBox(height: 12),
 
-                  // 4 Color Palette Swatches & Apply Button
+                  // 4 Color Palette Swatches & Action Buttons
                   Row(
                     children: [
                       _buildColorDot(world.background, 'BG'),
@@ -484,36 +578,79 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerPr
                       _buildColorDot(world.accent, 'Accent'),
                       _buildColorDot(world.textPrimary, 'Text'),
                       const Spacer(),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isApplied ? world.surfaceRaised : world.accent,
-                          foregroundColor: isApplied ? world.textSecondary : world.onAccent,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                      if (isApplied)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: world.accent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: world.accent.withValues(alpha: 0.35), width: 0.8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_rounded, color: world.accent, size: 14),
+                              const SizedBox(width: 4),
+                              Text(
+                                'ACTIVE',
+                                style: TextStyle(
+                                  color: world.accent,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: isPreview ? world.accent : world.textPrimary,
                             side: BorderSide(
-                              color: isApplied ? world.border : Colors.transparent,
+                              color: isPreview ? world.accent : world.border,
+                              width: 0.8,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () {
+                            ThemeManager.instance.preview(world);
+                          },
+                          child: Text(
+                            isPreview ? 'Previewing' : 'Try',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: isPreview ? FontWeight.w700 : FontWeight.w600,
+                              color: isPreview ? world.accent : world.textPrimary,
                             ),
                           ),
-                          elevation: 0,
                         ),
-                        onPressed: () {
-                          ThemeManager.instance.applyWorld(
-                            world,
-                            onSavePref: (k, v) => controller.setSetting(k, v),
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Applied "${world.displayName}" theme.'),
-                              duration: const Duration(seconds: 2),
+                        const SizedBox(width: 6),
+                        Builder(
+                          builder: (btnCtx) => ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: world.accent,
+                              foregroundColor: world.onAccent,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              visualDensity: VisualDensity.compact,
+                              elevation: 0,
                             ),
-                          );
-                        },
-                        child: Text(
-                          isApplied ? 'Applied' : 'Apply',
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                            onPressed: () {
+                              final box = btnCtx.findRenderObject() as RenderBox?;
+                              final pos = box != null
+                                  ? box.localToGlobal(box.size.center(Offset.zero))
+                                  : Offset.zero;
+                              _triggerApplyWithReveal(world, pos, controller);
+                            },
+                            child: const Text(
+                              'Apply',
+                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ],
@@ -533,8 +670,40 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with SingleTickerPr
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white24, width: 0.8),
+        border: Border.all(color: ThemeManager.instance.activeWorld.border, width: 0.8),
       ),
     );
   }
+}
+
+class _CircularRevealClipper extends CustomClipper<Path> {
+  final double fraction;
+  final Offset center;
+
+  _CircularRevealClipper({required this.fraction, required this.center});
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    if (fraction <= 0.0) return path;
+
+    final dx1 = center.dx;
+    final dx2 = size.width - center.dx;
+    final dy1 = center.dy;
+    final dy2 = size.height - center.dy;
+
+    final maxD1 = math.sqrt(dx1 * dx1 + dy1 * dy1);
+    final maxD2 = math.sqrt(dx2 * dx2 + dy1 * dy1);
+    final maxD3 = math.sqrt(dx1 * dx1 + dy2 * dy2);
+    final maxD4 = math.sqrt(dx2 * dx2 + dy2 * dy2);
+
+    final maxRadius = math.max(math.max(maxD1, maxD2), math.max(maxD3, maxD4));
+
+    path.addOval(Rect.fromCircle(center: center, radius: maxRadius * fraction));
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _CircularRevealClipper oldClipper) =>
+      oldClipper.fraction != fraction || oldClipper.center != center;
 }

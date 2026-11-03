@@ -63,11 +63,11 @@ class AlbumDetailsView extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.subtleBorder, width: 1.0),
-                        boxShadow: const [
+                        boxShadow: [
                           BoxShadow(
-                            color: Colors.black45,
+                            color: AppColors.background.withValues(alpha: 0.45),
                             blurRadius: 18,
-                            offset: Offset(0, 8),
+                            offset: const Offset(0, 8),
                           ),
                         ],
                       ),
