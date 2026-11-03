@@ -140,6 +140,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         _localDb = localDb ?? LocalDatabaseService.instance {
     _currentSong = _songs.isNotEmpty ? _songs.first : null;
     _queue = List<Song>.from(_songs);
+    if (_queue.isNotEmpty) {
+      _audioService.setQueue(_queue, initialIndex: 0);
+    }
     WidgetsBinding.instance.addObserver(this);
     _startListeningTracker();
     _initAudioListeners();
@@ -470,7 +473,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return;
     }
-    nextSong(autoAdvance: true);
+    // Track advancement is handled exclusively by AudioPlayerService.playNext(caller: 'auto_advance')
+    // to prevent duplicate skip cascades across UI, service, and media handlers.
   }
 
   // =========================================================================
@@ -1411,32 +1415,18 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> nextSong({bool autoAdvance = false}) async {
-    if (_queue.isEmpty) return;
-    if (_queueIndex + 1 < _queue.length) {
-      _queueIndex++;
-      await playSong(_queue[_queueIndex]);
-    } else if (autoAdvance || _queue.isNotEmpty) {
-      _queueIndex = 0;
-      await playSong(_queue[_queueIndex]);
+  Future<void> nextSong({bool autoAdvance = false, String caller = 'ui'}) async {
+    if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
+      _audioService.setQueue(_queue, initialIndex: _queueIndex);
     }
+    await _audioService.playNext(caller: caller);
   }
 
-  Future<void> previousSong() async {
-    if (_queue.isEmpty) return;
-
-    if (_currentPosition.inSeconds > 3 && _currentSong != null) {
-      await seekTo(Duration.zero);
-      return;
+  Future<void> previousSong({String caller = 'ui'}) async {
+    if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
+      _audioService.setQueue(_queue, initialIndex: _queueIndex);
     }
-
-    if (_queueIndex - 1 >= 0) {
-      _queueIndex--;
-      await playSong(_queue[_queueIndex]);
-    } else {
-      _queueIndex = _queue.length - 1;
-      await playSong(_queue[_queueIndex]);
-    }
+    await _audioService.playPrevious(caller: caller);
   }
 
   Future<void> setVolume(double value) async {

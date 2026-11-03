@@ -12,7 +12,6 @@ import '../widgets/soniqo_brand_assets.dart';
 import 'album_detail_view.dart';
 import 'artist_detail_view.dart';
 import 'now_playing_view.dart';
-import 'theme_gallery_view.dart';
 
 /// SONIQO 2.0 Monochrome Home experience.
 /// An intentional, personal listening space showcasing real local music data,
@@ -69,15 +68,6 @@ class HomeView extends StatelessWidget {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.palette_outlined, color: AppColors.silver, size: 22),
-            tooltip: 'Themed Worlds',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ThemeGalleryView()),
-              );
-            },
-          ),
           IconButton(
             icon: const Icon(Icons.search_rounded, color: AppColors.primaryText, size: 22),
             tooltip: 'Search Library',

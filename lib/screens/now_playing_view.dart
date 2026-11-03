@@ -16,7 +16,6 @@ import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_actions_bottom_sheet.dart';
 import '../widgets/themed_disc_painter.dart';
 import 'equalizer_view.dart';
-import 'theme_gallery_view.dart';
 
 /// Full-screen luxury Monochrome Now Playing experience with dynamic ambient color,
 /// motion system, morphing play/pause, swipe gestures, queue management, and sleep timer.
@@ -287,12 +286,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
                           return GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onLongPress: () {
-                              _safeHaptic();
-                              Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const ThemeGalleryView()),
-                              );
-                            },
                             onHorizontalDragEnd: (details) {
                               if (details.primaryVelocity != null) {
                                 if (details.primaryVelocity! < -300) {

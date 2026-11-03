@@ -40,6 +40,10 @@ class AudioPlayerService {
   List<Song> _queue = [];
   int _queueIndex = -1;
   bool _isGapless = true;
+  bool _isSkipInProgress = false;
+  DateTime? _lastSkipTime;
+  String? _lastSkipDirection;
+  int _consecutiveErrorCount = 0;
 
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _positionSub;
@@ -69,8 +73,8 @@ class AudioPlayerService {
       handler.onPause = pause;
       handler.onStop = stop;
       handler.onSeek = seek;
-      handler.onSkipToNext = playNext;
-      handler.onSkipToPrevious = playPrevious;
+      handler.onSkipToNext = () => playNext(caller: 'notification_media_action');
+      handler.onSkipToPrevious = () => playPrevious(caller: 'notification_media_action');
     }
     return handler;
   }
@@ -477,6 +481,7 @@ class AudioPlayerService {
         );
       }
 
+      _consecutiveErrorCount = 0;
       return true;
     } catch (e) {
       if (requestId != _currentPlayRequestId) return false;
@@ -501,6 +506,7 @@ class AudioPlayerService {
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
         _isPlaying = true;
         _duration = song.duration > Duration.zero ? song.duration : const Duration(seconds: 120);
+        _consecutiveErrorCount = 0;
         onStateChanged?.call(true);
         return true;
       }
@@ -520,9 +526,13 @@ class AudioPlayerService {
       );
 
       onError?.call('Could not play "${song.title}". Format may be unsupported or file moved.');
-      // Cleanly skip to next track without freezing playback pipeline
-      if (_queue.length > 1) {
-        Future.microtask(() => playNext());
+      // Prevent infinite skip-on-error cascades: allow at most one auto-skip on failure
+      _consecutiveErrorCount++;
+      if (_consecutiveErrorCount < 2 && _queue.length > 1) {
+        Future.microtask(() => playNext(caller: 'error_recovery'));
+      } else {
+        stop();
+        _consecutiveErrorCount = 0;
       }
       return false;
     }
@@ -715,17 +725,19 @@ class AudioPlayerService {
 
   void setRepeatMode(PlaybackRepeatMode mode) {
     _repeatMode = mode;
-    switch (mode) {
-      case PlaybackRepeatMode.off:
-        _player.setLoopMode(LoopMode.off);
-        break;
-      case PlaybackRepeatMode.all:
-        _player.setLoopMode(LoopMode.all);
-        break;
-      case PlaybackRepeatMode.one:
-        _player.setLoopMode(LoopMode.one);
-        break;
-    }
+    try {
+      switch (mode) {
+        case PlaybackRepeatMode.off:
+          _player.setLoopMode(LoopMode.off).catchError((_) {});
+          break;
+        case PlaybackRepeatMode.all:
+          _player.setLoopMode(LoopMode.all).catchError((_) {});
+          break;
+        case PlaybackRepeatMode.one:
+          _player.setLoopMode(LoopMode.one).catchError((_) {});
+          break;
+      }
+    } catch (_) {}
   }
 
   void toggleRepeatMode() {
@@ -758,53 +770,100 @@ class AudioPlayerService {
     setShuffle(!_isShuffleEnabled);
   }
 
-  Future<void> playNext() async {
+  Future<void> playNext({String caller = 'unknown'}) async {
     if (_queue.isEmpty) return;
 
-    if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
-      await seek(Duration.zero);
-      await resume();
+    final now = DateTime.now();
+    final isSameDirection = _lastSkipDirection == 'next';
+    final isWithinGuard = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
+
+    if (_isSkipInProgress || (isSameDirection && isWithinGuard)) {
+      if (kDebugMode) {
+        debugPrint('[SONIQO Playback] Skip to next ignored (${_isSkipInProgress ? "in-progress" : "debounced"}) by: $caller');
+      }
       return;
     }
 
-    if (_queueIndex + 1 < _queue.length) {
-      _queueIndex++;
-      await playSong(_queue[_queueIndex]);
-    } else if (_repeatMode == PlaybackRepeatMode.all) {
-      _queueIndex = 0;
-      await playSong(_queue[_queueIndex]);
-    } else {
-      await stop();
+    _isSkipInProgress = true;
+    _lastSkipTime = now;
+    _lastSkipDirection = 'next';
+
+    if (kDebugMode) {
+      debugPrint('[SONIQO Playback] Skip to next requested by: $caller (current: "${currentSong?.title}", index: $_queueIndex, total: ${_queue.length})');
+    }
+
+    try {
+      if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
+        await seek(Duration.zero);
+        await resume();
+        return;
+      }
+
+      if (_queueIndex + 1 < _queue.length) {
+        _queueIndex++;
+        await playSong(_queue[_queueIndex]);
+      } else if (_repeatMode == PlaybackRepeatMode.all) {
+        _queueIndex = 0;
+        await playSong(_queue[_queueIndex]);
+      } else {
+        await stop();
+      }
+    } finally {
+      _isSkipInProgress = false;
     }
   }
 
-  Future<void> playPrevious() async {
+  Future<void> playPrevious({String caller = 'unknown'}) async {
     if (_queue.isEmpty) return;
 
-    // If more than 3 seconds into song, restart track instead
-    if (_position.inSeconds > 3) {
-      await seek(Duration.zero);
+    final now = DateTime.now();
+    final isSameDirection = _lastSkipDirection == 'prev';
+    final isWithinGuard = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
+
+    if (_isSkipInProgress || (isSameDirection && isWithinGuard)) {
+      if (kDebugMode) {
+        debugPrint('[SONIQO Playback] Skip to prev ignored (${_isSkipInProgress ? "in-progress" : "debounced"}) by: $caller');
+      }
       return;
     }
 
-    if (_queueIndex > 0) {
-      _queueIndex--;
-      await playSong(_queue[_queueIndex]);
-    } else if (_repeatMode == PlaybackRepeatMode.all) {
-      _queueIndex = _queue.length - 1;
-      await playSong(_queue[_queueIndex]);
-    } else {
-      await seek(Duration.zero);
+    _isSkipInProgress = true;
+    _lastSkipTime = now;
+    _lastSkipDirection = 'prev';
+
+    if (kDebugMode) {
+      debugPrint('[SONIQO Playback] Skip to prev requested by: $caller (current: "${currentSong?.title}", index: $_queueIndex, total: ${_queue.length})');
+    }
+
+    try {
+      // If more than 3 seconds into song, restart track instead
+      if (_position.inSeconds > 3) {
+        await seek(Duration.zero);
+        return;
+      }
+
+      if (_queueIndex > 0) {
+        _queueIndex--;
+        await playSong(_queue[_queueIndex]);
+      } else if (_repeatMode == PlaybackRepeatMode.all) {
+        _queueIndex = _queue.length - 1;
+        await playSong(_queue[_queueIndex]);
+      } else {
+        await seek(Duration.zero);
+      }
+    } finally {
+      _isSkipInProgress = false;
     }
   }
 
   void _handleTrackCompletion() async {
+    // Notify controller for stats, play count increments and sleep timer checks
     onTrackCompleted?.call();
     _player.setVolume(_volume).catchError((_) {});
     if (!_isGapless) {
       await Future.delayed(const Duration(milliseconds: 200));
     }
-    playNext();
+    await playNext(caller: 'auto_advance');
   }
 
   void setQueue(List<Song> newQueue, {int initialIndex = 0}) {

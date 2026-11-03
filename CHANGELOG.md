@@ -100,3 +100,4 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 3. **Dynamic Launcher Icon Refresh**:
    - The optional "Change app icon with theme" feature toggles `<activity-alias>` entries via Android's `PackageManager.setComponentEnabledSetting(..., DONT_KILL_APP)`.
    - On certain custom Android vendor skins (such as Xiaomi MIUI/HyperOS, Samsung One UI, or Huawei EMUI), the system launcher may take several seconds to refresh the icon grid or may require a launcher restart to display the new icon.
+
