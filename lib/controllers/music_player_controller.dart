@@ -1927,6 +1927,52 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Exports playlist as standard M3U UTF-8 playlist format.
+  String exportPlaylistToM3u(String playlistId) {
+    final pl = _playlists.firstWhere((p) => p.id == playlistId, orElse: () => Playlist(id: '', name: ''));
+    if (pl.id.isEmpty) return '';
+
+    final buffer = StringBuffer('#EXTM3U\n');
+    for (final s in pl.songs) {
+      buffer.writeln('#EXTINF:${s.duration.inSeconds},${s.artist} - ${s.title}');
+      buffer.writeln(s.filePath ?? '');
+    }
+    return buffer.toString();
+  }
+
+  /// Imports playlist from M3U content, matching existing library tracks.
+  int importPlaylistFromM3u(String playlistName, String m3uContent) {
+    final lines = m3uContent.split('\n');
+    final matchedSongs = <Song>[];
+
+    for (final line in lines) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+
+      // Find song with matching filePath or title
+      final match = _songs.firstWhere(
+        (s) => (s.filePath != null && s.filePath == trimmed) ||
+               (s.filePath != null && s.filePath!.endsWith(trimmed)) ||
+               s.title.toLowerCase() == trimmed.toLowerCase(),
+        orElse: () => const Song(id: '', title: '', artist: '', album: '', duration: Duration.zero, trackNumber: 0),
+      );
+      if (match.id.isNotEmpty && !matchedSongs.any((s) => s.id == match.id)) {
+        matchedSongs.add(match);
+      }
+    }
+
+    if (matchedSongs.isEmpty) return 0;
+
+    createPlaylist(playlistName);
+    final created = _playlists.lastWhere((p) => p.name == playlistName, orElse: () => Playlist(id: '', name: ''));
+    if (created.id.isNotEmpty) {
+      for (final s in matchedSongs) {
+        addSongToPlaylist(created.id, s);
+      }
+    }
+    return matchedSongs.length;
+  }
+
   /// Removes a song from SONIQO's library and persistence.
   /// The physical audio file remains completely safe on user device storage.
   Future<void> removeSongFromLibrary(Song song, {bool excludeFromFutureScans = true}) async {

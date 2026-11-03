@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/playlist.dart';
 import '../theme/app_theme.dart';
@@ -49,6 +50,11 @@ class _PlaylistsViewState extends State<PlaylistsView> {
         title: 'Playlists',
         subtitle: AppStrings.playlists(playlists.length),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.file_download_outlined, color: AppColors.silver, size: 22),
+            tooltip: 'Import M3U Playlist',
+            onPressed: () => _showImportM3uDialog(context, controller),
+          ),
           IconButton(
             icon: const Icon(Icons.add_rounded, color: AppColors.silver, size: 26),
             tooltip: 'Create Playlist',
@@ -371,6 +377,14 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.file_upload_outlined, color: AppColors.silver),
+              title: const Text('Export as M3U', style: TextStyle(color: AppColors.primaryText)),
+              onTap: () {
+                Navigator.of(context).pop();
+                _showExportM3uDialog(context, controller, playlist);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
               title: const Text('Delete Playlist', style: TextStyle(color: AppColors.error)),
               onTap: () {
@@ -457,6 +471,183 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               setState(() => _selectedPlaylistId = null);
             }
           },
+        );
+      },
+    );
+  }
+
+  void _showExportM3uDialog(BuildContext context, MusicPlayerController controller, Playlist playlist) {
+    final m3uContent = controller.exportPlaylistToM3u(playlist.id);
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: AppColors.elevatedSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.file_upload_outlined, color: AppColors.silver, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Export ${playlist.name}',
+                style: const TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Standard M3U playlist format containing ${playlist.songs.length} track(s):',
+                style: const TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                height: 140,
+                width: double.maxFinite,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryBackground,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                ),
+                child: SingleChildScrollView(
+                  child: Text(
+                    m3uContent,
+                    style: const TextStyle(
+                      color: AppColors.primaryText,
+                      fontFamily: 'monospace',
+                      fontSize: 10.5,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Close', style: TextStyle(color: AppColors.secondaryText)),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.porcelain,
+                foregroundColor: AppColors.primaryBackground,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('Copy M3U'),
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: m3uContent));
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('M3U playlist copied to clipboard'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showImportM3uDialog(BuildContext context, MusicPlayerController controller) {
+    final nameController = TextEditingController(text: 'Imported Playlist');
+    final m3uController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: AppColors.elevatedSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.file_download_outlined, color: AppColors.silver, size: 20),
+              SizedBox(width: 8),
+              Text(
+                'Import M3U Playlist',
+                style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Paste M3U content or track file paths below:',
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: nameController,
+                  style: const TextStyle(color: AppColors.primaryText, fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: 'Playlist Name',
+                    labelStyle: const TextStyle(color: AppColors.mutedText),
+                    filled: true,
+                    fillColor: AppColors.secondaryBackground,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: m3uController,
+                  maxLines: 6,
+                  style: const TextStyle(color: AppColors.primaryText, fontFamily: 'monospace', fontSize: 11),
+                  decoration: InputDecoration(
+                    hintText: '#EXTM3U\n#EXTINF:180,Artist - Song\n/path/to/song.mp3',
+                    hintStyle: const TextStyle(color: AppColors.mutedText),
+                    filled: true,
+                    fillColor: AppColors.secondaryBackground,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.porcelain,
+                foregroundColor: AppColors.primaryBackground,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () {
+                final name = nameController.text.trim();
+                final content = m3uController.text.trim();
+                if (name.isNotEmpty && content.isNotEmpty) {
+                  final count = controller.importPlaylistFromM3u(name, content);
+                  Navigator.of(ctx).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(count > 0
+                          ? 'Imported playlist "$name" with $count track(s)'
+                          : 'Created playlist "$name" (no local files matched)'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Import'),
+            ),
+          ],
         );
       },
     );

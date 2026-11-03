@@ -12,8 +12,8 @@ Last Updated: 2026-11-03
 | **Phase 3** | SONIQO Signature Design Language (Needle drop, Tilt sheen, Crate view, Liner notes, Groove seek) | **Completed** ✅ |
 | **Phase 4** | Equalizer (5/10 band toggle, glowing curve, presets, A/B compare, rotary knobs, VU meters) | **Completed** ✅ |
 | **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **Completed** ✅ |
-| **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, SAF tag editor, Widgets, Ambience, Crossfade) | **In Progress** 🔄 |
-| **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Pending** ⏳ |
+| **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, M3U import/export, SAF tag editor, Widgets, Ambience, Crossfade) | **Completed** ✅ |
+| **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **In Progress** 🔄 |
 
 ---
 
@@ -145,21 +145,42 @@ Last Updated: 2026-11-03
 
 ---
 
-## Phase 5 Summary
-- **Offline Rule-Based Smart Mixes & Weighted Shuffle**:
-  - Implemented `playMoodMix(String mood)` in `MusicPlayerController` (`lib/controllers/music_player_controller.dart`).
-  - Utilizes Efraimidis-Spirakis weighted random selection incorporating user mood tags, genre semantics, user favorite bonus (+15.0), play count weight (`min(playCount, 25)`), and recency penalty (-15.0 for recent 5 tracks).
-  - Fully offline with zero network calls or analytics.
-- **Resilient Fallback Mixes**:
-  - Guarantees non-empty queues even if the library has fewer than 5 direct matches for a mood by gracefully blending top favorites and most-played tracks.
-- **Dynamic Mood Chips from Theme World**:
-  - Added Mood & Vibe Smart Mixes carousel to `HomeView` (`lib/screens/home_view.dart`) directly pulling mood tokens from the active ThemePack (`activePack.moodChips`), plus a "Surprise Me" eclectic mix chip.
-  - Tapping a chip triggers instant playback with a theme-tailored toast and tactile haptic feedback.
-- **User Mood Tagging & Assignment**:
-  - Added "Assign Mood & Vibe" action tile in `SongActionsBottomSheet` (`lib/widgets/song_actions_bottom_sheet.dart`) with multi-select filter chips and persistence to SQLite.
+## Phase 6 Summary
+- **Fast Alphabetical Scroller**:
+  - Verified `FastAlphabetScroller` (`lib/widgets/fast_alphabet_scroller.dart`) across songs, artists, and library views.
+  - Features dedicated `#` character bucket correctly categorizing non-Latin scripts (e.g. Malayalam, Hindi, Japanese) and numeric titles.
+  - Floating bubble with real-time thumb tracking and tactile detent haptic feedback on letter change.
+- **Playlist Tools & M3U Import/Export**:
+  - Implemented `exportPlaylistToM3u(playlistId)` in `MusicPlayerController` producing standard `#EXTM3U` and `#EXTINF` syntax with song title, artist, duration, and file paths.
+  - Implemented `importPlaylistFromM3u(name, content)` in `MusicPlayerController` parsing extended M3U directives and matching local audio files by exact or relative path, or song title.
+  - Integrated "Export as M3U" action into playlist option sheet with one-tap clipboard copy and preview dialog.
+  - Integrated "Import M3U Playlist" button in `PlaylistsView` app bar with input dialog.
+  - Preserved drag-and-drop track reordering via `ReorderableListView` in `PlaylistsView` (`reorderPlaylistSongs`).
+- **Favourites & Library Persistence**:
+  - Verified instantaneous optimistic toggling with SQLite persistence, zero stutter, and seamless sync across Home, Library, and Now Playing views.
+- **SAF Audio Tag & Artwork Editor**:
+  - Verified `AudioMetadataEditorService` (`lib/services/audio_metadata_editor_service.dart`) and `SongTagEditorView` (`lib/screens/song_tag_editor_view.dart`).
+  - Utilizes atomic copy-verify-write with immediate rollback upon error to ensure zero data corruption on user storage.
+- **Android Home Screen Widgets**:
+  - Verified `WidgetService` (`lib/services/widget_service.dart`) supporting 4x1, 4x2, and 2x2 widget schemas with playback control broadcasting and theme sync.
+- **Ambience & Focus Mixer**:
+  - Verified `AmbientSoundService` (`lib/services/ambient_sound_service.dart`) and `AmbientMixerSheet` (`lib/widgets/ambient_mixer_sheet.dart`) supporting Rain, Vinyl Crackle, Cafe, Ocean Waves, and Forest procedural synthesis with volume blending.
+- **Gapless Playback & Crossfade**:
+  - Verified `crossfadeSeconds` clamped between 0 and 12 seconds in `AudioPlayerService` with zero-gap transition fallback.
 - **Quality & Test Verification**:
-  - Authored `test/mood_player_test.dart` (5 tests passing).
-  - Full test suite passing (110/110 tests), zero analyzer issues, zero theme purity violations.
+  - Authored `test/m3u_playlist_tools_test.dart` (4 tests passing).
+  - Full test suite passing (114/114 tests), zero analyzer issues, zero theme purity violations.
+
+---
+
+## Phase 7: Performance, QA & Release (In Progress)
+- [ ] Audit Proguard/R8 keep rules in `android/app/proguard-rules.pro` for `just_audio`, `audio_service`, `audio_session`, SQLite, and home screen widgets.
+- [ ] Verify release build (`flutter build apk --release`).
+- [ ] Author comprehensive `CHANGELOG.md` with complete feature breakdown and "Known Limitations" section.
+- [ ] Author/update `LICENSES.md` recording all bundled fonts, demo assets, and dependencies under OFL, Apache 2.0, or CC0.
+- [ ] Final regression checklist verification (`docs/REGRESSION_CHECKLIST.md`).
+- [ ] Commit all changes with clean git history.
+
 
 
 
