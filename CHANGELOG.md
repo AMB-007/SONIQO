@@ -4,86 +4,79 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
-## [2.0.0] - 2026-11-02
+## [2.1.0] - 2026-11-03
 
-### 🌟 9 Themed Worlds Engine
-- **Luxury Data-Driven Theme System**: Built `ThemedWorld` token system with background, surface, surfaceRaised, accent, accentDeep, textPrimary, textSecondary, and border color palettes.
-- **Strict WCAG AA Contrast**: Enforced automated mathematical luminance contrast checks ensuring all body copy and on-accent foreground text meet or exceed 4.5:1 / 3.0:1 contrast ratios.
-- **Nine Distinct Worlds**:
-  1. **Obsidian Gold** (Default / Luxury): Deep black with warm gold accents.
-  2. **Midnight Jazz** (Cosy): Espresso brown with amber glow.
-  3. **Nordic Frost** (Calm): Arctic cyan and frosted slate.
-  4. **Deep Ocean** (Calm): Abyssal teal and ocean aqua.
-  5. **80s Synthwave** (Energetic): Electric magenta with cyan highlights.
-  6. **Vintage Lo-Fi** (Cosy): Sepia shellac with warm honey tones.
-  7. **Bloodmoon Horror** (Scary): Obsidian red with crimson highlights.
-  8. **Matrix Hacker** (Hacker): Terminal green phosphor and monospaced typography.
-  9. **Sweetheart Romance** (Love): Velvet rose and champagne rose-gold.
-- **Parameterized Vinyl Turntable Skins**: Built `ThemedDiscPainter` supporting 9 custom disc skins with smooth hardware-accelerated playback rotation and zero per-frame allocation.
-- **Ambient Particle Layers**: Low-overhead atmospheric canvas shaders (capped at 32 particles) for each world (drifting dust, smoke, snowflakes, caustics, perspective grid, film specks, moon fog, digital rain, floating petals). Automatically pauses when the screen turns off, when the app enters the background, or when "Reduce effects" is active.
-- **Theme Gallery & Night Schedule**: Live mini-UI carousel cards with real-time preview, category filters, and an optional automatic night switch to Midnight Jazz after 9:00 PM.
-- **Dynamic Launcher Icons**: Switch the Android home-screen icon dynamically per theme using `<activity-alias>` entries and a native Kotlin platform channel.
-
----
-
-### 🎵 Gapless Playback Pipeline
-- **ExoPlayer Lookahead Queuing**: Implemented native gapless track scheduling via `ConcatenatingAudioSource` / ExoPlayer playlist queueing with zero inter-track silence.
-- **Clean Inter-Track Spacing**: Added configurable 200ms spacing when gapless mode is disabled.
-- **Corrupt File Resilience**: Gracefully skips unreadable, missing, or corrupted audio files without freezing playback or crashing the audio service.
-- **Settings Toggle**: Added persisted "Gapless Playback" toggle in the Settings screen.
+### 🌟 10 Complete Themed Worlds
+- **ThemePack Data Architecture**: Data-driven theming model decoupling visual identity from core logic. Themes provide color tokens, vinyl disc skins, ambient shaders, greeting decks, mood chips, heading typography, and semantic icon styling.
+- **Strict WCAG 2.1 AA Contrast**: All 10 worlds mathematically verified for relative luminance and contrast compliance (body copy $\ge 4.5:1$, on-accent foreground $\ge 3.0:1$).
+- **The 10 Themed Worlds**:
+  1. **Obsidian Gold** (Default / Luxury): Deep obsidian glass with champagne gold and warm bronze highlights.
+  2. **Midnight Jazz** (Cosy): Espresso roast brown with amber club glow.
+  3. **Nordic Frost** (Calm): Glacial arctic cyan on crystalline frosted slate.
+  4. **Deep Ocean** (Calm): Bioluminescent ocean aqua in abyssal oceanic trench depths.
+  5. **80s Synthwave** (Energetic): Electric neon magenta and laser cyan over wireframe perspective grids.
+  6. **Vintage Lo-Fi** (Cosy): Sepia amber tones on warm 78 RPM shellac record surfaces.
+  7. **Bloodmoon Horror** (Scary): Obsidian crimson in creeping nocturnal eclipse mist.
+  8. **Matrix Hacker** (Hacker): Phosphor green terminal streams on deep CRT black.
+  9. **Sweetheart Romance** (Love / LIGHT): Romantic blush rose and champagne rosewood on delicate petal paper with dark status bar and high-contrast typography.
+  10. **Platinum Aurora** (Premium): Celestial northern lights emerald and violet on brushed titanium platinum.
+- **Theme Purity & Zero Hardcoded Colors**: Zero hardcoded hex colors or raw `Colors.*` across the application outside the theme engine, enforced by automated regression tests.
+- **Synchronous First-Frame Loading**: Theme and skin preferences load from SQLite prior to initial frame rendering, eliminating theme flashes on cold boot.
+- **Skin Level Setting**: "Full world" (custom vinyl skins, ambient aura, tinted surfaces) vs "Minimal" (neutral charcoal palette `#0C0C0D` / `#F7F7F8` with active theme accents on controls only).
+- **Live Theme Gallery**: Full-screen swipeable cards with live mini-UI interactive previews, dedicated "Try" (ephemeral preview) and "Apply" (persistent commit) actions, active checkmark badges, floating preview bar, and radiating circular reveal transition (`_CircularRevealClipper`).
+- **10 Custom Vinyl Disc Skins**: Gold hairline rings, amber rim, runic ice crystals, caustic ripple caustics, neon synthwave wireframe rings, aged shellac micro-grooves, bloodmoon eclipse motif, digital matrix circuit traces, sweetheart heart-cutout, and brushed platinum aurora prism.
+- **Themed Micro-Interactions**: Custom haptic personalities (`ThemedHaptic` with heartbeat lub-dub, cassette click, terminal pulse), `ThemedFavoriteBurst` heart explosions, and `ThemedGlitchText` scanline terminal glitch effects. All effects strictly respect system "reduce motion" and app "Reduce effects" settings.
+- **Procedural Vector Hero Scenes**: Fully offline vector canvas hero scenes (`ThemedHeroScene`) for all 10 worlds with zero external raster image dependencies.
 
 ---
 
-### 🏷️ Built-in Audio Tag & Artwork Editor
-- **Pure Dart Binary Parser & Writer**: Complete ID3v2.3 (syncsafe integer decoding, standard text identification frames, APIC album art frames) and FLAC Vorbis Comments + Picture blocks implementation.
-- **Safe Copy-Verify-Write Staging Pipeline**: Stages all audio metadata writes into an isolated temporary file, validates binary integrity and magic bytes (`ID3` / `fLaC`), performs an atomic file swap, and rolls back with zero data loss on failure.
-- **Single & Multi-Track Batch Editing**: Edit Title, Artist, Album, Year, Track Number, and Genre across individual songs or simultaneously across entire albums/folders.
-- **Artwork Management**: Embed custom album art directly into audio files with in-memory validation and removal capabilities.
-- **Library Integration**: Accessible from song tile popups, album detail views, and folder browser action sheets.
+### 🎨 Obsidian Hi-Fi Signature Design Language
+- **Tonearm Needle Drop Animation**: The turntable tonearm smoothly swings onto the vinyl outer run-in groove (500ms `easeOutBack`) and triggers a tactile mechanical haptic tick as the stylus touches the record upon playback start. The arm gracefully lifts and returns on pause.
+- **Tilt Sheen Layer**: Physical specular sheen highlights across album covers and vinyl discs driven by real-time gyroscope/accelerometer sensor tracking, with seamless synthetic ambient shimmer fallback.
+- **Crate View in Albums**: 3-way toggle (Grid / List / Crate) in the Albums tab. Crate mode provides a 3D perspective PageView vinyl crate carousel with physical sleeve depth, peek-out vinyl discs, and haptic page clicks.
+- **Archival Liner-Note Album Pages**: Redesigned Album Detail view featuring gatefold sleeve artwork headers, format fidelity badges (FLAC / Hi-Res / 24-bit / 48kHz), physical Side A / Side B track splits with side duration summaries, and archival liner notes cards.
+- **Groove Seek Tonearm Scrubbing**: Direct horizontal drag scrubbing on the tonearm in Now Playing, mapping physical vinyl radius to track duration with tactile haptic detents every 5% track progress.
 
 ---
 
-### 📱 Android Home-Screen Widgets
-- **4x1 Compact Pill Player**: Title, artist, previous, play/pause, and next controls.
-- **4x2 Turntable Player**: Expanded display featuring a rotating vinyl record, album art, track details, and full playback controls.
-- **2x2 Album Cube**: Minimalist square layout displaying high-resolution cover art, gradient scrim, track metadata, and a quick play/pause button.
-- **Dynamic World Theming**: Synchronizes theme background and accent colors directly to the widgets via `AppWidgetManager`.
-- **Broadcast Action Receiver**: Dedicated `WidgetActionReceiver` handles lock-screen and home-screen tap interactions seamlessly.
+### 🎚️ Studio Equalizer & Analog VU Meters
+- **5-Band / 10-Band Sliding Pill Toggle**: Smooth animated toggle switching between a streamlined 5-band consumer curve (60 Hz, 250 Hz, 1 kHz, 4 kHz, 16 kHz) and a full 10-band studio mastering layout (31 Hz – 16 kHz).
+- **Zero-Scroll Adaptive Layout**: Custom responsive layout displaying all 10 sliders simultaneously without horizontal scrolling.
+- **Interactive Draggable Response Curve**: Catmull-Rom spline visualization with vertical accent glow, 0 dB center guideline, faint background audio spectrum bars, draggable control nodes with floating dB tooltips, and 0 dB haptic detents.
+- **Luxury Rotary Knobs**: Concentric metallic bezels with 270-degree sweep indicators and tactile detents:
+  - **Bass Boost**: 0% to 100% low-end reinforcement.
+  - **Loudness / Preamp**: -12.0 dB to +12.0 dB output gain matching.
+- **Dual Analog VU Needle Meters**: Stereo left/right analog meters with realistic physical ballistics (fast attack, exponential ballistic decay), randomized stereo micro-jitter, calibrated decibel scale, and red peak warning zones.
+- **Instant A/B Compare Bypass**: One-tap comparison between custom equalization and flat bypass without audio clicks or dropouts.
+- **Per-Output Audio Profiles**: Independent persistent EQ configurations for Phone Speaker, Wired Headphones, and Bluetooth Audio.
 
 ---
 
-### ☕ Procedural Ambient Sound Mixer
-- **100% Offline Procedural Soundscapes**: Real-time mathematical synthesis producing standard 16-bit PCM RIFF WAV audio in memory:
-  - **Rain**: Pink noise with randomized droplet transients.
-  - **Campfire**: Low-pass crackle with high-energy ember pops.
-  - **Coffee Shop**: Filtered murmur and warm acoustic ambiance.
-  - **Ocean Waves**: Modulated infrasonic tidal wash.
-- **Binaural Focus Tone Generator**: Dual pure sine wave generators with configurable carrier frequency (100 Hz – 500 Hz) and binaural beat offset (1 Hz – 30 Hz for Delta, Theta, Alpha, and Beta states).
-- **Concurrent Dual Audio Engine**: Independent volume mixing sliders allowing ambient soundscapes and binaural focus tones to play smoothly underneath active music playback.
-- **Soundscape Presets**: One-tap access to curated soundscapes ("Rainy Night", "Cosy Cafe", "Ocean Calm", "Deep Focus") directly from Now Playing.
+### 🧠 Offline Rule-Based Mood Player
+- **Efraimidis-Spirakis Weighted Shuffle Algorithm**: Generates smart vibe mixes on-device by evaluating genre semantics, user favorite bonus (+15.0), play count weighting (`min(playCount, 25)`), and recency penalty (-15.0 for recently played tracks).
+- **Dynamic Theme Mood Chips**: Home screen carousel surfaces mood chips dynamically matching the active Themed World's mood deck, accompanied by a "Surprise Me" eclectic mix chip.
+- **User Mood Tagging**: "Assign Mood & Vibe" sheet allowing users to assign multi-select mood tags to any track, stored persistently in SQLite.
+- **Resilient Fallback Mixes**: Automatic graceful blending of top favorites and frequently played tracks to guarantee non-empty queues even in sparse libraries.
 
 ---
 
-### 🎧 3D Virtual Soundstage & Room Reverb
-- **Hardware DSP Acceleration**: Direct integration with Android's native `android.media.audiofx.Virtualizer` and `android.media.audiofx.EnvironmentalReverb` APIs.
-- **Acoustic Presets**: Studio, Jazz Cellar, Concert Hall, and Arena profiles with custom strength adjustment (0% – 100%).
-- **Transparent Hardware Detection**: Queries `AudioEffect.queryEffects()` to detect device DSP capabilities. If hardware virtualization is unsupported, displays an honest, non-intrusive status notice rather than faking effects.
+### 📁 Library & Playlist Tools
+- **M3U Export & Import**:
+  - Export playlists to standard extended M3U format (`#EXTM3U`, `#EXTINF`) with one-tap clipboard copy.
+  - Import M3U playlists with fuzzy matching against local file paths and song titles.
+- **Fast Alphabetical Scroller**: Right-side A-Z scrubbing rail with floating bubble, tactile haptic clicks on letter change, and a dedicated `#` section for Malayalam, Hindi, Japanese, and numeric titles.
+- **Playlist Management**: Local playlist creation, renaming, deletion, and drag-and-drop song reordering via `ReorderableListView`.
+- **SAF Audio Tag & Artwork Editor**: Safe atomic copy-verify-write staging pipeline with instant rollback on error, supporting ID3v2.3 and FLAC Vorbis comments + APIC cover art frames.
+- **Duplicate Track Finder**: Scans library for identical hashes and audio paths to assist in storage cleanup.
+- **Android Home-Screen Widgets**: Native 4x1 Pill, 4x2 Turntable, and 2x2 Album Cube widgets synced to active theme colors.
+- **Ambience & Focus Mixer**: Real-time mathematical synthesis for Rain, Campfire, Coffee Shop, and Ocean Waves with binaural beat focus tones.
 
 ---
 
-### 🎚️ Experimental Volume Crossfade
-- **Smooth Track Transitions**: Audio position listener calculates the fade-out trigger point before track completion and smoothly ramps down master volume before ramping in the next track.
-- **Configurable Slider**: Settings control from 0s (disabled) to 12s with persisted user preferences.
-- **Honest Hardware Disclosure**: Explicitly discloses that hardware DSP equalizers transition on the primary track boundary.
-
----
-
-### ⚡ Polish, Performance & Reliability
-- **Fast Alphabetical Scroller**: Added right-side A-Z scrubbing rail with an animated preview bubble, haptic detents, and a dedicated `#` section for Malayalam and non-Latin titles.
-- **Listened-Time Counter Fix**: Separated initial playback startup from track completion to prevent double-counting.
-- **Playlist Persistence & Reordering**: Full support for playlist creation, renaming, and drag-and-drop song reordering backed by SQLite.
-- **R8 / ProGuard Optimization**: Comprehensive keep rules for `audio_service`, `just_audio`, `media3`, `sqflite`, home-screen widget providers, and Android `AudioEffect` classes. Release APK built cleanly with code shrinking and resource optimization enabled.
-- **100% Offline**: Zero external network calls, zero tracking, bundled offline assets, and full local privacy.
+### ⚡ Bug Fixes & Architectural Hardening
+- **Next-Button Multi-Skip Bug**: Eliminated multi-track skipping caused by dual event handling in completion listeners and UI handlers. Unified queue management into `AudioPlayerService` with an atomic mutex and a 250ms debounce guard.
+- **R8 / Proguard Rules**: Comprehensive keep rules for `just_audio`, `audio_service`, `androidx.media3`, `sqflite`, Android `AudioEffect` DSP classes, and home-screen widget providers. Release APK builds cleanly with full minification and resource shrinking.
+- **100% Offline Commitment**: Zero network calls, zero accounts, zero analytics. All fonts, sounds, icons, and themes bundled locally.
 
 ---
 
@@ -91,13 +84,15 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 1. **Android Scoped Storage / Storage Access Framework (SAF)**:
    - On Android 11 (API 30) and newer, Android restricts direct POSIX write access to media files owned by other applications on external storage without `MANAGE_EXTERNAL_STORAGE` or explicit SAF URI document access.
-   - When editing audio tags on read-only external files, SONIQO's safe staging pipeline will detect the write restriction and gracefully fall back to updating the app's local database metadata, leaving the original physical file unharmed.
+   - When editing audio tags on read-only external files, SONIQO's safe staging pipeline detects the write restriction and gracefully falls back to updating the app's local database metadata, leaving the original physical file unharmed.
 
 2. **Hardware AudioFX Virtualizer & Environmental Reverb Availability**:
    - Android's 3D Virtual Soundstage and Environmental Reverb depend strictly on the presence of a hardware digital signal processor (DSP) provided by the device OEM.
-   - On Android emulators, generic Android-x86 builds, or select budget devices where the OEM did not include Virtualizer DSP libraries, `AudioEffect.queryEffects()` will report these effects as unavailable. SONIQO will display an informative hardware limitation notice in the Equalizer screen rather than simulating inaccurate software filtering.
+   - On Android emulators, generic Android-x86 builds, or select budget devices where the OEM did not include Virtualizer DSP libraries, `AudioEffect.queryEffects()` will report these effects as unavailable. SONIQO displays an honest, non-intrusive status notice rather than simulating inaccurate software filtering.
 
 3. **Dynamic Launcher Icon Refresh**:
    - The optional "Change app icon with theme" feature toggles `<activity-alias>` entries via Android's `PackageManager.setComponentEnabledSetting(..., DONT_KILL_APP)`.
    - On certain custom Android vendor skins (such as Xiaomi MIUI/HyperOS, Samsung One UI, or Huawei EMUI), the system launcher may take several seconds to refresh the icon grid or may require a launcher restart to display the new icon.
 
+4. **Desktop Unit Test Environment Constraints**:
+   - Under the desktop test harness (Windows), Android-specific platform services (such as native Home Screen AppWidget updating and hardware `AudioEffect` DSP) operate through mocked channel responses. Physical on-device audio session interactions should be verified on physical Android hardware per `docs/REGRESSION_CHECKLIST.md`.

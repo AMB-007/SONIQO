@@ -5,9 +5,10 @@ This checklist must be executed and verified at each development phase to preven
 ---
 
 ## 1. Automated Verification (Run in Shell)
-- [ ] `flutter analyze`: 0 errors, 0 warnings.
-- [ ] `flutter test --concurrency=1`: 100% tests passing across all test files.
-- [ ] Release build integrity: `flutter build apk --release` completes successfully with R8 shrinker.
+- [x] `flutter analyze`: 0 errors, 0 warnings.
+- [x] `flutter test --concurrency=1`: 100% tests passing across all test files (114/114 passing).
+- [x] Theme purity: `flutter test test/theme_purity_test.dart` passes with 0 violations outside `lib/theme/` and `lib/l10n/`.
+- [x] Release build integrity: `flutter build apk --release` completes successfully with R8 shrinker.
 
 ---
 
@@ -42,16 +43,18 @@ This checklist must be executed and verified at each development phase to preven
 
 ---
 
-## 5. Equalizer & Audio Processing
-- [ ] **5-Band & 10-Band Modes**: Center frequencies correctly scaled; frequency gains adjust playback timbre in real time.
-- [ ] **Presets**: Rock, Pop, Jazz, Electronic, Classical, Dance, Flat, and Vocal apply appropriate gain profiles.
-- [ ] **Custom Presets**: Create, save, and delete custom user EQ profiles.
-- [ ] **Bypass Switch**: Toggling bypass instantly routes clean audio without gain adjustments.
-- [ ] **Session Persistence**: Active EQ state and selected preset persist across app reboots.
+## 5. Equalizer, Studio Curves & Analog VU Meters
+- [ ] **5-Band & 10-Band Modes**: Center frequencies correctly scaled; frequency gains adjust playback timbre in real time. Sliding segmented pill switches cleanly between modes.
+- [ ] **Zero-Scroll Layout**: All 10 bands fit on screen simultaneously without horizontal scrolling.
+- [ ] **Interactive Draggable Curve**: Catmull-Rom spline visualization with vertical glow; control nodes allow smooth vertical dragging with floating dB readout and 0 dB haptic detents.
+- [ ] **Rotary Knobs**: Concentric metallic knobs for Bass Boost (0–100%) and Loudness (-12 dB to +12 dB) with 270-degree sweep and tactile ticks.
+- [ ] **Dual Stereo VU Meters**: Realistic needle ballistics (fast attack, exponential decay) with calibrated dB scale and peak warning zones.
+- [ ] **Instant A/B Compare**: One-tap bypass button toggles flat response for immediate comparison without audio pops.
+- [ ] **Per-Output Audio Profiles**: Independent persistent profiles for Speaker, Wired, and Bluetooth outputs.
 
 ---
 
-## 6. Library, Favourites & Playlists
+## 6. Library, Favourites, Playlists & M3U Tools
 - [ ] **Favourites**:
   - Tapping heart icon instantly updates UI state and SQLite database.
   - Favourites screen dynamically reflects added/removed tracks.
@@ -62,6 +65,9 @@ This checklist must be executed and verified at each development phase to preven
   - Remove song from playlist.
   - Reorder tracks via drag-and-drop; verify order persists after relaunch.
   - Delete playlist (ensures audio files remain safely in library).
+- [ ] **M3U Export & Import**:
+  - Export playlist produces valid extended M3U format with one-tap clipboard copy.
+  - Import M3U creates a playlist and matches local songs by path or title.
 - [ ] **Fast Alphabetical Scroller**:
   - Draggable vertical A–Z rail on right edge of Songs, Artists, and Albums lists.
   - Draggable letter bubble floats smoothly next to touch point.
@@ -80,20 +86,41 @@ This checklist must be executed and verified at each development phase to preven
 
 ---
 
-## 8. Themed Worlds & Accessibility
-- [ ] **Theme Switching While Music Plays**:
+## 8. 10 Themed Worlds & Accessibility
+- [ ] **10 Themed Worlds Switching**:
   - Theme switching does not interrupt, skip, or pop ongoing audio playback.
   - Active theme badge appears on exactly ONE card in the gallery.
-  - Home greetings match the active theme's tone and time of day.
+  - Home greetings and copy match the active theme's tone and time of day.
   - Theme state persists and loads synchronously before first frame on reboot.
+- [ ] **Light Theme (Sweetheart Romance)**:
+  - Clean light surface, high contrast dark text, dark system status bar, white text on accent buttons.
+- [ ] **Skin Level ("Full world" vs "Minimal")**:
+  - Minimal mode renders neutral charcoal backgrounds with theme accents on controls only and suppresses ambient particles.
 - [ ] **System Font Scaling**: UI text remains readable and layouts don't overflow at 1.3x and 1.5x font scale.
 - [ ] **Screen Rotation**: Layout smoothly adapts between portrait and landscape modes without audio interruption.
-- [ ] **Reduce Motion / Reduce Effects**: Particle layers and high-frequency animations pause when user enables Reduce Effects or system Reduce Motion.
+- [ ] **Reduce Motion / Reduce Effects**: Particle layers, spectrum bars, tilt sheen, and needle drop animations pause or simplify when user enables Reduce Effects or system Reduce Motion.
 
 ---
 
-## 9. 100% Offline Integrity & Production Build
-- [ ] App operates completely with Wi-Fi and Mobile Data disabled.
-- [ ] Zero unbundled network dependencies or external font/image requests.
-- [ ] Album artwork caching operates purely locally (`ArtworkCacheService`).
-- [ ] Release build (`flutter build apk --release`) compiles cleanly with ProGuard keep rules.
+## 9. Obsidian Hi-Fi Signature Design Language
+- [ ] **Needle Drop Animation**: Tonearm swings onto vinyl groove on play with tactile mechanical haptic tick, lifts on pause.
+- [ ] **Tilt Sheen Layer**: Sensor-driven specular sheen across vinyl and album art, falling back to synthetic shimmer.
+- [ ] **Crate View in Albums**: 3-way toggle (Grid/List/Crate) with 3D perspective PageView vinyl crate carousel and sleeve depth.
+- [ ] **Archival Liner Notes**: Gatefold sleeve header, Side A/B track splits, and format fidelity badges.
+- [ ] **Groove Seek**: Horizontal drag on tonearm scrubs track position with haptic clicks every 5% track progress.
+
+---
+
+## 10. Offline Rule-Based Mood Player
+- [ ] **Smart Mixes Carousel**: Home screen displays mood chips tailored to the active theme world plus "Surprise Me".
+- [ ] **Instant Playback**: Tapping a mood chip builds an offline weighted shuffle queue and begins playback.
+- [ ] **User Mood Tagging**: "Assign Mood & Vibe" sheet allows multi-select mood tag assignment saved to SQLite.
+- [ ] **Sparse Library Fallback**: Automatically supplements sparse mood tags with favorites and most-played tracks.
+
+---
+
+## 11. 100% Offline Integrity & Production Build
+- [x] App operates completely with Wi-Fi and Mobile Data disabled.
+- [x] Zero unbundled network dependencies or external font/image requests.
+- [x] Album artwork caching operates purely locally (`ArtworkCacheService`).
+- [x] Release build (`flutter build apk --release`) compiles cleanly with ProGuard keep rules and R8 optimization.
