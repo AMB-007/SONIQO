@@ -15,6 +15,7 @@ import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_actions_bottom_sheet.dart';
 import '../widgets/themed_disc_painter.dart';
+import '../widgets/tilt_sheen_layer.dart';
 import 'equalizer_view.dart';
 
 /// Full-screen luxury Monochrome Now Playing experience with dynamic ambient color,
@@ -32,10 +33,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   late final AnimationController _playPauseAnimController;
   late final AnimationController _vinylAnimController;
   late final AnimationController _glowPulseAnimController;
+  late final AnimationController _needleDropController;
 
   Color _dominantColor = AppColors.accentContainer;
   String? _lastSongId;
   bool _isVinylMode = false;
+  double _lastScrubHapticTick = 0.0;
 
   @override
   void initState() {
@@ -59,6 +62,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       duration: const Duration(seconds: 14),
     );
 
+    _needleDropController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+
     _glowPulseAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2000),
@@ -70,6 +78,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     _favAnimController.dispose();
     _playPauseAnimController.dispose();
     _vinylAnimController.dispose();
+    _needleDropController.dispose();
     _glowPulseAnimController.dispose();
     super.dispose();
   }
@@ -326,14 +335,18 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                       ),
                                       child: Hero(
                                         tag: 'now_playing_art_${song.id}',
-                                        child: ClipRRect(
+                                        child: TiltSheenLayer(
+                                          reduceEffects: isReducedMotion || controller.reduceEffects,
                                           borderRadius: BorderRadius.circular(20),
-                                          child: PremiumArtwork(
-                                            artworkPath: song.artworkPath,
-                                            artworkBytes: song.artworkBytes,
-                                            size: side,
-                                            borderRadius: 20,
-                                            fallbackIcon: Icons.album_rounded,
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(20),
+                                            child: PremiumArtwork(
+                                              artworkPath: song.artworkPath,
+                                              artworkBytes: song.artworkBytes,
+                                              size: side,
+                                              borderRadius: 20,
+                                              fallbackIcon: Icons.album_rounded,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -897,11 +910,26 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       if (!_vinylAnimController.isAnimating) {
         _vinylAnimController.repeat();
       }
+      if (!_needleDropController.isCompleted && !_needleDropController.isAnimating) {
+        _needleDropController.forward().then((_) {
+          if (mounted && controller.isPlaying) {
+            HapticFeedback.lightImpact();
+          }
+        });
+      }
     } else {
       if (_vinylAnimController.isAnimating) {
         _vinylAnimController.stop();
       }
+      if (_needleDropController.value > 0.0 && !_needleDropController.isAnimating) {
+        _needleDropController.reverse();
+      }
     }
+
+    final songDuration = song.duration;
+    final progress = (songDuration.inMilliseconds > 0)
+        ? (controller.currentPosition.inMilliseconds / songDuration.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
 
     return SizedBox(
       width: side,
@@ -909,21 +937,25 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // 1. Parameterized Themed Vinyl Record
-          AnimatedBuilder(
-            animation: _vinylAnimController,
-            builder: (context, _) {
-              final activeWorld = ThemeManager.instance.activeWorld;
-              return RepaintBoundary(
-                child: CustomPaint(
-                  size: Size(side, side),
-                  painter: ThemedDiscPainter(
-                    world: activeWorld,
-                    rotation: _vinylAnimController.value * 2 * math.pi,
+          // 1. Parameterized Themed Vinyl Record with Tilt Sheen
+          TiltSheenLayer(
+            reduceEffects: isReducedMotion || controller.reduceEffects,
+            borderRadius: BorderRadius.circular(side / 2),
+            child: AnimatedBuilder(
+              animation: _vinylAnimController,
+              builder: (context, _) {
+                final activeWorld = ThemeManager.instance.activeWorld;
+                return RepaintBoundary(
+                  child: CustomPaint(
+                    size: Size(side, side),
+                    painter: ThemedDiscPainter(
+                      world: activeWorld,
+                      rotation: _vinylAnimController.value * 2 * math.pi,
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
 
           // Center Label Artwork
@@ -966,26 +998,50 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
             ),
           ),
 
-          // 2. Turntable Tonearm
-          Positioned(
-            top: 4,
-            right: 8,
-            child: AnimatedRotation(
-              turns: controller.isPlaying ? 0.04 : -0.05,
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeInOutCubic,
-              alignment: Alignment.topRight,
-              child: SizedBox(
-                width: side * 0.35,
-                height: side * 0.60,
-                child: CustomPaint(
-                  painter: _TonearmPainter(
-                    color: AppColors.accent,
-                    accentDeep: AppColors.accentDeep,
+          // 2. Turntable Tonearm with Needle Drop Animation & Groove Seek Drag
+          AnimatedBuilder(
+            animation: _needleDropController,
+            builder: (context, _) {
+              final activeAngle = 0.012 + (progress * 0.053);
+              final armTurns = -0.055 + (_needleDropController.value * (activeAngle - (-0.055)));
+
+              return Positioned(
+                top: 4,
+                right: 8,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragUpdate: (details) {
+                    final delta = details.primaryDelta ?? 0.0;
+                    if (song.duration.inMilliseconds > 0) {
+                      final scrubDeltaMs = (delta / side * song.duration.inMilliseconds).round();
+                      final newPosMs = (controller.currentPosition.inMilliseconds + scrubDeltaMs)
+                          .clamp(0, song.duration.inMilliseconds);
+                      controller.seekTo(Duration(milliseconds: newPosMs));
+
+                      final curProgress = newPosMs / song.duration.inMilliseconds;
+                      if ((curProgress - _lastScrubHapticTick).abs() > 0.05) {
+                        _lastScrubHapticTick = curProgress;
+                        HapticFeedback.selectionClick();
+                      }
+                    }
+                  },
+                  child: Transform.rotate(
+                    angle: armTurns * 2 * math.pi,
+                    alignment: Alignment.topRight,
+                    child: SizedBox(
+                      width: side * 0.35,
+                      height: side * 0.60,
+                      child: CustomPaint(
+                        painter: _TonearmPainter(
+                          color: ThemeManager.instance.activeWorld.accent,
+                          accentDeep: ThemeManager.instance.activeWorld.accentDeep,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ],
       ),

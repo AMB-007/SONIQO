@@ -9,8 +9,8 @@ Last Updated: 2026-11-03
 | **Phase 0** | Critical Bug Fixes & Audit (Next-button bug, Theme audit, Equalizer audit, Palette icon removal, Regression checklist) | **Completed** ✅ |
 | **Phase 1** | Theme Engine Rewrite (One source of truth, ThemePack model, ThemeExtension, Splash screen, Skin Level, Live Gallery) | **Completed** ✅ |
 | **Phase 2** | The 10 Themed Worlds (Tokens, Contrast WCAG AA, Hero scenes, Disc skins, Ambient shaders, Typography, Icons, Copy) | **Completed** ✅ |
-| **Phase 3** | SONIQO Signature Design Language (Needle drop, Tilt sheen, Crate view, Liner notes, Groove seek) | **In Progress** 🔄 |
-| **Phase 4** | Equalizer (5/10 band toggle, glowing curve, presets, A/B compare, rotary knobs, VU meters) | **Pending** ⏳ |
+| **Phase 3** | SONIQO Signature Design Language (Needle drop, Tilt sheen, Crate view, Liner notes, Groove seek) | **Completed** ✅ |
+| **Phase 4** | Equalizer (5/10 band toggle, glowing curve, presets, A/B compare, rotary knobs, VU meters) | **In Progress** 🔄 |
 | **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **Pending** ⏳ |
 | **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, SAF tag editor, Widgets, Ambience, Crossfade) | **Pending** ⏳ |
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Pending** ⏳ |
@@ -91,4 +91,31 @@ Last Updated: 2026-11-03
 - **Testing**:
   - All 12 tests in `test/themed_worlds_test.dart` passing.
   - Zero analyzer errors across all files.
+
+---
+
+## Phase 3 Summary
+- **Needle Drop Animation**:
+  - Implemented `_needleDropController` in `NowPlayingView` (`lib/screens/now_playing_view.dart`).
+  - When music starts playing, the tonearm swings smoothly onto the vinyl outer run-in groove (500ms easeOutBack) and fires a tactile haptic tick as the stylus touches the record.
+  - When pausing, the arm gently lifts and retracts.
+- **Tilt Sheen Layer**:
+  - Created `lib/widgets/tilt_sheen_layer.dart` applying specular sheen highlights across album covers and vinyl discs.
+  - Features real-time gyroscope/accelerometer sensor tracking with seamless synthetic shimmer fallback, fully respecting `reduceEffects` and `reduceMotion`.
+- **Crate View in Albums**:
+  - Enhanced `AlbumsView` (`lib/screens/albums_view.dart`) with a 3-way toggle (Grid / List / Crate).
+  - In Crate mode, albums are browsed via a 3D perspective PageView vinyl crate carousel with physical sleeve depth, vinyl disc peeking out, and haptic feedback on page change.
+- **Liner-Note Album Pages**:
+  - Redesigned `AlbumDetailView` (`lib/screens/album_detail_view.dart`) into an archival liner-note experience.
+  - Gatefold sleeve artwork header with peeking vinyl disc and spine highlight.
+  - Format fidelity badges (FLAC / Hi-Res / 24-bit / 48kHz).
+  - Side A / Side B physical split with side duration summaries.
+  - Archival liner notes card with release metadata.
+- **Groove Seek Tonearm Scrubbing**:
+  - Added horizontal scrub gestures directly on the tonearm in `NowPlayingView`.
+  - Scrubbing moves the tonearm across the vinyl radius, updates the playback position with clamped boundaries, and delivers subtle haptic feedback every 5% track progress.
+- **Quality & Test Verification**:
+  - `flutter analyze` reports "No issues found!".
+  - All 100 tests pass without failures.
+
 
