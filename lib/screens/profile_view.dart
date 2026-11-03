@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/local_database_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../utils/app_strings.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -73,13 +73,14 @@ class _ProfileViewState extends State<ProfileView> {
     final totalAlbums = controller.albumMap.keys.length;
     final listeningMins = _stats['listeningTimeMinutes'] ?? 0;
 
+    final theme = context.soniqo;
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       appBar: PremiumAppBar(
         title: 'Profile',
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings_rounded, color: AppColors.silver),
+            icon: Icon(Icons.settings_rounded, color: theme.accent),
             tooltip: 'Settings',
             onPressed: () {
               Navigator.of(context).push(
@@ -100,25 +101,25 @@ class _ProfileViewState extends State<ProfileView> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.elevatedSurface,
+                    color: theme.surfaceRaised,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                    border: Border.all(color: theme.border, width: 0.8),
                   ),
                   child: Row(
                     children: [
-                      // Avatar with Silver Ring
+                      // Avatar with Accent Ring
                       Container(
                         width: 58,
                         height: 58,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.silver, width: 1.5),
-                          color: AppColors.secondarySurface,
+                          border: Border.all(color: theme.accent, width: 1.5),
+                          color: theme.surface,
                         ),
                         child: Icon(
                           Icons.person_rounded,
                           size: 32,
-                          color: AppColors.porcelain,
+                          color: theme.accent,
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -128,8 +129,8 @@ class _ProfileViewState extends State<ProfileView> {
                           children: [
                             Text(
                               _displayName,
-                              style: const TextStyle(
-                                color: AppColors.primaryText,
+                              style: TextStyle(
+                                color: theme.textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -137,10 +138,10 @@ class _ProfileViewState extends State<ProfileView> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
-                            const Text(
+                            Text(
                               'Local Offline Library',
                               style: TextStyle(
-                                color: AppColors.secondaryText,
+                                color: theme.textSecondary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -149,7 +150,7 @@ class _ProfileViewState extends State<ProfileView> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.edit_rounded, color: AppColors.secondaryText, size: 20),
+                        icon: Icon(Icons.edit_rounded, color: theme.textSecondary, size: 20),
                         tooltip: 'Edit Name',
                         onPressed: () => _showEditNameDialog(context),
                       ),
@@ -162,33 +163,34 @@ class _ProfileViewState extends State<ProfileView> {
                 const PremiumSectionHeader(title: 'Listening Statistics'),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.elevatedSurface,
+                    color: theme.surfaceRaised,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                    border: Border.all(color: theme.border, width: 0.8),
                   ),
                   child: Column(
                     children: [
                       IntrinsicHeight(
                         child: Row(
                           children: [
-                            Expanded(child: _buildStatCell('Tracks', '$totalSongs', Icons.music_note_rounded)),
-                            const VerticalDivider(color: AppColors.subtleBorder, width: 1, thickness: 0.8),
-                            Expanded(child: _buildStatCell('Favorites', '$totalFavs', Icons.favorite_rounded)),
-                            const VerticalDivider(color: AppColors.subtleBorder, width: 1, thickness: 0.8),
-                            Expanded(child: _buildStatCell('Playlists', '$totalPlaylists', Icons.queue_music_rounded)),
+                            Expanded(child: _buildStatCell(theme, 'Tracks', '$totalSongs', Icons.music_note_rounded)),
+                            VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
+                            Expanded(child: _buildStatCell(theme, 'Favorites', '$totalFavs', Icons.favorite_rounded)),
+                            VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
+                            Expanded(child: _buildStatCell(theme, 'Playlists', '$totalPlaylists', Icons.queue_music_rounded)),
                           ],
                         ),
                       ),
-                      const Divider(color: AppColors.subtleBorder, height: 1, thickness: 0.8),
+                      Divider(color: theme.border, height: 1, thickness: 0.8),
                       IntrinsicHeight(
                         child: Row(
                           children: [
-                            Expanded(child: _buildStatCell('Artists', '$totalArtists', Icons.person_rounded)),
-                            const VerticalDivider(color: AppColors.subtleBorder, width: 1, thickness: 0.8),
-                            Expanded(child: _buildStatCell('Albums', '$totalAlbums', Icons.album_rounded)),
-                            const VerticalDivider(color: AppColors.subtleBorder, width: 1, thickness: 0.8),
+                            Expanded(child: _buildStatCell(theme, 'Artists', '$totalArtists', Icons.person_rounded)),
+                            VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
+                            Expanded(child: _buildStatCell(theme, 'Albums', '$totalAlbums', Icons.album_rounded)),
+                            VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
                             Expanded(
                               child: _buildStatCell(
+                                theme,
                                 'Listened',
                                 listeningMins > 60 ? '${(listeningMins / 60).toStringAsFixed(1)}h' : '${listeningMins}m',
                                 Icons.timer_rounded,
@@ -249,8 +251,8 @@ class _ProfileViewState extends State<ProfileView> {
                                     width: 76,
                                     child: Text(
                                       artistName,
-                                      style: const TextStyle(
-                                        color: AppColors.primaryText,
+                                      style: TextStyle(
+                                        color: theme.textPrimary,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -261,7 +263,7 @@ class _ProfileViewState extends State<ProfileView> {
                                   ),
                                   Text(
                                     AppStrings.tracks(songs.length),
-                                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 10),
+                                    style: TextStyle(color: theme.textSecondary, fontSize: 10),
                                   ),
                                 ],
                               ),
@@ -285,32 +287,32 @@ class _ProfileViewState extends State<ProfileView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                         decoration: BoxDecoration(
-                          color: AppColors.elevatedSurface,
+                          color: theme.surfaceRaised,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                          border: Border.all(color: theme.border, width: 0.8),
                         ),
                         child: Column(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.history_rounded,
                               size: 36,
-                              color: AppColors.textDisabled,
+                              color: theme.textDisabled,
                             ),
                             const SizedBox(height: 10),
-                            const Text(
+                            Text(
                               'No Listening History Yet',
                               style: TextStyle(
-                                color: AppColors.primaryText,
+                                color: theme.textPrimary,
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
+                            Text(
                               'Start playing tracks from your library to track your listening history and top songs.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: AppColors.secondaryText,
+                                color: theme.textSecondary,
                                 fontSize: 12,
                                 height: 1.4,
                               ),
@@ -318,10 +320,10 @@ class _ProfileViewState extends State<ProfileView> {
                             const SizedBox(height: 14),
                             TextButton.icon(
                               onPressed: () => controller.setNavIndex(1),
-                              icon: const Icon(Icons.library_music_rounded, size: 16, color: AppColors.accent),
-                              label: const Text(
+                              icon: Icon(Icons.library_music_rounded, size: 16, color: theme.accent),
+                              label: Text(
                                 'Browse Library',
-                                style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: theme.accent, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ],
@@ -389,35 +391,35 @@ class _ProfileViewState extends State<ProfileView> {
                 const PremiumSectionHeader(title: 'Preferences'),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.elevatedSurface,
+                    color: theme.surfaceRaised,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                    border: Border.all(color: theme.border, width: 0.8),
                   ),
                   child: Material(
                     color: Colors.transparent,
                     child: Column(
                       children: [
                         ListTile(
-                          leading: const Icon(Icons.equalizer_rounded, color: AppColors.silver),
-                          title: const Text('Audio Equalizer', style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w600, fontSize: 14)),
-                          subtitle: const Text('Hardware DSP filter & presets', style: TextStyle(color: AppColors.secondaryText, fontSize: 12)),
-                          trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                          leading: Icon(Icons.equalizer_rounded, color: theme.accent),
+                          title: Text('Audio Equalizer', style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
+                          subtitle: Text('Hardware DSP filter & presets', style: TextStyle(color: theme.textSecondary, fontSize: 12)),
+                          trailing: Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
                           onTap: () => controller.setNavIndex(3),
                         ),
-                        const Divider(color: AppColors.subtleBorder, height: 1),
+                        Divider(color: theme.border, height: 1),
                         ListTile(
-                          leading: const Icon(Icons.folder_rounded, color: AppColors.silver),
-                          title: const Text('Music Library & Folders', style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w600, fontSize: 14)),
-                          subtitle: const Text('Manage scanned storage locations', style: TextStyle(color: AppColors.secondaryText, fontSize: 12)),
-                          trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                          leading: Icon(Icons.folder_rounded, color: theme.accent),
+                          title: Text('Music Library & Folders', style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
+                          subtitle: Text('Manage scanned storage locations', style: TextStyle(color: theme.textSecondary, fontSize: 12)),
+                          trailing: Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
                           onTap: () => controller.setNavIndex(1),
                         ),
-                        const Divider(color: AppColors.subtleBorder, height: 1),
+                        Divider(color: theme.border, height: 1),
                         ListTile(
-                          leading: const Icon(Icons.settings_rounded, color: AppColors.silver),
-                          title: const Text('Application Settings', style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w600, fontSize: 14)),
-                          subtitle: const Text('Audio focus, cache, exclusions, reset', style: TextStyle(color: AppColors.secondaryText, fontSize: 12)),
-                          trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                          leading: Icon(Icons.settings_rounded, color: theme.accent),
+                          title: Text('Application Settings', style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
+                          subtitle: Text('Audio focus, cache, exclusions, reset', style: TextStyle(color: theme.textSecondary, fontSize: 12)),
+                          trailing: Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(builder: (_) => const SettingsView()),
@@ -434,19 +436,19 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
-  Widget _buildStatCell(String label, String value, IconData icon) {
+  Widget _buildStatCell(SoniqoTheme theme, String label, String value, IconData icon) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 20, color: AppColors.silver),
+          Icon(icon, size: 20, color: theme.accent),
           const SizedBox(height: 6),
           Text(
             value,
-            style: const TextStyle(
-              color: AppColors.primaryText,
+            style: TextStyle(
+              color: theme.textPrimary,
               fontSize: 17,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
@@ -455,8 +457,8 @@ class _ProfileViewState extends State<ProfileView> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.secondaryText,
+            style: TextStyle(
+              color: theme.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w500,
               letterSpacing: 0.2,
@@ -470,37 +472,39 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   void _showEditNameDialog(BuildContext context) {
+    final theme = context.soniqo;
     final textController = TextEditingController(text: _displayName);
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.elevatedSurface,
+          backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+            side: BorderSide(color: theme.border, width: 1),
           ),
-          title: const Text(
+          title: Text(
             'Edit Profile Name',
-            style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700),
+            style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700),
           ),
           content: TextField(
             controller: textController,
             autofocus: true,
-            style: const TextStyle(color: AppColors.primaryText),
-            decoration: const InputDecoration(
+            style: TextStyle(color: theme.textPrimary),
+            decoration: InputDecoration(
               hintText: 'Enter your listener name',
+              hintStyle: TextStyle(color: theme.textDisabled),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.porcelain,
-                foregroundColor: AppColors.primaryBackground,
+                backgroundColor: theme.accent,
+                foregroundColor: theme.onAccent,
               ),
               onPressed: () async {
                 final newName = textController.text.trim();

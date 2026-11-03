@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../utils/app_strings.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -16,7 +17,7 @@ class ArtistsView extends StatelessWidget {
     final artists = artistMap.keys.toList();
 
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: context.soniqo.background,
       appBar: const PremiumAppBar(
         title: 'Artists',
       ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/song.dart';
 import 'song_tag_editor_view.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 
@@ -22,20 +23,21 @@ class FolderDetailsView extends StatelessWidget {
     final controller = MusicPlayerScope.of(context);
     final folderName = folderPath.split(Platform.pathSeparator).where((s) => s.isNotEmpty).lastOrNull ?? folderPath;
 
+    final theme = context.soniqo;
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.primaryText, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: theme.textPrimary, size: 20),
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           folderName,
-          style: const TextStyle(
-            color: AppColors.primaryText,
+          style: TextStyle(
+            color: theme.textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -44,7 +46,7 @@ class FolderDetailsView extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_note_rounded, color: AppColors.silver),
+            icon: Icon(Icons.edit_note_rounded, color: theme.accent),
             tooltip: 'Batch Edit Folder Tags',
             onPressed: songs.isNotEmpty
                 ? () => Navigator.of(context).push(
@@ -68,9 +70,9 @@ class FolderDetailsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.elevatedSurface,
+              color: theme.surfaceRaised,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.subtleBorder, width: 1.0),
+              border: Border.all(color: theme.border, width: 1.0),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,10 +82,10 @@ class FolderDetailsView extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.secondarySurface,
+                        color: theme.surface,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.folder_rounded, color: AppColors.silver, size: 28),
+                      child: Icon(Icons.folder_rounded, color: theme.accent, size: 28),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -92,14 +94,14 @@ class FolderDetailsView extends StatelessWidget {
                         children: [
                           Text(
                             folderName,
-                            style: AppTypography.sectionHeading,
+                            style: AppTypography.sectionHeading.copyWith(color: theme.textPrimary),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${songs.length} audio file${songs.length == 1 ? '' : 's'}',
-                            style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                            style: TextStyle(color: theme.textSecondary, fontSize: 12),
                           ),
                         ],
                       ),
@@ -109,8 +111,8 @@ class FolderDetailsView extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   folderPath,
-                  style: const TextStyle(
-                    color: AppColors.mutedText,
+                  style: TextStyle(
+                    color: theme.textDisabled,
                     fontSize: 11,
                     fontFamily: 'monospace',
                   ),

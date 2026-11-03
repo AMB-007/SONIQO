@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 
 /// Bottom sheet allowing users to set or cancel an offline sleep timer.
 class SleepTimerSheet extends StatelessWidget {
@@ -25,6 +25,7 @@ class SleepTimerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     final isTimerActive = controller.isSleepTimerActive;
     final remaining = controller.sleepTimerRemaining;
     final isEndOfTrack = controller.isSleepTimerEndOfTrack;
@@ -39,11 +40,11 @@ class SleepTimerSheet extends StatelessWidget {
     }
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.elevatedSurface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: theme.surfaceRaised,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border(
-          top: BorderSide(color: AppColors.subtleBorder, width: 1),
+          top: BorderSide(color: theme.border, width: 1),
         ),
       ),
       child: SafeArea(
@@ -60,7 +61,7 @@ class SleepTimerSheet extends StatelessWidget {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: theme.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -74,10 +75,10 @@ class SleepTimerSheet extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Sleep Timer',
                         style: TextStyle(
-                          color: AppColors.primaryText,
+                          color: theme.textPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
@@ -86,8 +87,8 @@ class SleepTimerSheet extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           statusSubtitle,
-                          style: const TextStyle(
-                            color: AppColors.accent,
+                          style: TextStyle(
+                            color: theme.accent,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                           ),
@@ -102,10 +103,10 @@ class SleepTimerSheet extends StatelessWidget {
                         controller.cancelSleepTimer();
                         Navigator.of(context).pop();
                       },
-                      child: const Text(
+                      child: Text(
                         'Turn Off',
                         style: TextStyle(
-                          color: AppColors.error,
+                          color: theme.accentDeep,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -113,7 +114,7 @@ class SleepTimerSheet extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              const Divider(color: AppColors.subtleBorder, height: 1),
+              Divider(color: theme.border, height: 1),
               const SizedBox(height: 10),
 
               // Timer Options
@@ -132,13 +133,14 @@ class SleepTimerSheet extends StatelessWidget {
   }
 
   Widget _buildOption(BuildContext context, String title, Duration duration) {
+    final theme = context.soniqo;
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.timer_outlined, color: AppColors.secondaryText, size: 22),
+      leading: Icon(Icons.timer_outlined, color: theme.textSecondary, size: 22),
       title: Text(
         title,
-        style: const TextStyle(
-          color: AppColors.primaryText,
+        style: TextStyle(
+          color: theme.textPrimary,
           fontSize: 15,
           fontWeight: FontWeight.w500,
         ),
@@ -159,18 +161,19 @@ class SleepTimerSheet extends StatelessWidget {
   }
 
   Widget _buildEndOfTrackOption(BuildContext context) {
+    final theme = context.soniqo;
     final isSelected = controller.isSleepTimerEndOfTrack;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(
         Icons.music_off_outlined,
-        color: isSelected ? AppColors.accent : AppColors.secondaryText,
+        color: isSelected ? theme.accent : theme.textSecondary,
         size: 22,
       ),
       title: Text(
         'End of Current Track',
         style: TextStyle(
-          color: isSelected ? AppColors.accent : AppColors.primaryText,
+          color: isSelected ? theme.accent : theme.textPrimary,
           fontSize: 15,
           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
         ),
@@ -181,7 +184,7 @@ class SleepTimerSheet extends StatelessWidget {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Playback will pause when this track ends'),
+            content: Text('Sleep timer set: pause after current track'),
             duration: Duration(seconds: 2),
             behavior: SnackBarBehavior.floating,
           ),

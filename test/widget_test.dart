@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -226,11 +227,12 @@ void main() {
       expect(find.text('Audiophile'), findsOneWidget);
       expect(find.text('Listening Statistics'), findsOneWidget);
 
-      // Allow any background pending futures to finish and elapse sqflite 10s timers
+      // Clean up widget tree and allow any background pending futures/timers to elapse
+      await tester.pumpWidget(const SizedBox());
       await tester.runAsync(() async {
         await Future.delayed(const Duration(milliseconds: 300));
       });
-      await tester.pump(const Duration(seconds: 12));
+      await tester.pump(const Duration(seconds: 20));
     });
   });
 }

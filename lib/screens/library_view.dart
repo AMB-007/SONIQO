@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../utils/app_strings.dart';
 import '../widgets/fast_alphabet_scroller.dart';
 import '../widgets/import_music_dialog.dart';
@@ -76,13 +77,13 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         }
       },
       child: Scaffold(
-        backgroundColor: AppColors.primaryBackground,
+        backgroundColor: context.soniqo.background,
         appBar: PreferredSize(
           preferredSize: Size.fromHeight(_isSearching ? 164 : 112),
           child: Container(
-            decoration: const BoxDecoration(
-              color: AppColors.primaryBackground,
-              border: Border(bottom: BorderSide(color: AppColors.subtleBorder, width: 0.8)),
+            decoration: BoxDecoration(
+              color: context.soniqo.background,
+              border: Border(bottom: BorderSide(color: context.soniqo.border, width: 0.8)),
             ),
             child: SafeArea(
               bottom: false,
@@ -94,10 +95,10 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Row(
                       children: [
-                        const Text(
+                        Text(
                           'Library',
                           style: TextStyle(
-                            color: AppColors.primaryText,
+                            color: context.soniqo.textPrimary,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.3,
@@ -108,7 +109,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                         IconButton(
                           icon: Icon(
                             _isMultiSelect ? Icons.checklist_rtl_rounded : Icons.checklist_rounded,
-                            color: _isMultiSelect ? AppColors.silver : AppColors.primaryText,
+                            color: _isMultiSelect ? context.soniqo.accent : context.soniqo.textPrimary,
                           ),
                           tooltip: 'Multi-Select',
                           onPressed: () {
@@ -122,7 +123,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                         IconButton(
                           icon: Icon(
                             _isSearching ? Icons.close_rounded : Icons.search_rounded,
-                            color: _isSearching ? AppColors.silver : AppColors.primaryText,
+                            color: _isSearching ? context.soniqo.accent : context.soniqo.textPrimary,
                           ),
                           tooltip: 'Search',
                           onPressed: () {
@@ -137,12 +138,12 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                         ),
                         // Sort Menu
                         PopupMenuButton<SongSortOption>(
-                          icon: const Icon(Icons.sort_rounded, color: AppColors.silver),
+                          icon: Icon(Icons.sort_rounded, color: context.soniqo.accent),
                           tooltip: 'Sort Options',
-                          color: AppColors.elevatedSurface,
+                          color: context.soniqo.surfaceRaised,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
-                            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+                            side: BorderSide(color: context.soniqo.border, width: 1),
                           ),
                           onSelected: (opt) => controller.setSortOption(opt),
                           itemBuilder: (ctx) => [
@@ -156,7 +157,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                         ),
                         // Import Action
                         IconButton(
-                          icon: const Icon(Icons.drive_folder_upload_rounded, color: AppColors.silver),
+                          icon: Icon(Icons.drive_folder_upload_rounded, color: context.soniqo.accent),
                           tooltip: 'Import Music',
                           onPressed: () {
                             showDialog(
@@ -178,14 +179,14 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                         child: TextField(
                           controller: _searchController,
                           autofocus: true,
-                          style: const TextStyle(color: AppColors.primaryText, fontSize: 13.5),
+                          style: TextStyle(color: context.soniqo.textPrimary, fontSize: 13.5),
                           decoration: InputDecoration(
                             hintText: 'Search songs, artists, albums, formats...',
-                            hintStyle: const TextStyle(color: AppColors.mutedText, fontSize: 13),
-                            prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.darkSilver),
+                            hintStyle: TextStyle(color: context.soniqo.textSecondary, fontSize: 13),
+                            prefixIcon: Icon(Icons.search_rounded, size: 18, color: context.soniqo.accentDeep),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
-                                    icon: const Icon(Icons.clear_rounded, size: 16, color: AppColors.secondaryText),
+                                    icon: Icon(Icons.clear_rounded, size: 16, color: context.soniqo.textSecondary),
                                     onPressed: () {
                                       _searchController.clear();
                                       controller.setSearchQuery('');
@@ -194,19 +195,19 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                                   )
                                 : null,
                             filled: true,
-                            fillColor: AppColors.primarySurface,
+                            fillColor: context.soniqo.surface,
                             contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(color: AppColors.subtleBorder),
+                              borderSide: BorderSide(color: context.soniqo.border),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(color: AppColors.subtleBorder),
+                              borderSide: BorderSide(color: context.soniqo.border),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10),
-                              borderSide: const BorderSide(color: AppColors.silver, width: 1.2),
+                              borderSide: BorderSide(color: context.soniqo.accent, width: 1.2),
                             ),
                           ),
                           onChanged: (val) {
@@ -220,11 +221,11 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                   // Tab Bar
                   TabBar(
                     controller: _tabController,
-                    indicatorColor: AppColors.silver,
+                    indicatorColor: context.soniqo.accent,
                     indicatorWeight: 2.2,
                     indicatorSize: TabBarIndicatorSize.label,
-                    labelColor: AppColors.primaryText,
-                    unselectedLabelColor: AppColors.mutedText,
+                    labelColor: context.soniqo.textPrimary,
+                    unselectedLabelColor: context.soniqo.textSecondary,
                     labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                     unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                     dividerColor: Colors.transparent,
@@ -268,6 +269,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
     String label,
     SongSortOption current,
   ) {
+    final theme = context.soniqo;
     final isSelected = opt == current;
     return PopupMenuItem<SongSortOption>(
       value: opt,
@@ -277,12 +279,12 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
           Text(
             label,
             style: TextStyle(
-              color: isSelected ? AppColors.silver : AppColors.primaryText,
+              color: isSelected ? theme.accent : theme.textPrimary,
               fontSize: 13.5,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
             ),
           ),
-          if (isSelected) const Icon(Icons.check_rounded, color: AppColors.silver, size: 16),
+          if (isSelected) Icon(Icons.check_rounded, color: theme.accent, size: 16),
         ],
       ),
     );
@@ -333,10 +335,11 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         final isCur = controller.currentSong?.id == song.id && controller.isPlaying;
 
         if (_isMultiSelect) {
+          final theme = context.soniqo;
           return CheckboxListTile(
             value: isSelected,
-            activeColor: AppColors.silver,
-            checkColor: AppColors.primaryBackground,
+            activeColor: theme.accent,
+            checkColor: theme.onAccent,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             secondary: PremiumArtwork(
               artworkPath: song.artworkPath,
@@ -346,13 +349,13 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
             ),
             title: Text(
               song.title,
-              style: const TextStyle(color: AppColors.primaryText, fontSize: 14, fontWeight: FontWeight.w600),
+              style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: Text(
               '${song.artist} • ${song.formattedDuration}',
-              style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+              style: TextStyle(color: theme.textSecondary, fontSize: 12),
               maxLines: 1,
             ),
             onChanged: (val) {
@@ -472,13 +475,13 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
             ),
             title: Text(
               artistName,
-              style: const TextStyle(color: AppColors.primaryText, fontSize: 14.5, fontWeight: FontWeight.w600),
+              style: TextStyle(color: context.soniqo.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               '${AppStrings.albums(albumsCount)} • ${AppStrings.tracks(aSongs.length)}',
-              style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+              style: TextStyle(color: context.soniqo.textSecondary, fontSize: 12),
             ),
-            trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText, size: 20),
+            trailing: Icon(Icons.chevron_right_rounded, color: context.soniqo.textDisabled, size: 20),
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -520,28 +523,29 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         final fSongs = folderMap[fPath]!;
         final folderName = fPath.split(Platform.pathSeparator).last;
 
+        final theme = context.soniqo;
         return Card(
           margin: const EdgeInsets.only(bottom: 8),
-          color: AppColors.primarySurface,
+          color: theme.surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
-            side: const BorderSide(color: AppColors.subtleBorder, width: 0.8),
+            side: BorderSide(color: theme.border, width: 0.8),
           ),
           child: ListTile(
-            leading: const Icon(Icons.folder_rounded, color: AppColors.silver, size: 28),
+            leading: Icon(Icons.folder_rounded, color: theme.accent, size: 28),
             title: Text(
               folderName,
-              style: const TextStyle(color: AppColors.primaryText, fontSize: 14.5, fontWeight: FontWeight.w600),
+              style: TextStyle(color: theme.textPrimary, fontSize: 14.5, fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
               '${fSongs.length} audio file${fSongs.length == 1 ? '' : 's'}\n$fPath',
-              style: const TextStyle(color: AppColors.secondaryText, fontSize: 11.5),
+              style: TextStyle(color: theme.textSecondary, fontSize: 11.5),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             trailing: IconButton(
-              icon: const Icon(Icons.play_circle_outline_rounded, color: AppColors.silver, size: 26),
+              icon: Icon(Icons.play_circle_outline_rounded, color: theme.accent, size: 26),
               tooltip: 'Play Folder',
               onPressed: () => controller.playAll(fSongs),
             ),
@@ -566,11 +570,12 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
     MusicPlayerController controller,
     List<Song> songs,
   ) {
+    final theme = context.soniqo;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: const BoxDecoration(
-        color: AppColors.primarySurface,
-        border: Border(bottom: BorderSide(color: AppColors.subtleBorder, width: 0.8)),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        border: Border(bottom: BorderSide(color: theme.border, width: 0.8)),
       ),
       child: SafeArea(
         top: false,
@@ -581,8 +586,8 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
               children: [
                 Text(
                   '${_selectedSongIds.length} selected',
-                  style: const TextStyle(
-                    color: AppColors.silver,
+                  style: TextStyle(
+                    color: theme.accent,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -604,7 +609,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                   },
                   child: Text(
                     _selectedSongIds.length == songs.length ? 'Deselect All' : 'Select All',
-                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
                   ),
                 ),
               ],
@@ -613,7 +618,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
               children: [
                 // Add to Queue
                 IconButton(
-                  icon: const Icon(Icons.queue_music_rounded, color: AppColors.primaryText, size: 20),
+                  icon: Icon(Icons.queue_music_rounded, color: theme.textPrimary, size: 20),
                   tooltip: 'Add to Queue',
                   onPressed: _selectedSongIds.isEmpty
                       ? null
@@ -633,13 +638,13 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                 ),
                 // Remove from Library
                 IconButton(
-                  icon: const Icon(Icons.bookmark_remove_outlined, color: AppColors.secondaryText, size: 20),
+                  icon: Icon(Icons.bookmark_remove_outlined, color: theme.textSecondary, size: 20),
                   tooltip: 'Remove from Library',
                   onPressed: _selectedSongIds.isEmpty ? null : () => _confirmBulkRemove(context, controller),
                 ),
                 // Delete physical files
                 IconButton(
-                  icon: const Icon(Icons.delete_forever_rounded, color: AppColors.error, size: 20),
+                  icon: Icon(Icons.delete_forever_rounded, color: theme.accentDeep, size: 20),
                   tooltip: 'Delete Audio Files',
                   onPressed: _selectedSongIds.isEmpty ? null : () => _confirmBulkDelete(context, controller),
                 ),
@@ -653,6 +658,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
 
   void _confirmBulkRemove(BuildContext context, MusicPlayerController controller) {
     final count = _selectedSongIds.length;
+    final theme = context.soniqo;
     bool excludeFromRescan = true;
 
     showDialog(
@@ -661,14 +667,14 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              backgroundColor: AppColors.elevatedSurface,
+              backgroundColor: theme.surfaceRaised,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.card),
-                side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+                side: BorderSide(color: theme.border, width: 1),
               ),
               title: Text(
                 'Remove $count Tracks?',
-                style: const TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700),
+                style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -676,18 +682,18 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                 children: [
                   Text(
                     'This removes $count tracks from SONIQO. All original audio files will remain safe on your device.',
-                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 13.5, height: 1.4),
+                    style: TextStyle(color: theme.textSecondary, fontSize: 13.5, height: 1.4),
                   ),
                   const SizedBox(height: 14),
                   CheckboxListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: excludeFromRescan,
-                    activeColor: AppColors.silver,
-                    checkColor: AppColors.primaryBackground,
-                    title: const Text(
+                    activeColor: theme.accent,
+                    checkColor: theme.onAccent,
+                    title: Text(
                       'Do not re-import during future scans',
-                      style: TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+                      style: TextStyle(color: theme.textSecondary, fontSize: 12.5),
                     ),
                     onChanged: (val) {
                       setState(() => excludeFromRescan = val ?? true);
@@ -698,13 +704,13 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                  child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primarySurface,
-                    foregroundColor: AppColors.primaryText,
-                    side: const BorderSide(color: AppColors.subtleBorder),
+                    backgroundColor: theme.surface,
+                    foregroundColor: theme.textPrimary,
+                    side: BorderSide(color: theme.border),
                   ),
                   onPressed: () {
                     final ids = _selectedSongIds.toList();
@@ -730,6 +736,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
 
   void _confirmBulkDelete(BuildContext context, MusicPlayerController controller) {
     final count = _selectedSongIds.length;
+    final theme = context.soniqo;
     final selectedSongs = controller.allSongs
         .where((s) => _selectedSongIds.contains(s.id))
         .toList();
@@ -738,36 +745,36 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.elevatedSurface,
+          backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
-            side: const BorderSide(color: AppColors.error, width: 1.2),
+            side: BorderSide(color: theme.accentDeep, width: 1.2),
           ),
           title: Row(
             children: [
-              const Icon(Icons.warning_rounded, color: AppColors.error, size: 24),
+              Icon(Icons.warning_rounded, color: theme.accentDeep, size: 24),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Delete $count Audio Files?',
-                  style: const TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
           ),
           content: Text(
             'This permanently deletes $count original audio file(s) from device storage. This action cannot be undone.',
-            style: const TextStyle(color: AppColors.secondaryText, fontSize: 13.5, height: 1.4),
+            style: TextStyle(color: theme.textSecondary, fontSize: 13.5, height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: AppColors.onAccent,
+                backgroundColor: theme.accentDeep,
+                foregroundColor: theme.onAccent,
               ),
               onPressed: () async {
                 Navigator.of(ctx).pop();

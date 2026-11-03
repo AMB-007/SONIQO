@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/song.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../utils/app_strings.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -33,11 +33,12 @@ class ArtistDetailView extends StatelessWidget {
     final firstArt = sortedSongs.firstWhere((s) => s.hasArtwork, orElse: () => sortedSongs.first).artworkPath;
     final firstBytes = sortedSongs.firstWhere((s) => s.hasArtwork, orElse: () => sortedSongs.first).artworkBytes;
 
+    final theme = context.soniqo;
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       appBar: PremiumAppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.primaryText),
+          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -45,7 +46,7 @@ class ArtistDetailView extends StatelessWidget {
         subtitle: '${AppStrings.tracks(sortedSongs.length)} • ${AppStrings.albums(albumMap.length)}',
         actions: [
           IconButton(
-            icon: const Icon(Icons.shuffle_rounded, color: AppColors.silver),
+            icon: Icon(Icons.shuffle_rounded, color: theme.accent),
             tooltip: 'Shuffle Artist',
             onPressed: sortedSongs.isNotEmpty ? () => controller.shufflePlay(sortedSongs) : null,
           ),
@@ -70,7 +71,7 @@ class ArtistDetailView extends StatelessWidget {
                 Text(
                   artistName,
                   style: TextStyle(
-                    color: AppColors.primaryText,
+                    color: theme.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
@@ -80,7 +81,7 @@ class ArtistDetailView extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${AppStrings.tracks(sortedSongs.length)} • ${AppStrings.albums(albumMap.length)}',
-                  style: const TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                  style: TextStyle(color: theme.textSecondary, fontSize: 13),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -90,8 +91,8 @@ class ArtistDetailView extends StatelessWidget {
                       icon: const Icon(Icons.play_arrow_rounded, size: 18),
                       label: const Text('Play All'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.porcelain,
-                        foregroundColor: AppColors.primaryBackground,
+                        backgroundColor: theme.accent,
+                        foregroundColor: theme.onAccent,
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
@@ -104,10 +105,10 @@ class ArtistDetailView extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.shuffle_rounded, size: 16, color: AppColors.silver),
-                      label: const Text('Shuffle', style: TextStyle(color: AppColors.silver, fontSize: 13)),
+                      icon: Icon(Icons.shuffle_rounded, size: 16, color: theme.accent),
+                      label: Text('Shuffle', style: TextStyle(color: theme.accent, fontSize: 13)),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.silver, width: 1),
+                        side: BorderSide(color: theme.accent, width: 1),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
@@ -125,12 +126,12 @@ class ArtistDetailView extends StatelessWidget {
 
           // Albums Section if more than 0
           if (albumMap.isNotEmpty) ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'ALBUMS',
                 style: TextStyle(
-                  color: AppColors.mutedText,
+                  color: theme.textDisabled,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.0,
@@ -173,15 +174,15 @@ class ArtistDetailView extends StatelessWidget {
             const SizedBox(height: 16),
           ],
 
-          const Divider(color: AppColors.subtleBorder, height: 1),
+          Divider(color: theme.border, height: 1),
 
           // Songs Section
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Text(
               'ALL TRACKS',
               style: TextStyle(
-                color: AppColors.mutedText,
+                color: theme.textDisabled,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.0,

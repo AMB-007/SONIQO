@@ -5,7 +5,6 @@ import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
 import '../services/ambient_sound_service.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import '../utils/dominant_color.dart';
@@ -35,7 +34,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   late final AnimationController _glowPulseAnimController;
   late final AnimationController _needleDropController;
 
-  Color _dominantColor = AppColors.accentContainer;
+  Color? _dominantColor;
   String? _lastSongId;
   bool _isVinylMode = false;
   double _lastScrubHapticTick = 0.0;
@@ -137,7 +136,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     }).catchError((_) {
       if (mounted) {
         setState(() {
-          _dominantColor = AppColors.accentContainer;
+          _dominantColor = null;
         });
       }
     });
@@ -161,17 +160,18 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     final controller = MusicPlayerScope.of(context);
     final song = controller.currentSong;
     final isReducedMotion = MediaQuery.disableAnimationsOf(context);
 
     if (song == null) {
       return Scaffold(
-        backgroundColor: AppColors.primaryBackground,
+        backgroundColor: theme.background,
         appBar: PremiumAppBar(
           title: 'Now Playing',
           leading: IconButton(
-            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 28),
+            icon: Icon(Icons.keyboard_arrow_down_rounded, size: 28, color: theme.textPrimary),
             onPressed: () => Navigator.of(context).pop(),
           ),
         ),
@@ -194,7 +194,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     final sliderMax = durMs > 0 ? durMs : 1.0;
 
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onVerticalDragEnd: (details) {
@@ -211,9 +211,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                _dominantColor.withAlpha(85),
-                AppColors.surface.withAlpha(200),
-                AppColors.primaryBackground,
+                (_dominantColor ?? theme.accentContainer).withAlpha(85),
+                theme.surface.withAlpha(200),
+                theme.background,
               ],
               stops: const [0.0, 0.42, 1.0],
             ),
@@ -227,7 +227,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.primaryText, size: 28),
+                        icon: Icon(Icons.keyboard_arrow_down_rounded, color: theme.textPrimary, size: 28),
                         tooltip: 'Minimize',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -236,8 +236,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       Expanded(
                         child: Text(
                           controller.playbackSourceDescription,
-                          style: const TextStyle(
-                            color: AppColors.primaryText,
+                          style: TextStyle(
+                            color: theme.textPrimary,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.1,
@@ -251,7 +251,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       IconButton(
                         icon: Icon(
                           _isVinylMode ? Icons.album_rounded : Icons.radio_rounded,
-                          color: _isVinylMode ? AppColors.accent : AppColors.primaryText,
+                          color: _isVinylMode ? theme.accent : theme.textPrimary,
                           size: 22,
                         ),
                         tooltip: _isVinylMode ? 'Artwork View' : 'Vinyl Turntable View',
@@ -264,7 +264,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       ),
                       // Queue button
                       IconButton(
-                        icon: const Icon(Icons.queue_music_rounded, color: AppColors.primaryText, size: 22),
+                        icon: Icon(Icons.queue_music_rounded, color: theme.textPrimary, size: 22),
                         tooltip: 'Queue',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -272,7 +272,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       ),
                       // Track options menu
                       IconButton(
-                        icon: const Icon(Icons.more_vert_rounded, color: AppColors.primaryText, size: 22),
+                        icon: Icon(Icons.more_vert_rounded, color: theme.textPrimary, size: 22),
                         tooltip: 'Options',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -321,13 +321,13 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                         borderRadius: BorderRadius.circular(20),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: _dominantColor.withAlpha(60),
+                                            color: (_dominantColor ?? theme.accentContainer).withAlpha(60),
                                             blurRadius: 36,
                                             offset: const Offset(0, 16),
                                             spreadRadius: 2,
                                           ),
                                           BoxShadow(
-                                            color: AppColors.background.withValues(alpha: 0.55),
+                                            color: theme.background.withValues(alpha: 0.55),
                                             blurRadius: 22,
                                             offset: const Offset(0, 8),
                                           ),
@@ -371,8 +371,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           children: [
                             Text(
                               song.title,
-                              style: const TextStyle(
-                                color: AppColors.primaryText,
+                              style: TextStyle(
+                                color: theme.textPrimary,
                                 fontSize: 21,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.3,
@@ -384,8 +384,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             const SizedBox(height: 4),
                             Text(
                               song.artist,
-                              style: const TextStyle(
-                                color: AppColors.secondaryText,
+                              style: TextStyle(
+                                color: theme.textSecondary,
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w400,
                               ),
@@ -398,14 +398,14 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                   decoration: BoxDecoration(
-                                    color: AppColors.accentContainer.withAlpha(90),
+                                    color: theme.accentContainer.withAlpha(90),
                                     borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: AppColors.accent.withAlpha(140), width: 0.8),
+                                    border: Border.all(color: theme.accent.withAlpha(140), width: 0.8),
                                   ),
                                   child: Text(
                                     _resolveQualityBadge(song),
-                                    style: const TextStyle(
-                                      color: AppColors.accent,
+                                    style: TextStyle(
+                                      color: theme.accent,
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.5,
@@ -417,8 +417,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                   Expanded(
                                     child: Text(
                                       song.album,
-                                      style: const TextStyle(
-                                        color: AppColors.textDisabled,
+                                      style: TextStyle(
+                                        color: theme.textDisabled,
                                         fontSize: 12,
                                         fontFamily: 'Inter',
                                       ),
@@ -437,7 +437,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         child: IconButton(
                           icon: Icon(
                             isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                            color: isFav ? AppColors.silver : AppColors.mutedText,
+                            color: isFav ? theme.accent : theme.textDisabled,
                             size: 28,
                           ),
                           tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
@@ -460,12 +460,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                     children: [
                       SliderTheme(
                         data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: AppColors.accent,
-                          inactiveTrackColor: AppColors.surfaceRaised,
+                          activeTrackColor: theme.accent,
+                          inactiveTrackColor: theme.surfaceRaised,
                           trackHeight: 3.5,
-                          thumbColor: AppColors.accent,
+                          thumbColor: theme.accent,
                           thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.5),
-                          overlayColor: AppColors.accent.withAlpha(30),
+                          overlayColor: theme.accent.withAlpha(30),
                           overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                         ),
                         child: Slider(
@@ -484,18 +484,18 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           children: [
                             Text(
                               _formatDuration(pos),
-                              style: const TextStyle(
-                                color: AppColors.mutedText,
+                              style: TextStyle(
+                                color: theme.textSecondary,
                                 fontSize: 12,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                                fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                             Text(
                               _formatDuration(dur),
-                              style: const TextStyle(
-                                color: AppColors.mutedText,
+                              style: TextStyle(
+                                color: theme.textSecondary,
                                 fontSize: 12,
-                                fontFeatures: [FontFeature.tabularFigures()],
+                                fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                           ],
@@ -519,7 +519,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           children: [
                             Icon(
                               Icons.shuffle_rounded,
-                              color: controller.isShuffleEnabled ? AppColors.accent : AppColors.mutedText,
+                              color: controller.isShuffleEnabled ? theme.accent : theme.textDisabled,
                               size: 24,
                             ),
                             if (controller.isShuffleEnabled)
@@ -528,8 +528,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                 child: Container(
                                   width: 4,
                                   height: 4,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.accent,
+                                  decoration: BoxDecoration(
+                                    color: theme.accent,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -546,9 +546,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
                       // Previous Track
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.skip_previous_rounded,
-                          color: AppColors.primaryText,
+                          color: theme.textPrimary,
                           size: 34,
                         ),
                         tooltip: 'Previous',
@@ -572,11 +572,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             width: 68,
                             height: 68,
                             decoration: BoxDecoration(
-                              color: AppColors.accent,
+                              color: theme.accent,
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.accent.withAlpha(controller.isPlaying ? (100 + (glowVal * 70).toInt()) : 60),
+                                  color: theme.accent.withAlpha(controller.isPlaying ? (100 + (glowVal * 70).toInt()) : 60),
                                   blurRadius: blur,
                                   spreadRadius: spread,
                                   offset: const Offset(0, 3),
@@ -590,7 +590,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           icon: AnimatedIcon(
                             icon: AnimatedIcons.play_pause,
                             progress: _playPauseAnimController,
-                            color: AppColors.onAccent,
+                            color: theme.onAccent,
                             size: 36,
                           ),
                           tooltip: controller.isPlaying ? 'Pause' : 'Play',
@@ -604,9 +604,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
                       // Next Track
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.skip_next_rounded,
-                          color: AppColors.primaryText,
+                          color: theme.textPrimary,
                           size: 34,
                         ),
                         tooltip: 'Next',
@@ -627,8 +627,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                   ? Icons.repeat_one_rounded
                                   : Icons.repeat_rounded,
                               color: controller.repeatMode != PlaybackRepeatMode.off
-                                  ? AppColors.accent
-                                  : AppColors.mutedText,
+                                  ? theme.accent
+                                  : theme.textDisabled,
                               size: 24,
                             ),
                             if (controller.repeatMode != PlaybackRepeatMode.off)
@@ -637,8 +637,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                 child: Container(
                                   width: 4,
                                   height: 4,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.accent,
+                                  decoration: BoxDecoration(
+                                    color: theme.accent,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -673,10 +673,10 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           decoration: BoxDecoration(
-                            color: controller.isSleepTimerActive ? AppColors.accentContainer : AppColors.surfaceRaised,
+                            color: controller.isSleepTimerActive ? theme.accentContainer : theme.surfaceRaised,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: controller.isSleepTimerActive ? AppColors.accent : AppColors.divider,
+                              color: controller.isSleepTimerActive ? theme.accent : theme.border,
                               width: 0.8,
                             ),
                           ),
@@ -686,13 +686,13 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               Icon(
                                 Icons.timer_outlined,
                                 size: 15,
-                                color: controller.isSleepTimerActive ? AppColors.accent : AppColors.secondaryText,
+                                color: controller.isSleepTimerActive ? theme.accent : theme.textSecondary,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 controller.isSleepTimerActive ? 'Timer Active' : 'Sleep Timer',
                                 style: TextStyle(
-                                  color: controller.isSleepTimerActive ? AppColors.accent : AppColors.secondaryText,
+                                  color: controller.isSleepTimerActive ? theme.accent : theme.textSecondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -714,19 +714,19 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceRaised,
+                            color: theme.surfaceRaised,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.divider, width: 0.8),
+                            border: Border.all(color: theme.border, width: 0.8),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.equalizer_rounded, size: 15, color: AppColors.secondaryText),
-                              SizedBox(width: 6),
+                              Icon(Icons.equalizer_rounded, size: 15, color: theme.textSecondary),
+                              const SizedBox(width: 6),
                               Text(
                                 'Equalizer',
                                 style: TextStyle(
-                                  color: AppColors.secondaryText,
+                                  color: theme.textSecondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -750,10 +750,10 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                               decoration: BoxDecoration(
-                                color: isAmbActive ? AppColors.accentContainer : AppColors.surfaceRaised,
+                                color: isAmbActive ? theme.accentContainer : theme.surfaceRaised,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: isAmbActive ? AppColors.accent : AppColors.divider,
+                                  color: isAmbActive ? theme.accent : theme.border,
                                   width: 0.8,
                                 ),
                               ),
@@ -763,13 +763,13 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                   Icon(
                                     Icons.waves_rounded,
                                     size: 15,
-                                    color: isAmbActive ? AppColors.accent : AppColors.secondaryText,
+                                    color: isAmbActive ? theme.accent : theme.textSecondary,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
                                     isAmbActive ? 'Ambience Active' : 'Ambience',
                                     style: TextStyle(
-                                      color: isAmbActive ? AppColors.accent : AppColors.secondaryText,
+                                      color: isAmbActive ? theme.accent : theme.textSecondary,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -799,6 +799,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   }
 
   void _showQueueBottomSheet(BuildContext context, MusicPlayerController controller) {
+    final theme = context.soniqo;
     showPremiumBottomSheet(
       context: context,
       child: Container(
@@ -812,8 +813,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
               children: [
                 Text(
                   'Playback Queue (${controller.playbackQueue.length})',
-                  style: const TextStyle(
-                    color: AppColors.primaryText,
+                  style: TextStyle(
+                    color: theme.textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -824,11 +825,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                     controller.clearQueue();
                     Navigator.of(context).pop();
                   },
-                  child: const Text('Clear', style: TextStyle(color: AppColors.silver)),
+                  child: Text('Clear', style: TextStyle(color: theme.accent)),
                 ),
               ],
             ),
-            const Divider(color: AppColors.subtleBorder),
+            Divider(color: theme.border),
             Expanded(
               child: controller.playbackQueue.isEmpty
                   ? const PremiumEmptyState(
@@ -850,8 +851,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           background: Container(
                             alignment: Alignment.centerRight,
                             padding: const EdgeInsets.only(right: 16),
-                            color: AppColors.error.withAlpha(50),
-                            child: const Icon(Icons.delete_rounded, color: AppColors.error),
+                            color: theme.accentDeep.withAlpha(50),
+                            child: Icon(Icons.delete_rounded, color: theme.accentDeep),
                           ),
                           onDismissed: (_) {
                             _safeHaptic();
@@ -867,7 +868,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             title: Text(
                               qSong.title,
                               style: TextStyle(
-                                color: isCur ? AppColors.silver : AppColors.primaryText,
+                                color: isCur ? theme.accent : theme.textPrimary,
                                 fontWeight: isCur ? FontWeight.w700 : FontWeight.w500,
                                 fontSize: 14,
                               ),
@@ -876,16 +877,16 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             ),
                             subtitle: Text(
                               qSong.artist,
-                              style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                              style: TextStyle(color: theme.textSecondary, fontSize: 12),
                               maxLines: 1,
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (isCur)
-                                  const Icon(Icons.volume_up_rounded, color: AppColors.silver, size: 20),
+                                  Icon(Icons.volume_up_rounded, color: theme.accent, size: 20),
                                 const SizedBox(width: 8),
-                                const Icon(Icons.drag_handle_rounded, color: AppColors.mutedText, size: 20),
+                                Icon(Icons.drag_handle_rounded, color: theme.textDisabled, size: 20),
                               ],
                             ),
                             onTap: () {

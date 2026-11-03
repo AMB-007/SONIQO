@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/editable_audio_tags.dart';
 import '../models/song.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import '../widgets/music_player_scope.dart';
@@ -95,7 +94,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to pick image: $e'),
-            backgroundColor: AppColors.error,
+            backgroundColor: ThemeManager.instance.activeWorld.accentDeep,
           ),
         );
       }
@@ -124,7 +123,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
           scaffoldMessenger.showSnackBar(
             SnackBar(
               content: Text('Updated ${widget.batchSongs!.length} tracks successfully'),
-              backgroundColor: AppColors.secondarySurface,
+              backgroundColor: ThemeManager.instance.activeWorld.surfaceRaised,
             ),
           );
           nav.pop(true);
@@ -153,7 +152,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       ? 'Saved tags & audio file successfully'
                       : 'Saved metadata to SONIQO library',
                 ),
-                backgroundColor: AppColors.secondarySurface,
+                backgroundColor: ThemeManager.instance.activeWorld.surfaceRaised,
               ),
             );
             nav.pop(true);
@@ -161,7 +160,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
             scaffoldMessenger.showSnackBar(
               SnackBar(
                 content: Text(result.errorMessage ?? 'Could not save tags'),
-                backgroundColor: AppColors.error,
+                backgroundColor: ThemeManager.instance.activeWorld.accentDeep,
               ),
             );
           }
@@ -172,7 +171,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text('Save error: $e'),
-            backgroundColor: AppColors.error,
+            backgroundColor: ThemeManager.instance.activeWorld.accentDeep,
           ),
         );
       }
@@ -339,8 +338,8 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                         _newArtworkBytes = null;
                       });
                     },
-                    icon: Icon(Icons.delete_outline, size: 16, color: AppColors.error),
-                    label: Text('Remove Cover', style: TextStyle(color: AppColors.error, fontSize: 13)),
+                    icon: Icon(Icons.delete_outline, size: 16, color: world.accentDeep),
+                    label: Text('Remove Cover', style: TextStyle(color: world.accentDeep, fontSize: 13)),
                   ),
                 ],
               ],

@@ -202,6 +202,7 @@ class ThemePack {
 
   bool get isDark => brightness == Brightness.dark;
   bool get isLight => brightness == Brightness.light;
+  Color get accentContainer => secondaryAccent?.withAlpha(45) ?? accent.withAlpha(45);
 
   /// Returns the appropriate greeting string based on current skin level and time of day.
   String resolveGreeting(SkinLevel skinLevel, [DateTime? time]) {
@@ -322,6 +323,7 @@ class SoniqoTheme extends ThemeExtension<SoniqoTheme> {
 
   bool get isDark => pack.isDark;
   bool get isLight => pack.isLight;
+  Color get accentContainer => secondaryAccent?.withAlpha(45) ?? accent.withAlpha(45);
   String get headingFont => pack.headingFontFamily;
   String get bodyFont => pack.bodyFontFamily;
   DiscSkinType get discSkin => pack.discSkin;

@@ -14,6 +14,7 @@ Last Updated: 2026-11-03
 | **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **Completed** ✅ |
 | **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, M3U import/export, SAF tag editor, Widgets, Ambience, Crossfade) | **Completed** ✅ |
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Completed** ✅ |
+| **Theme Adaptation Polish** | Dynamic `context.soniqo` binding across all remaining screens, dialogs, sheets, and widgets; updated root release APK | **Completed** ✅ |
 
 ---
 

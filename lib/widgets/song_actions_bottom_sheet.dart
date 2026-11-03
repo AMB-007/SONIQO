@@ -19,15 +19,16 @@ class SongActionsBottomSheet {
   static void show(BuildContext context, Song song) {
     final controller = MusicPlayerScope.of(context);
     final isFavorite = controller.isFavorite(song.id);
+    final theme = context.soniqo;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.primarySurface,
+      backgroundColor: theme.surface,
       elevation: 0,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        side: BorderSide(color: AppColors.subtleBorder, width: 0.8),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: theme.border, width: 0.8),
       ),
       builder: (ctx) {
         return SafeArea(
@@ -43,7 +44,7 @@ class SongActionsBottomSheet {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: theme.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -66,8 +67,8 @@ class SongActionsBottomSheet {
                           children: [
                             Text(
                               song.title,
-                              style: const TextStyle(
-                                color: AppColors.primaryText,
+                              style: TextStyle(
+                                color: theme.textPrimary,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -77,8 +78,8 @@ class SongActionsBottomSheet {
                             const SizedBox(height: 2),
                             Text(
                               '${song.artist} • ${song.album}',
-                              style: const TextStyle(
-                                color: AppColors.secondaryText,
+                              style: TextStyle(
+                                color: theme.textSecondary,
                                 fontSize: 12.5,
                               ),
                               maxLines: 1,
@@ -91,7 +92,7 @@ class SongActionsBottomSheet {
                   ),
                 ),
 
-                const Divider(color: AppColors.divider, height: 16),
+                Divider(color: theme.border, height: 16),
 
                 // Actions List
                 _buildActionTile(
@@ -133,7 +134,7 @@ class SongActionsBottomSheet {
                 _buildActionTile(
                   ctx,
                   icon: isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                  iconColor: isFavorite ? AppColors.silver : AppColors.secondaryText,
+                  iconColor: isFavorite ? theme.accent : theme.textSecondary,
                   label: isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
                   onTap: () {
                     Navigator.of(ctx).pop();
@@ -173,13 +174,13 @@ class SongActionsBottomSheet {
                   },
                 ),
 
-                const Divider(color: AppColors.divider, height: 16),
+                Divider(color: theme.border, height: 16),
 
                 // Destructive Section: Remove vs Delete
                 _buildActionTile(
                   ctx,
                   icon: Icons.bookmark_remove_outlined,
-                  iconColor: AppColors.secondaryText,
+                  iconColor: theme.textSecondary,
                   label: 'Remove from SONIQO Library',
                   subtitle: 'Keeps audio file on device storage',
                   onTap: () {
@@ -190,8 +191,8 @@ class SongActionsBottomSheet {
                 _buildActionTile(
                   ctx,
                   icon: Icons.delete_forever_rounded,
-                  iconColor: AppColors.error,
-                  textColor: AppColors.error,
+                  iconColor: theme.accentDeep,
+                  textColor: theme.accentDeep,
                   label: 'Delete Audio File',
                   subtitle: 'Permanently deletes original file from device',
                   onTap: () {
@@ -216,15 +217,16 @@ class SongActionsBottomSheet {
     Color? textColor,
     required VoidCallback onTap,
   }) {
+    final theme = context.soniqo;
     return ListTile(
       dense: true,
       visualDensity: VisualDensity.compact,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
-      leading: Icon(icon, color: iconColor ?? AppColors.secondaryText, size: 22),
+      leading: Icon(icon, color: iconColor ?? theme.textSecondary, size: 22),
       title: Text(
         label,
         style: TextStyle(
-          color: textColor ?? AppColors.primaryText,
+          color: textColor ?? theme.textPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
@@ -232,7 +234,7 @@ class SongActionsBottomSheet {
       subtitle: subtitle != null
           ? Text(
               subtitle,
-              style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
+              style: TextStyle(color: theme.textDisabled, fontSize: 11),
             )
           : null,
       onTap: onTap,
@@ -244,21 +246,22 @@ class SongActionsBottomSheet {
     final controller = MusicPlayerScope.of(context);
     bool excludeFromRescan = true;
 
+    final theme = context.soniqo;
     showDialog(
       context: context,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              backgroundColor: AppColors.elevatedSurface,
+              backgroundColor: theme.surfaceRaised,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.card),
-                side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+                side: BorderSide(color: theme.border, width: 1),
               ),
-              title: const Text(
+              title: Text(
                 'Remove from SONIQO?',
                 style: TextStyle(
-                  color: AppColors.primaryText,
+                  color: theme.textPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
                 ),
@@ -269,24 +272,24 @@ class SongActionsBottomSheet {
                 children: [
                   Text(
                     'This removes "${song.title}" from your music library, playlists, and history.',
-                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 13.5, height: 1.4),
+                    style: TextStyle(color: theme.textSecondary, fontSize: 13.5, height: 1.4),
                   ),
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.primarySurface,
+                      color: theme.surface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                      border: Border.all(color: theme.border, width: 0.8),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.shield_outlined, color: AppColors.silver, size: 18),
-                        SizedBox(width: 8),
+                        Icon(Icons.shield_outlined, color: theme.accent, size: 18),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Your original audio file will remain safe on your device.',
-                            style: TextStyle(color: AppColors.primaryText, fontSize: 11.5, fontWeight: FontWeight.w500),
+                            style: TextStyle(color: theme.textPrimary, fontSize: 11.5, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],
@@ -297,11 +300,11 @@ class SongActionsBottomSheet {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: excludeFromRescan,
-                    activeColor: AppColors.silver,
-                    checkColor: AppColors.primaryBackground,
-                    title: const Text(
+                    activeColor: theme.accent,
+                    checkColor: theme.onAccent,
+                    title: Text(
                       'Do not re-import during future scans',
-                      style: TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+                      style: TextStyle(color: theme.textSecondary, fontSize: 12.5),
                     ),
                     onChanged: (val) {
                       setState(() => excludeFromRescan = val ?? true);
@@ -312,13 +315,13 @@ class SongActionsBottomSheet {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                  child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primarySurface,
-                    foregroundColor: AppColors.primaryText,
-                    side: const BorderSide(color: AppColors.subtleBorder),
+                    backgroundColor: theme.surface,
+                    foregroundColor: theme.textPrimary,
+                    side: BorderSide(color: theme.border),
                   ),
                   onPressed: () {
                     Navigator.of(ctx).pop();
@@ -342,24 +345,25 @@ class SongActionsBottomSheet {
     final controller = MusicPlayerScope.of(context);
     final filePath = song.filePath ?? 'Unknown path';
 
+    final theme = context.soniqo;
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.elevatedSurface,
+          backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
-            side: const BorderSide(color: AppColors.error, width: 1.2),
+            side: BorderSide(color: theme.accentDeep, width: 1.2),
           ),
           title: Row(
             children: [
-              const Icon(Icons.warning_rounded, color: AppColors.error, size: 24),
+              Icon(Icons.warning_rounded, color: theme.accentDeep, size: 24),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Delete "${song.title}"?',
-                  style: const TextStyle(
-                    color: AppColors.primaryText,
+                  style: TextStyle(
+                    color: theme.textPrimary,
                     fontWeight: FontWeight.w700,
                     fontSize: 18,
                   ),
@@ -375,28 +379,28 @@ class SongActionsBottomSheet {
             children: [
               Text(
                 'This permanently deletes the selected audio file from device storage:',
-                style: const TextStyle(color: AppColors.secondaryText, fontSize: 13.5, height: 1.4),
+                style: TextStyle(color: theme.textSecondary, fontSize: 13.5, height: 1.4),
               ),
               const SizedBox(height: 10),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryBackground,
+                  color: theme.background,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                  border: Border.all(color: theme.border, width: 0.8),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       song.title,
-                      style: const TextStyle(color: AppColors.primaryText, fontSize: 13, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: theme.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       filePath,
-                      style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
+                      style: TextStyle(color: theme.textDisabled, fontSize: 11),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -404,21 +408,21 @@ class SongActionsBottomSheet {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'This action cannot be undone. The file will be removed from your phone storage permanently.',
-                style: TextStyle(color: AppColors.error, fontSize: 11.5, fontWeight: FontWeight.w500),
+                style: TextStyle(color: theme.accentDeep, fontSize: 11.5, fontWeight: FontWeight.w500),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
-                foregroundColor: AppColors.onAccent,
+                backgroundColor: theme.accentDeep,
+                foregroundColor: theme.onAccent,
               ),
               onPressed: () async {
                 Navigator.of(ctx).pop();
@@ -444,47 +448,49 @@ class SongActionsBottomSheet {
   static void _showAddToPlaylistDialog(BuildContext context, Song song) {
     final controller = MusicPlayerScope.of(context);
     final playlists = controller.playlists;
+    final theme = context.soniqo;
 
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.elevatedSurface,
+          backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
-            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+            side: BorderSide(color: theme.border, width: 1),
           ),
-          title: const Text(
+          title: Text(
             'Add to Playlist',
-            style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700),
+            style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700),
           ),
           content: SizedBox(
             width: double.maxFinite,
             child: playlists.isEmpty
-                ? const Text(
+                ? Text(
                     'No playlists found. Create one first.',
-                    style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                    style: TextStyle(color: theme.textSecondary, fontSize: 13),
                   )
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: playlists.length,
-                    separatorBuilder: (_, _) => const Divider(color: AppColors.subtleBorder, height: 1),
+                    separatorBuilder: (_, _) => Divider(color: theme.border, height: 1),
                     itemBuilder: (c, i) {
                       final p = playlists[i];
                       final alreadyIn = p.songs.any((s) => s.id == song.id);
+                      final theme = context.soniqo;
                       return ListTile(
                         dense: true,
-                        leading: const Icon(Icons.playlist_play_rounded, color: AppColors.silver),
+                        leading: Icon(Icons.playlist_play_rounded, color: theme.accent),
                         title: Text(
                           p.name,
-                          style: const TextStyle(color: AppColors.primaryText, fontSize: 14),
+                          style: TextStyle(color: theme.textPrimary, fontSize: 14),
                         ),
                         subtitle: Text(
                           '${p.songs.length} track${p.songs.length == 1 ? '' : 's'}',
-                          style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
+                          style: TextStyle(color: theme.textSecondary, fontSize: 11),
                         ),
                         trailing: alreadyIn
-                            ? const Icon(Icons.check_rounded, color: AppColors.silver, size: 18)
+                            ? Icon(Icons.check_rounded, color: theme.accent, size: 18)
                             : null,
                         onTap: () {
                           controller.addSongToPlaylist(p.id, song);
@@ -500,7 +506,7 @@ class SongActionsBottomSheet {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text('Cancel', style: TextStyle(color: context.soniqo.textSecondary)),
             ),
             TextButton(
               onPressed: () {
@@ -510,7 +516,7 @@ class SongActionsBottomSheet {
                   builder: (_) => const CreatePlaylistDialog(),
                 );
               },
-              child: const Text('New Playlist', style: TextStyle(color: AppColors.silver)),
+              child: Text('New Playlist', style: TextStyle(color: context.soniqo.accent)),
             ),
           ],
         );
@@ -519,44 +525,45 @@ class SongActionsBottomSheet {
   }
 
   static void _showSongDetailsDialog(BuildContext context, Song song) {
+    final theme = context.soniqo;
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.elevatedSurface,
+          backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.card),
-            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+            side: BorderSide(color: theme.border, width: 1),
           ),
-          title: const Text(
+          title: Text(
             'Track Details',
-            style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700),
+            style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700),
           ),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildDetailRow('Title', song.title),
-                _buildDetailRow('Artist', song.artist),
-                _buildDetailRow('Album', song.album),
-                _buildDetailRow('Duration', song.formattedDuration),
-                _buildDetailRow('Format', song.fileFormat),
+                _buildDetailRow(theme, 'Title', song.title),
+                _buildDetailRow(theme, 'Artist', song.artist),
+                _buildDetailRow(theme, 'Album', song.album),
+                _buildDetailRow(theme, 'Duration', song.formattedDuration),
+                _buildDetailRow(theme, 'Format', song.fileFormat),
                 if (song.fileSizeBytes != null)
-                  _buildDetailRow('Size', '${(song.fileSizeBytes! / (1024 * 1024)).toStringAsFixed(2)} MB'),
+                  _buildDetailRow(theme, 'Size', '${(song.fileSizeBytes! / (1024 * 1024)).toStringAsFixed(2)} MB'),
                 if (song.filePath != null)
-                  _buildDetailRow('File Path', song.filePath!),
+                  _buildDetailRow(theme, 'File Path', song.filePath!),
                 if (song.language != null && song.language!.isNotEmpty)
-                  _buildDetailRow('Language', song.displayLanguage),
+                  _buildDetailRow(theme, 'Language', song.displayLanguage),
                 if (song.genres.isNotEmpty)
-                  _buildDetailRow('Genres', song.genres.join(', ')),
+                  _buildDetailRow(theme, 'Genres', song.genres.join(', ')),
               ],
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Close', style: TextStyle(color: AppColors.silver)),
+              child: Text('Close', style: TextStyle(color: theme.accent)),
             ),
           ],
         );
@@ -564,7 +571,7 @@ class SongActionsBottomSheet {
     );
   }
 
-  static Widget _buildDetailRow(String label, String value) {
+  static Widget _buildDetailRow(SoniqoTheme theme, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -572,12 +579,12 @@ class SongActionsBottomSheet {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(color: AppColors.mutedText, fontSize: 10, letterSpacing: 0.8),
+            style: TextStyle(color: theme.textDisabled, fontSize: 10, letterSpacing: 0.8),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: const TextStyle(color: AppColors.primaryText, fontSize: 13),
+            style: TextStyle(color: theme.textPrimary, fontSize: 13),
           ),
         ],
       ),
@@ -586,6 +593,7 @@ class SongActionsBottomSheet {
 
   static void _showAssignMoodDialog(BuildContext context, Song song) {
     final controller = MusicPlayerScope.read(context);
+    final theme = context.soniqo;
     final selectedMoods = Set<String>.from(song.moods);
     const availableMoods = [
       'Chill',
@@ -608,21 +616,20 @@ class SongActionsBottomSheet {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setState) {
-            final activeWorld = ThemeManager.instance.activeWorld;
             return AlertDialog(
-              backgroundColor: activeWorld.surfaceRaised,
+              backgroundColor: theme.surfaceRaised,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: activeWorld.border, width: 1),
+                side: BorderSide(color: theme.border, width: 1),
               ),
               title: Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: activeWorld.accent, size: 20),
+                  Icon(Icons.auto_awesome_rounded, color: theme.accent, size: 20),
                   const SizedBox(width: 8),
-                  const Text(
+                  Text(
                     'Assign Moods',
                     style: TextStyle(
-                      color: AppColors.primaryText,
+                      color: theme.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -636,8 +643,8 @@ class SongActionsBottomSheet {
                   children: [
                     Text(
                       'Tag "${song.title}" to fine-tune offline smart mixes & weighted shuffle.',
-                      style: const TextStyle(
-                        color: AppColors.secondaryText,
+                      style: TextStyle(
+                        color: theme.textSecondary,
                         fontSize: 12.5,
                       ),
                     ),
@@ -651,19 +658,19 @@ class SongActionsBottomSheet {
                           label: Text(
                             mood,
                             style: TextStyle(
-                              color: isSel ? AppColors.pureBlack : AppColors.primaryText,
+                              color: isSel ? theme.onAccent : theme.textPrimary,
                               fontSize: 12,
                               fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                             ),
                           ),
                           selected: isSel,
-                          selectedColor: activeWorld.accent,
-                          backgroundColor: activeWorld.surface,
-                          checkmarkColor: AppColors.pureBlack,
+                          selectedColor: theme.accent,
+                          backgroundColor: theme.surface,
+                          checkmarkColor: theme.onAccent,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                             side: BorderSide(
-                              color: isSel ? activeWorld.accent : activeWorld.border,
+                              color: isSel ? theme.accent : theme.border,
                               width: 0.8,
                             ),
                           ),
@@ -686,12 +693,12 @@ class SongActionsBottomSheet {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                  child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: activeWorld.accent,
-                    foregroundColor: AppColors.pureBlack,
+                    backgroundColor: theme.accent,
+                    foregroundColor: theme.onAccent,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -701,10 +708,10 @@ class SongActionsBottomSheet {
                     Navigator.of(ctx).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        backgroundColor: activeWorld.surfaceRaised,
+                        backgroundColor: theme.surfaceRaised,
                         content: Text(
                           'Updated mood tags for "${song.title}"',
-                          style: const TextStyle(color: AppColors.primaryText),
+                          style: TextStyle(color: theme.textPrimary),
                         ),
                         duration: const Duration(seconds: 2),
                       ),

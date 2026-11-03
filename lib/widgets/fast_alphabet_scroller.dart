@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 
 /// Reusable Fast Alphabetical Scroller widget.
 /// Provides a draggable vertical A–Z strip on the right edge,
@@ -168,7 +168,7 @@ class _FastAlphabetScrollerState<T> extends State<FastAlphabetScroller<T>> {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   decoration: BoxDecoration(
                     color: _isDragging
-                        ? AppColors.primaryBackground.withValues(alpha: 0.7)
+                        ? context.soniqo.background.withValues(alpha: 0.7)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -184,10 +184,10 @@ class _FastAlphabetScrollerState<T> extends State<FastAlphabetScroller<T>> {
                             letter,
                             style: TextStyle(
                               color: isSelected
-                                  ? AppColors.silver
+                                  ? context.soniqo.accent
                                   : isPresent
-                                      ? AppColors.secondaryText
-                                      : AppColors.mutedText.withValues(alpha: 0.35),
+                                      ? context.soniqo.textSecondary
+                                      : context.soniqo.textDisabled.withValues(alpha: 0.35),
                               fontSize: isSelected ? 11 : 9,
                               fontWeight: isSelected || isPresent
                                   ? FontWeight.w700
@@ -211,12 +211,12 @@ class _FastAlphabetScrollerState<T> extends State<FastAlphabetScroller<T>> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: AppColors.elevatedSurface,
+                    color: context.soniqo.surfaceRaised,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.silver, width: 1.5),
+                    border: Border.all(color: context.soniqo.accent, width: 1.5),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.background.withValues(alpha: 0.4),
+                        color: context.soniqo.background.withValues(alpha: 0.4),
                         blurRadius: 10,
                         offset: const Offset(-2, 2),
                       ),
@@ -225,8 +225,8 @@ class _FastAlphabetScrollerState<T> extends State<FastAlphabetScroller<T>> {
                   alignment: Alignment.center,
                   child: Text(
                     _selectedLetter!,
-                    style: const TextStyle(
-                      color: AppColors.primaryText,
+                    style: TextStyle(
+                      color: context.soniqo.textPrimary,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                     ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import '../utils/app_strings.dart';
@@ -32,18 +31,20 @@ class HomeView extends StatelessWidget {
     final albums = controller.albumMap;
     final artists = controller.artistMap;
 
+    final theme = context.soniqo;
+
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       appBar: AppBar(
-        backgroundColor: AppColors.primaryBackground,
+        backgroundColor: theme.background,
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 18,
         title: Row(
           children: [
-            const SoniqoEmblem(
+            SoniqoEmblem(
               size: 24,
-              color: AppColors.primaryText,
+              color: theme.textPrimary,
               showOrbitalRing: true,
             ),
             const SizedBox(width: 10),
@@ -58,8 +59,8 @@ class HomeView extends StatelessWidget {
                 ),
                 Text(
                   greeting,
-                  style: const TextStyle(
-                    color: AppColors.mutedText,
+                  style: TextStyle(
+                    color: theme.textSecondary,
                     fontSize: 11,
                     letterSpacing: 0.2,
                   ),
@@ -70,12 +71,12 @@ class HomeView extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search_rounded, color: AppColors.primaryText, size: 22),
+            icon: Icon(Icons.search_rounded, color: theme.textPrimary, size: 22),
             tooltip: 'Search Library',
             onPressed: () => controller.setNavIndex(1),
           ),
           IconButton(
-            icon: const Icon(Icons.drive_folder_upload_rounded, color: AppColors.silver, size: 22),
+            icon: Icon(Icons.drive_folder_upload_rounded, color: theme.accent, size: 22),
             tooltip: 'Import Music',
             onPressed: () {
               showDialog(
@@ -94,16 +95,16 @@ class HomeView extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const SoniqoEmblem(
+                    SoniqoEmblem(
                       size: 68,
-                      color: AppColors.silver,
+                      color: theme.accent,
                       showOrbitalRing: true,
                     ),
                     const SizedBox(height: 22),
-                    const Text(
+                    Text(
                       'Your Music Library is Quiet',
                       style: TextStyle(
-                        color: AppColors.primaryText,
+                        color: theme.textPrimary,
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.3,
@@ -111,10 +112,10 @@ class HomeView extends StatelessWidget {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'SONIQO operates 100% offline. Import your local MP3, FLAC, WAV, M4A, or AAC audio tracks to begin listening.',
                       style: TextStyle(
-                        color: AppColors.secondaryText,
+                        color: theme.textSecondary,
                         fontSize: 13,
                         height: 1.45,
                       ),
@@ -123,16 +124,16 @@ class HomeView extends StatelessWidget {
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.elevatedSurface,
-                        foregroundColor: AppColors.primaryText,
+                        backgroundColor: theme.surfaceRaised,
+                        foregroundColor: theme.textPrimary,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
-                          side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+                          side: BorderSide(color: theme.border, width: 1),
                         ),
                       ),
-                      icon: const Icon(Icons.drive_folder_upload_rounded, color: AppColors.silver, size: 18),
+                      icon: Icon(Icons.drive_folder_upload_rounded, color: theme.accent, size: 18),
                       label: const Text('Import Music Folder', style: TextStyle(fontWeight: FontWeight.w600)),
                       onPressed: () {
                         showDialog(
@@ -285,9 +286,9 @@ class HomeView extends StatelessWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    color: AppColors.elevatedSurface,
+                                    color: theme.surfaceRaised,
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                                    border: Border.all(color: theme.border, width: 0.8),
                                   ),
                                   child: Row(
                                     children: [
@@ -295,36 +296,36 @@ class HomeView extends StatelessWidget {
                                         width: 44,
                                         height: 44,
                                         decoration: BoxDecoration(
-                                          color: AppColors.secondarySurface,
+                                          color: theme.surface,
                                           borderRadius: BorderRadius.circular(8),
                                         ),
-                                        child: const Icon(Icons.playlist_add_rounded, color: AppColors.silver, size: 24),
+                                        child: Icon(Icons.playlist_add_rounded, color: theme.accent, size: 24),
                                       ),
                                       const SizedBox(width: 14),
-                                      const Expanded(
+                                      Expanded(
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'Create your first playlist',
                                               style: TextStyle(
-                                                color: AppColors.primaryText,
+                                                color: theme.textPrimary,
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
-                                            SizedBox(height: 2),
+                                            const SizedBox(height: 2),
                                             Text(
                                               'Organize your favorite music into custom mixes',
                                               style: TextStyle(
-                                                color: AppColors.secondaryText,
+                                                color: theme.textSecondary,
                                                 fontSize: 12,
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+                                      Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
                                     ],
                                   ),
                                 ),
@@ -422,8 +423,8 @@ class HomeView extends StatelessWidget {
                                   width: 88,
                                   child: Text(
                                     artistName,
-                                    style: const TextStyle(
-                                      color: AppColors.primaryText,
+                                    style: TextStyle(
+                                      color: theme.textPrimary,
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -462,10 +463,10 @@ class HomeView extends StatelessWidget {
                 children: [
                   Icon(Icons.auto_awesome_rounded, size: 16, color: context.soniqo.accent),
                   const SizedBox(width: 6),
-                  const Text(
+                  Text(
                     'Mood & Smart Mixes',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: context.soniqo.textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
@@ -473,10 +474,10 @@ class HomeView extends StatelessWidget {
                   ),
                 ],
               ),
-              const Text(
+              Text(
                 'Offline Rules',
                 style: TextStyle(
-                  color: AppColors.textDisabled,
+                  color: context.soniqo.textDisabled,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
@@ -517,8 +518,8 @@ class HomeView extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             isSurprise ? 'Tuned to Surprise Mix' : 'Tuned to $chip Mix',
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
+                            style: TextStyle(
+                              color: context.soniqo.textPrimary,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
@@ -559,7 +560,7 @@ class HomeView extends StatelessWidget {
                         style: TextStyle(
                           color: isCurrentlyPlayingMood
                               ? context.soniqo.accent
-                              : (isSurprise ? context.soniqo.accent : AppColors.textPrimary),
+                              : (isSurprise ? context.soniqo.accent : context.soniqo.textPrimary),
                           fontSize: 12,
                           fontWeight: (isCurrentlyPlayingMood || isSurprise)
                               ? FontWeight.w700
@@ -585,6 +586,7 @@ class HomeView extends StatelessWidget {
     final isPlaying = controller.isPlaying;
     final pos = controller.currentPosition;
     final dur = controller.currentDuration > Duration.zero ? controller.currentDuration : song.duration;
+    final theme = context.soniqo;
     final progress = dur.inMilliseconds > 0 ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0) : 0.0;
 
     return InkWell(
@@ -597,21 +599,21 @@ class HomeView extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.elevatedSurface,
+          color: theme.surfaceRaised,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+          border: Border.all(color: theme.border, width: 0.8),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.play_circle_outline_rounded, size: 14, color: AppColors.silver),
+                Icon(Icons.play_circle_outline_rounded, size: 14, color: theme.accent),
                 const SizedBox(width: 6),
                 Text(
                   'CONTINUE LISTENING',
-                  style: const TextStyle(
-                    color: AppColors.silver,
+                  style: TextStyle(
+                    color: theme.accent,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
@@ -621,10 +623,10 @@ class HomeView extends StatelessWidget {
                 if (dur > Duration.zero)
                   Text(
                     '${_formatDuration(pos)} / ${_formatDuration(dur)}',
-                    style: const TextStyle(
-                      color: AppColors.mutedText,
+                    style: TextStyle(
+                      color: theme.textSecondary,
                       fontSize: 11,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
               ],
@@ -645,8 +647,8 @@ class HomeView extends StatelessWidget {
                     children: [
                       Text(
                         song.title,
-                        style: const TextStyle(
-                          color: AppColors.primaryText,
+                        style: TextStyle(
+                          color: theme.textPrimary,
                           fontSize: 15.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,
@@ -657,8 +659,8 @@ class HomeView extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         '${song.artist} • ${song.album}',
-                        style: const TextStyle(
-                          color: AppColors.secondaryText,
+                        style: TextStyle(
+                          color: theme.textSecondary,
                           fontSize: 12.5,
                         ),
                         maxLines: 1,
@@ -670,7 +672,7 @@ class HomeView extends StatelessWidget {
                 IconButton(
                   icon: Icon(
                     isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                    color: AppColors.silver,
+                    color: theme.accent,
                     size: 40,
                   ),
                   tooltip: isPlaying ? 'Pause' : 'Play',
@@ -684,8 +686,8 @@ class HomeView extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 2.5,
-                backgroundColor: AppColors.secondarySurface,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.silver),
+                backgroundColor: theme.surface,
+                valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
               ),
             ),
           ],

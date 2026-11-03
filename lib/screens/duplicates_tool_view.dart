@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 
@@ -101,47 +101,48 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
 
   Future<void> _excludeSong(BuildContext context, MusicPlayerController controller, Song song) async {
     await controller.removeSongFromLibrary(song, excludeFromFutureScans: true);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Excluded "${song.title}" from library.'),
-          backgroundColor: AppColors.elevatedSurface,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _scanDuplicates();
-    }
+    if (!context.mounted) return;
+    final theme = context.soniqo;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Excluded "${song.title}" from library.'),
+        backgroundColor: theme.surfaceRaised,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    _scanDuplicates();
   }
 
   Future<void> _confirmAndDeleteSong(BuildContext context, MusicPlayerController controller, Song song) async {
+    final theme = context.soniqo;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.elevatedSurface,
+        backgroundColor: theme.surfaceRaised,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+          side: BorderSide(color: theme.border, width: 1),
         ),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 24),
-            SizedBox(width: 8),
-            Text('Delete File?', style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700)),
+            Icon(Icons.warning_amber_rounded, color: theme.accentDeep, size: 24),
+            const SizedBox(width: 8),
+            Text('Delete File?', style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700)),
           ],
         ),
         content: Text(
           'Are you sure you want to permanently delete "${song.title}"?\n\nFile:\n${song.filePath ?? 'Unknown location'}\n\nThis action cannot be undone.',
-          style: const TextStyle(color: AppColors.secondaryText, fontSize: 13.5, height: 1.4),
+          style: TextStyle(color: theme.textSecondary, fontSize: 13.5, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+            child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: AppColors.onAccent,
+              backgroundColor: theme.accentDeep,
+              foregroundColor: theme.onAccent,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete Permanently'),
@@ -156,7 +157,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(success ? 'Deleted "${song.title}" file from storage.' : 'Could not delete file.'),
-            backgroundColor: AppColors.elevatedSurface,
+            backgroundColor: theme.surfaceRaised,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -176,11 +177,12 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
       totalExtraCopies += g.duplicates.length;
     }
 
+    final theme = context.soniqo;
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       appBar: PremiumAppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.primaryText),
+          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -188,7 +190,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
         subtitle: 'Detect & Clean Duplicate Copies',
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: AppColors.silver),
+            icon: Icon(Icons.refresh_rounded, color: theme.accent),
             tooltip: 'Rescan',
             onPressed: () {
               setState(() => _isScanning = true);
@@ -198,7 +200,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
         ],
       ),
       body: _isScanning
-          ? const Center(child: CircularProgressIndicator(color: AppColors.porcelain))
+          ? Center(child: CircularProgressIndicator(color: theme.accent))
           : _duplicateGroups.isEmpty
               ? Center(
                   child: Padding(
@@ -209,20 +211,20 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                         Container(
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: AppColors.secondarySurface,
+                            color: theme.surface,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.check_circle_outline_rounded, size: 54, color: AppColors.silver),
+                          child: Icon(Icons.check_circle_outline_rounded, size: 54, color: theme.accent),
                         ),
                         const SizedBox(height: 18),
-                        const Text(
+                        Text(
                           'No Duplicates Found',
-                          style: TextStyle(color: AppColors.primaryText, fontSize: 18, fontWeight: FontWeight.w700),
+                          style: TextStyle(color: theme.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Your local music library is clean and unique. No matching content hashes or track titles were detected.',
-                          style: TextStyle(color: AppColors.secondaryText, fontSize: 13, height: 1.4),
+                          style: TextStyle(color: theme.textSecondary, fontSize: 13, height: 1.4),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -237,19 +239,19 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppColors.elevatedSurface,
+                        color: theme.surfaceRaised,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                        border: Border.all(color: theme.border, width: 0.8),
                       ),
                       child: Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppColors.secondarySurface,
+                              color: theme.surface,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.copy_rounded, color: AppColors.porcelain, size: 24),
+                            child: Icon(Icons.copy_rounded, color: theme.accent, size: 24),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -258,8 +260,8 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                               children: [
                                 Text(
                                   '$totalExtraCopies Extra ${totalExtraCopies == 1 ? "Copy" : "Copies"} Found',
-                                  style: const TextStyle(
-                                    color: AppColors.primaryText,
+                                  style: TextStyle(
+                                    color: theme.textPrimary,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -267,7 +269,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                                 const SizedBox(height: 2),
                                 Text(
                                   'Wasted storage: ${_formatBytes(totalExtraBytes)} across ${_duplicateGroups.length} groups',
-                                  style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                                  style: TextStyle(color: theme.textSecondary, fontSize: 12),
                                 ),
                               ],
                             ),
@@ -282,9 +284,9 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: AppColors.elevatedSurface,
+                          color: theme.surfaceRaised,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                          border: Border.all(color: theme.border, width: 0.8),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,8 +301,8 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                                       children: [
                                         Text(
                                           group.primary.title,
-                                          style: const TextStyle(
-                                            color: AppColors.primaryText,
+                                          style: TextStyle(
+                                            color: theme.textPrimary,
                                             fontSize: 14.5,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -309,7 +311,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                                         ),
                                         Text(
                                           group.primary.artist,
-                                          style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                                          style: TextStyle(color: theme.textSecondary, fontSize: 12),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -319,41 +321,41 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppColors.secondarySurface,
+                                      color: theme.surface,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
                                       '${group.duplicates.length + 1} tracks',
-                                      style: const TextStyle(color: AppColors.silver, fontSize: 11, fontWeight: FontWeight.w600),
+                                      style: TextStyle(color: theme.accent, fontSize: 11, fontWeight: FontWeight.w600),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const Divider(color: AppColors.subtleBorder, height: 1),
+                            Divider(color: theme.border, height: 1),
 
                             // Primary Track (Original to keep)
                             ListTile(
                               leading: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: AppColors.porcelain.withAlpha(40),
+                                  color: theme.accent.withAlpha(40),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'KEEP',
-                                  style: TextStyle(color: AppColors.porcelain, fontSize: 10, fontWeight: FontWeight.w800),
+                                  style: TextStyle(color: theme.accent, fontSize: 10, fontWeight: FontWeight.w800),
                                 ),
                               ),
                               title: Text(
                                 group.primary.filePath != null ? File(group.primary.filePath!).path.split(Platform.pathSeparator).last : 'Original Copy',
-                                style: const TextStyle(color: AppColors.primaryText, fontSize: 12.5, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: theme.textPrimary, fontSize: 12.5, fontWeight: FontWeight.w600),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               subtitle: Text(
                                 '${group.primary.fileFormat} • ${_formatBytes(group.primary.fileSizeBytes ?? 0)}',
-                                style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
+                                style: TextStyle(color: theme.textDisabled, fontSize: 11),
                               ),
                               dense: true,
                             ),
@@ -361,41 +363,41 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                             // Duplicates list
                             ...group.duplicates.map((dup) {
                               return Container(
-                                decoration: const BoxDecoration(
-                                  border: Border(top: BorderSide(color: AppColors.subtleBorder, width: 0.5)),
+                                decoration: BoxDecoration(
+                                  border: Border(top: BorderSide(color: theme.border, width: 0.5)),
                                 ),
                                 child: ListTile(
                                   leading: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: AppColors.secondarySurface,
+                                      color: theme.surface,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
-                                    child: const Text(
+                                    child: Text(
                                       'COPY',
-                                      style: TextStyle(color: AppColors.mutedText, fontSize: 10, fontWeight: FontWeight.w700),
+                                      style: TextStyle(color: theme.textDisabled, fontSize: 10, fontWeight: FontWeight.w700),
                                     ),
                                   ),
                                   title: Text(
                                     dup.filePath != null ? File(dup.filePath!).path.split(Platform.pathSeparator).last : 'Duplicate Copy',
-                                    style: const TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+                                    style: TextStyle(color: theme.textSecondary, fontSize: 12.5),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   subtitle: Text(
                                     '${dup.fileFormat} • ${_formatBytes(dup.fileSizeBytes ?? 0)}',
-                                    style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
+                                    style: TextStyle(color: theme.textDisabled, fontSize: 11),
                                   ),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       IconButton(
-                                        icon: const Icon(Icons.visibility_off_rounded, size: 18, color: AppColors.silver),
+                                        icon: Icon(Icons.visibility_off_rounded, size: 18, color: theme.accent),
                                         tooltip: 'Exclude from Library',
                                         onPressed: () => _excludeSong(context, controller, dup),
                                       ),
                                       IconButton(
-                                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.error),
+                                        icon: Icon(Icons.delete_outline_rounded, size: 18, color: theme.accentDeep),
                                         tooltip: 'Delete File',
                                         onPressed: () => _confirmAndDeleteSong(context, controller, dup),
                                       ),

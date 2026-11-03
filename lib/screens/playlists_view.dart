@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/playlist.dart';
-import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import '../utils/app_strings.dart';
 import '../widgets/create_playlist_dialog.dart';
 import '../widgets/music_player_scope.dart';
@@ -44,19 +44,20 @@ class _PlaylistsViewState extends State<PlaylistsView> {
       }
     }
 
+    final theme = context.soniqo;
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       appBar: PremiumAppBar(
         title: 'Playlists',
         subtitle: AppStrings.playlists(playlists.length),
         actions: [
           IconButton(
-            icon: const Icon(Icons.file_download_outlined, color: AppColors.silver, size: 22),
+            icon: Icon(Icons.file_download_outlined, color: theme.accent, size: 22),
             tooltip: 'Import M3U Playlist',
             onPressed: () => _showImportM3uDialog(context, controller),
           ),
           IconButton(
-            icon: const Icon(Icons.add_rounded, color: AppColors.silver, size: 26),
+            icon: Icon(Icons.add_rounded, color: theme.accent, size: 26),
             tooltip: 'Create Playlist',
             onPressed: () {
               showDialog(
@@ -100,11 +101,11 @@ class _PlaylistsViewState extends State<PlaylistsView> {
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
-                  color: AppColors.elevatedSurface,
+                  color: theme.surfaceRaised,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: AppColors.subtleBorder, width: 0.8),
+                    side: BorderSide(color: theme.border, width: 0.8),
                   ),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -117,8 +118,8 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                     ),
                     title: Text(
                       pl.name,
-                      style: const TextStyle(
-                        color: AppColors.primaryText,
+                      style: TextStyle(
+                        color: theme.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -127,19 +128,19 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                     ),
                     subtitle: Text(
                       '${AppStrings.songs(pl.songs.length)}${durationStr.isNotEmpty ? ' • $durationStr' : ''}',
-                      style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                      style: TextStyle(color: theme.textSecondary, fontSize: 12),
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (pl.songs.isNotEmpty)
                           IconButton(
-                            icon: const Icon(Icons.play_circle_filled_rounded, color: AppColors.silver, size: 28),
+                            icon: Icon(Icons.play_circle_filled_rounded, color: theme.accent, size: 28),
                             tooltip: 'Play Playlist',
                             onPressed: () => controller.playAll(pl.songs),
                           ),
                         IconButton(
-                          icon: const Icon(Icons.more_vert_rounded, color: AppColors.secondaryText, size: 20),
+                          icon: Icon(Icons.more_vert_rounded, color: theme.textSecondary, size: 20),
                           tooltip: 'Options',
                           onPressed: () => _showPlaylistOptions(context, controller, pl),
                         ),
@@ -160,6 +161,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     MusicPlayerController controller,
     Playlist playlist,
   ) {
+    final theme = context.soniqo;
     final firstSong = playlist.songs.isNotEmpty ? playlist.songs.first : null;
     final firstArtwork = firstSong?.artworkPath;
     final firstBytes = firstSong?.artworkBytes;
@@ -169,10 +171,10 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: theme.background,
       appBar: PremiumAppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.primaryText),
+          icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
           tooltip: 'Back to Playlists',
           onPressed: () => setState(() => _selectedPlaylistId = null),
         ),
@@ -180,12 +182,12 @@ class _PlaylistsViewState extends State<PlaylistsView> {
         subtitle: AppStrings.songs(playlist.songs.length),
         actions: [
           IconButton(
-            icon: const Icon(Icons.shuffle_rounded, color: AppColors.silver),
+            icon: Icon(Icons.shuffle_rounded, color: theme.accent),
             tooltip: 'Shuffle Play',
             onPressed: playlist.songs.isNotEmpty ? () => controller.shufflePlay(playlist.songs) : null,
           ),
           IconButton(
-            icon: const Icon(Icons.more_vert_rounded, color: AppColors.secondaryText),
+            icon: Icon(Icons.more_vert_rounded, color: theme.textSecondary),
             tooltip: 'Options',
             onPressed: () => _showPlaylistOptions(context, controller, playlist),
           ),
@@ -210,7 +212,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 // Header card
                 Container(
                   padding: const EdgeInsets.all(16),
-                  color: AppColors.secondaryBackground,
+                  color: theme.surface,
                   child: Row(
                     children: [
                       PremiumArtwork(
@@ -227,8 +229,8 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                           children: [
                             Text(
                               playlist.name,
-                              style: const TextStyle(
-                                color: AppColors.primaryText,
+                              style: TextStyle(
+                                color: theme.textPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -238,7 +240,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                             const SizedBox(height: 4),
                             Text(
                               '${AppStrings.songs(playlist.songs.length)} • ${_formatTotalDuration(totalDuration)}',
-                              style: const TextStyle(color: AppColors.secondaryText, fontSize: 12),
+                              style: TextStyle(color: theme.textSecondary, fontSize: 12),
                             ),
                             const SizedBox(height: 10),
                             Row(
@@ -247,8 +249,8 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
                                   label: const Text('Play'),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.porcelain,
-                                    foregroundColor: AppColors.primaryBackground,
+                                    backgroundColor: theme.accent,
+                                    foregroundColor: theme.onAccent,
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                     textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                                     elevation: 0,
@@ -260,10 +262,10 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                 ),
                                 const SizedBox(width: 8),
                                 OutlinedButton.icon(
-                                  icon: const Icon(Icons.shuffle_rounded, size: 16, color: AppColors.silver),
-                                  label: const Text('Shuffle', style: TextStyle(color: AppColors.silver, fontSize: 13)),
+                                  icon: Icon(Icons.shuffle_rounded, size: 16, color: theme.accent),
+                                  label: Text('Shuffle', style: TextStyle(color: theme.accent, fontSize: 13)),
                                   style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: AppColors.silver),
+                                    side: BorderSide(color: theme.accent),
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                   ),
                                   onPressed: () {
@@ -279,7 +281,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                     ],
                   ),
                 ),
-                const Divider(color: AppColors.subtleBorder, height: 1),
+                Divider(color: theme.border, height: 1),
 
                 // Reorderable list of tracks
                 Expanded(
@@ -306,7 +308,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                         ),
                         onFavoriteToggle: () => controller.toggleFavorite(song.id),
                         trailing: IconButton(
-                          icon: const Icon(Icons.remove_circle_outline_rounded, color: AppColors.mutedText, size: 20),
+                          icon: Icon(Icons.remove_circle_outline_rounded, color: theme.textDisabled, size: 20),
                           tooltip: 'Remove from playlist',
                           onPressed: () {
                             controller.removeSongFromPlaylist(playlist.id, song.id);
@@ -326,6 +328,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     MusicPlayerController controller,
     Playlist playlist,
   ) {
+    final theme = context.soniqo;
     showPremiumBottomSheet(
       context: context,
       child: Padding(
@@ -334,14 +337,14 @@ class _PlaylistsViewState extends State<PlaylistsView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.queue_music_rounded, color: AppColors.silver),
-              title: Text(playlist.name, style: const TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700)),
-              subtitle: Text(AppStrings.tracks(playlist.songs.length), style: const TextStyle(color: AppColors.secondaryText)),
+              leading: Icon(Icons.queue_music_rounded, color: theme.accent),
+              title: Text(playlist.name, style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700)),
+              subtitle: Text(AppStrings.tracks(playlist.songs.length), style: TextStyle(color: theme.textSecondary)),
             ),
-            const Divider(color: AppColors.subtleBorder),
+            Divider(color: theme.border),
             ListTile(
-              leading: const Icon(Icons.play_circle_filled_rounded, color: AppColors.silver),
-              title: const Text('Play All', style: TextStyle(color: AppColors.primaryText)),
+              leading: Icon(Icons.play_circle_filled_rounded, color: theme.accent),
+              title: Text('Play All', style: TextStyle(color: theme.textPrimary)),
               onTap: () {
                 Navigator.of(context).pop();
                 controller.setPlaybackSourceDescription('Playing from ${playlist.name}');
@@ -349,8 +352,8 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.shuffle_rounded, color: AppColors.silver),
-              title: const Text('Shuffle Play', style: TextStyle(color: AppColors.primaryText)),
+              leading: Icon(Icons.shuffle_rounded, color: theme.accent),
+              title: Text('Shuffle Play', style: TextStyle(color: theme.textPrimary)),
               onTap: () {
                 Navigator.of(context).pop();
                 controller.setPlaybackSourceDescription('Playing from ${playlist.name}');
@@ -358,8 +361,8 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.add_to_photos_rounded, color: AppColors.primaryText),
-              title: const Text('Add to Queue', style: TextStyle(color: AppColors.primaryText)),
+              leading: Icon(Icons.add_to_photos_rounded, color: theme.textPrimary),
+              title: Text('Add to Queue', style: TextStyle(color: theme.textPrimary)),
               onTap: () {
                 Navigator.of(context).pop();
                 controller.addSongsToQueue(playlist.songs);
@@ -369,24 +372,24 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.edit_rounded, color: AppColors.silver),
-              title: const Text('Rename Playlist', style: TextStyle(color: AppColors.primaryText)),
+              leading: Icon(Icons.edit_rounded, color: theme.accent),
+              title: Text('Rename Playlist', style: TextStyle(color: theme.textPrimary)),
               onTap: () {
                 Navigator.of(context).pop();
                 _showRenamePlaylistDialog(context, controller, playlist);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.file_upload_outlined, color: AppColors.silver),
-              title: const Text('Export as M3U', style: TextStyle(color: AppColors.primaryText)),
+              leading: Icon(Icons.file_upload_outlined, color: theme.accent),
+              title: Text('Export as M3U', style: TextStyle(color: theme.textPrimary)),
               onTap: () {
                 Navigator.of(context).pop();
                 _showExportM3uDialog(context, controller, playlist);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
-              title: const Text('Delete Playlist', style: TextStyle(color: AppColors.error)),
+              leading: Icon(Icons.delete_outline_rounded, color: theme.accentDeep),
+              title: Text('Delete Playlist', style: TextStyle(color: theme.accentDeep)),
               onTap: () {
                 Navigator.of(context).pop();
                 _showDeletePlaylistDialog(context, controller, playlist);
@@ -404,38 +407,39 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     MusicPlayerController controller,
     Playlist playlist,
   ) {
+    final theme = context.soniqo;
     final textController = TextEditingController(text: playlist.name);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.elevatedSurface,
+        backgroundColor: theme.surfaceRaised,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Rename Playlist', style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.bold)),
+        title: Text('Rename Playlist', style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.bold)),
         content: TextField(
           controller: textController,
           autofocus: true,
-          style: const TextStyle(color: AppColors.primaryText),
+          style: TextStyle(color: theme.textPrimary),
           decoration: InputDecoration(
             hintText: 'Enter new playlist name',
-            hintStyle: const TextStyle(color: AppColors.mutedText),
+            hintStyle: TextStyle(color: theme.textDisabled),
             filled: true,
-            fillColor: AppColors.secondaryBackground,
+            fillColor: theme.surface,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.silver, width: 1.2),
+              borderSide: BorderSide(color: theme.accent, width: 1.2),
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+            child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.porcelain,
-              foregroundColor: AppColors.primaryBackground,
+              backgroundColor: theme.accent,
+              foregroundColor: theme.onAccent,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () {
@@ -477,23 +481,24 @@ class _PlaylistsViewState extends State<PlaylistsView> {
   }
 
   void _showExportM3uDialog(BuildContext context, MusicPlayerController controller, Playlist playlist) {
+    final theme = context.soniqo;
     final m3uContent = controller.exportPlaylistToM3u(playlist.id);
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.elevatedSurface,
+          backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+            side: BorderSide(color: theme.border, width: 1),
           ),
           title: Row(
             children: [
-              const Icon(Icons.file_upload_outlined, color: AppColors.silver, size: 20),
+              Icon(Icons.file_upload_outlined, color: theme.accent, size: 20),
               const SizedBox(width: 8),
               Text(
                 'Export ${playlist.name}',
-                style: const TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700, fontSize: 16),
+                style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700, fontSize: 16),
               ),
             ],
           ),
@@ -503,7 +508,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
             children: [
               Text(
                 'Standard M3U playlist format containing ${playlist.songs.length} track(s):',
-                style: const TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+                style: TextStyle(color: theme.textSecondary, fontSize: 12.5),
               ),
               const SizedBox(height: 10),
               Container(
@@ -511,15 +516,15 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 width: double.maxFinite,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryBackground,
+                  color: theme.surface,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+                  border: Border.all(color: theme.border, width: 0.8),
                 ),
                 child: SingleChildScrollView(
                   child: Text(
                     m3uContent,
-                    style: const TextStyle(
-                      color: AppColors.primaryText,
+                    style: TextStyle(
+                      color: theme.textPrimary,
                       fontFamily: 'monospace',
                       fontSize: 10.5,
                     ),
@@ -531,12 +536,12 @@ class _PlaylistsViewState extends State<PlaylistsView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Close', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text('Close', style: TextStyle(color: theme.textSecondary)),
             ),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.porcelain,
-                foregroundColor: AppColors.primaryBackground,
+                backgroundColor: theme.accent,
+                foregroundColor: theme.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               icon: const Icon(Icons.copy_rounded, size: 16),
@@ -559,6 +564,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
   }
 
   void _showImportM3uDialog(BuildContext context, MusicPlayerController controller) {
+    final theme = context.soniqo;
     final nameController = TextEditingController(text: 'Imported Playlist');
     final m3uController = TextEditingController();
 
@@ -566,18 +572,18 @@ class _PlaylistsViewState extends State<PlaylistsView> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.elevatedSurface,
+          backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+            side: BorderSide(color: theme.border, width: 1),
           ),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.file_download_outlined, color: AppColors.silver, size: 20),
-              SizedBox(width: 8),
+              Icon(Icons.file_download_outlined, color: theme.accent, size: 20),
+              const SizedBox(width: 8),
               Text(
                 'Import M3U Playlist',
-                style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w700, fontSize: 16),
+                style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700, fontSize: 16),
               ),
             ],
           ),
@@ -586,19 +592,19 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Paste M3U content or track file paths below:',
-                  style: TextStyle(color: AppColors.secondaryText, fontSize: 12.5),
+                  style: TextStyle(color: theme.textSecondary, fontSize: 12.5),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: nameController,
-                  style: const TextStyle(color: AppColors.primaryText, fontSize: 13),
+                  style: TextStyle(color: theme.textPrimary, fontSize: 13),
                   decoration: InputDecoration(
                     labelText: 'Playlist Name',
-                    labelStyle: const TextStyle(color: AppColors.mutedText),
+                    labelStyle: TextStyle(color: theme.textDisabled),
                     filled: true,
-                    fillColor: AppColors.secondaryBackground,
+                    fillColor: theme.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                   ),
                 ),
@@ -606,12 +612,12 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 TextField(
                   controller: m3uController,
                   maxLines: 6,
-                  style: const TextStyle(color: AppColors.primaryText, fontFamily: 'monospace', fontSize: 11),
+                  style: TextStyle(color: theme.textPrimary, fontFamily: 'monospace', fontSize: 11),
                   decoration: InputDecoration(
                     hintText: '#EXTM3U\n#EXTINF:180,Artist - Song\n/path/to/song.mp3',
-                    hintStyle: const TextStyle(color: AppColors.mutedText),
+                    hintStyle: TextStyle(color: theme.textDisabled),
                     filled: true,
-                    fillColor: AppColors.secondaryBackground,
+                    fillColor: theme.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                   ),
                 ),
@@ -621,12 +627,12 @@ class _PlaylistsViewState extends State<PlaylistsView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+              child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.porcelain,
-                foregroundColor: AppColors.primaryBackground,
+                backgroundColor: theme.accent,
+                foregroundColor: theme.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () {

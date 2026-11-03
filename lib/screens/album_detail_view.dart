@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../models/song.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../theme/theme_pack.dart';
 import '../widgets/music_player_scope.dart';
@@ -119,7 +118,7 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
                             border: Border.all(color: theme.accent.withValues(alpha: 0.35), width: 1.2),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.pureBlack.withValues(alpha: 0.4),
+                                color: theme.background.withValues(alpha: 0.4),
                                 blurRadius: 10,
                                 offset: const Offset(3, 3),
                               ),
@@ -148,7 +147,7 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.pureBlack.withValues(alpha: 0.5),
+                                color: theme.background.withValues(alpha: 0.5),
                                 blurRadius: 16,
                                 offset: const Offset(0, 8),
                               ),

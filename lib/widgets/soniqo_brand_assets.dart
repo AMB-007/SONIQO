@@ -208,25 +208,37 @@ class SoniqoWordmark extends StatelessWidget {
   }
 }
 
-/// Monochrome Vinyl Fallback Painter for tracks without artwork.
-/// Matte charcoal grooves and soft silver spindle rings.
+/// Themed Vinyl Fallback Painter for tracks without artwork.
+/// Adapts gracefully to the active theme palette while preserving the tactile vinyl aesthetic.
 class MonochromeVinylFallbackPainter extends CustomPainter {
-  const MonochromeVinylFallbackPainter();
+  final Color? surfaceColor;
+  final Color? grooveColor;
+  final Color? labelColor;
+  final Color? spindleColor;
+  final Color? holeColor;
+
+  const MonochromeVinylFallbackPainter({
+    this.surfaceColor,
+    this.grooveColor,
+    this.labelColor,
+    this.spindleColor,
+    this.holeColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2;
 
-    // 1. Vinyl Outer Body (Obsidian matte base)
+    // 1. Vinyl Outer Body (Themed surface base)
     final basePaint = Paint()
-      ..color = AppColors.primarySurface
+      ..color = surfaceColor ?? AppColors.primarySurface
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, radius, basePaint);
 
     // 2. Concentric Vinyl Grooves
     final groovePaint = Paint()
-      ..color = AppColors.divider.withAlpha(120)
+      ..color = (grooveColor ?? AppColors.divider).withAlpha(120)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.85;
 
@@ -234,26 +246,31 @@ class MonochromeVinylFallbackPainter extends CustomPainter {
       canvas.drawCircle(center, r, groovePaint);
     }
 
-    // 3. Center Label Area (Silver elevated surface)
+    // 3. Center Label Area (Themed elevated surface)
     final labelPaint = Paint()
-      ..color = AppColors.elevatedSurface
+      ..color = labelColor ?? AppColors.elevatedSurface
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, radius * 0.32, labelPaint);
 
-    // 4. Center Spindle Rings (Soft silver highlights)
+    // 4. Center Spindle Rings (Themed accent highlights)
     final spindleRingPaint = Paint()
-      ..color = AppColors.silver.withAlpha(160)
+      ..color = (spindleColor ?? AppColors.silver).withAlpha(160)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     canvas.drawCircle(center, radius * 0.28, spindleRingPaint);
 
-    // 5. Spindle Hole (Pure black center)
+    // 5. Spindle Hole (Themed background center)
     final holePaint = Paint()
-      ..color = AppColors.primaryBackground
+      ..color = holeColor ?? AppColors.primaryBackground
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, radius * 0.09, holePaint);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant MonochromeVinylFallbackPainter oldDelegate) =>
+      surfaceColor != oldDelegate.surfaceColor ||
+      grooveColor != oldDelegate.grooveColor ||
+      labelColor != oldDelegate.labelColor ||
+      spindleColor != oldDelegate.spindleColor ||
+      holeColor != oldDelegate.holeColor;
 }

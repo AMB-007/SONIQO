@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../services/equalizer_service.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/equalizer_curve_painter.dart';
 import '../widgets/music_player_scope.dart';
@@ -56,18 +55,18 @@ class _EqualizerViewState extends State<EqualizerView> {
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                   decoration: BoxDecoration(
                     color: _eq.isAbComparing
-                        ? AppColors.error.withValues(alpha: 0.25)
+                        ? theme.accentDeep.withValues(alpha: 0.25)
                         : theme.surfaceRaised,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: _eq.isAbComparing ? AppColors.error : theme.border,
+                      color: _eq.isAbComparing ? theme.accentDeep : theme.border,
                       width: 1,
                     ),
                   ),
                   child: Text(
                     _eq.isAbComparing ? 'B: FLAT' : 'A: EQ',
                     style: TextStyle(
-                      color: _eq.isAbComparing ? AppColors.error : theme.accent,
+                      color: _eq.isAbComparing ? theme.accentDeep : theme.accent,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
@@ -84,7 +83,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                 value: _eq.isEnabled,
                 activeThumbColor: theme.accent,
                 activeTrackColor: theme.accentDeep.withValues(alpha: 0.4),
-                inactiveThumbColor: AppColors.textDisabled,
+                inactiveThumbColor: theme.textDisabled,
                 inactiveTrackColor: theme.surfaceRaised,
                 onChanged: (val) {
                   _eq.setEnabled(val);
@@ -214,13 +213,13 @@ class _EqualizerViewState extends State<EqualizerView> {
               Icon(
                 icon,
                 size: 14,
-                color: isSelected ? theme.accent : AppColors.textSecondary,
+                color: isSelected ? theme.accent : theme.textSecondary,
               ),
               const SizedBox(width: 4),
               Text(
                 tooltip,
                 style: TextStyle(
-                  color: isSelected ? theme.accent : AppColors.textSecondary,
+                  color: isSelected ? theme.accent : theme.textSecondary,
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 ),
@@ -278,7 +277,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                       child: Text(
                         '5-Band',
                         style: TextStyle(
-                          color: is5Band ? AppColors.pureBlack : AppColors.textSecondary,
+                          color: is5Band ? theme.onAccent : theme.textSecondary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -297,7 +296,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                       child: Text(
                         '10-Band',
                         style: TextStyle(
-                          color: !is5Band ? AppColors.pureBlack : AppColors.textSecondary,
+                          color: !is5Band ? theme.onAccent : theme.textSecondary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                         ),
@@ -330,7 +329,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               Text(
                 '+15 dB',
                 style: TextStyle(
-                  color: AppColors.textDisabled,
+                  color: theme.textDisabled,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -340,7 +339,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                     ? 'Gain Spectrum (${bands.length} Bands)'
                     : 'Equalizer Bypassed',
                 style: TextStyle(
-                  color: _eq.isEnabled ? theme.accent : AppColors.textDisabled,
+                  color: _eq.isEnabled ? theme.accent : theme.textDisabled,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),
@@ -348,7 +347,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               Text(
                 '-15 dB',
                 style: TextStyle(
-                  color: AppColors.textDisabled,
+                  color: theme.textDisabled,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -408,8 +407,8 @@ class _EqualizerViewState extends State<EqualizerView> {
             '${band.gainDb > 0 ? '+' : ''}${band.gainDb.toStringAsFixed(0)}',
             style: TextStyle(
               color: isEnabled
-                  ? (band.gainDb != 0 ? theme.accent : AppColors.textSecondary)
-                  : AppColors.textDisabled,
+                  ? (band.gainDb != 0 ? theme.accent : theme.textSecondary)
+                  : theme.textDisabled,
               fontSize: 9.5,
               fontWeight: FontWeight.w700,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -424,10 +423,10 @@ class _EqualizerViewState extends State<EqualizerView> {
             quarterTurns: 3,
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                activeTrackColor: isEnabled ? theme.accent : AppColors.textDisabled,
+                activeTrackColor: isEnabled ? theme.accent : theme.textDisabled,
                 inactiveTrackColor: theme.surfaceRaised,
                 trackHeight: is5Band ? 3.5 : 2.5,
-                thumbColor: isEnabled ? theme.accent : AppColors.textDisabled,
+                thumbColor: isEnabled ? theme.accent : theme.textDisabled,
                 thumbShape: RoundSliderThumbShape(enabledThumbRadius: is5Band ? 6.0 : 4.5),
                 overlayColor: theme.accent.withValues(alpha: 0.15),
                 overlayShape: RoundSliderOverlayShape(overlayRadius: is5Band ? 12 : 9),
@@ -455,7 +454,7 @@ class _EqualizerViewState extends State<EqualizerView> {
         Text(
           _formatCompactFreq(band.centerFreqHz),
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: theme.textSecondary,
             fontSize: is5Band ? 10 : 8.5,
             fontWeight: FontWeight.w600,
           ),
@@ -530,7 +529,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               children: [
                 if (!activePreset.isBuiltIn && activePreset.name != 'Custom')
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 20),
+                    icon: Icon(Icons.delete_outline_rounded, color: theme.accentDeep, size: 20),
                     tooltip: 'Delete custom preset',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
@@ -548,7 +547,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                   child: Text(
                     'Reset',
                     style: TextStyle(
-                      color: _eq.isEnabled ? theme.accent : AppColors.textDisabled,
+                      color: _eq.isEnabled ? theme.accent : theme.textDisabled,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
@@ -608,7 +607,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                   Text(
                     '3D Soundstage & Reverb',
                     style: TextStyle(
-                      color: AppColors.textPrimary,
+                      color: theme.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -619,7 +618,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                 value: _eq.spatialEnabled,
                 activeThumbColor: theme.accent,
                 activeTrackColor: theme.accentDeep.withValues(alpha: 0.4),
-                inactiveThumbColor: AppColors.textDisabled,
+                inactiveThumbColor: theme.textDisabled,
                 inactiveTrackColor: theme.surfaceRaised,
                 onChanged: _eq.isEnabled
                     ? (val) => _eq.setSpatialEnabled(val)
@@ -632,7 +631,7 @@ class _EqualizerViewState extends State<EqualizerView> {
             Text(
               'Spatial virtualization and DSP reverb require physical Android audio hardware with AudioEffect support. Software fallback is engaged.',
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: theme.textSecondary,
                 fontSize: 11.5,
               ),
             ),
@@ -642,7 +641,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               children: [
                 Text(
                   'Virtualizer 3D Width',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                  style: TextStyle(color: theme.textSecondary, fontSize: 12),
                 ),
                 Text(
                   '${(_eq.virtualizerStrength * 100).round()}%',
@@ -672,7 +671,7 @@ class _EqualizerViewState extends State<EqualizerView> {
             const SizedBox(height: 10),
             Text(
               'Environmental Reverb Room Preset',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: TextStyle(color: theme.textSecondary, fontSize: 12),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -684,7 +683,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                   label: Text(
                     preset,
                     style: TextStyle(
-                      color: isSel ? AppColors.pureBlack : AppColors.textPrimary,
+                      color: isSel ? theme.onAccent : theme.textPrimary,
                       fontSize: 11.5,
                       fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
                     ),
@@ -717,12 +716,12 @@ class _EqualizerViewState extends State<EqualizerView> {
           ),
           title: Text(
             'Save Acoustic Preset',
-            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+            style: TextStyle(color: ThemeManager.instance.activeWorld.textPrimary, fontWeight: FontWeight.w700),
           ),
           content: TextField(
             controller: textController,
             autofocus: true,
-            style: TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: ThemeManager.instance.activeWorld.textPrimary),
             decoration: const InputDecoration(
               hintText: 'Preset Name (e.g. Warm Vinyl, Studio Bass)',
             ),
@@ -730,12 +729,12 @@ class _EqualizerViewState extends State<EqualizerView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
+              child: Text('Cancel', style: TextStyle(color: ThemeManager.instance.activeWorld.textSecondary)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: ThemeManager.instance.activeWorld.accent,
-                foregroundColor: AppColors.pureBlack,
+                foregroundColor: ThemeManager.instance.activeWorld.onAccent,
               ),
               onPressed: () {
                 final name = textController.text.trim();

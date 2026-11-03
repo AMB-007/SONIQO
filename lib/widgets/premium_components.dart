@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/song.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import 'soniqo_brand_assets.dart';
 import 'song_actions_bottom_sheet.dart';
 
@@ -17,7 +18,7 @@ class PremiumAppScaffold extends StatelessWidget {
   final Widget? bottomNavigationBar;
   final Widget? miniPlayer;
   final FloatingActionButton? floatingActionButton;
-  final Color backgroundColor;
+  final Color? backgroundColor;
 
   const PremiumAppScaffold({
     super.key,
@@ -26,13 +27,14 @@ class PremiumAppScaffold extends StatelessWidget {
     this.bottomNavigationBar,
     this.miniPlayer,
     this.floatingActionButton,
-    this.backgroundColor = AppColors.primaryBackground,
+    this.backgroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return Scaffold(
-      backgroundColor: backgroundColor,
+      backgroundColor: backgroundColor ?? theme.background,
       appBar: appBar,
       floatingActionButton: floatingActionButton,
       body: SafeArea(
@@ -58,6 +60,7 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
   final List<Widget>? actions;
   final bool showAccent;
+  final Color? backgroundColor;
 
   const PremiumAppBar({
     super.key,
@@ -66,6 +69,7 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.leading,
     this.actions,
     this.showAccent = false,
+    this.backgroundColor,
   });
 
   @override
@@ -73,8 +77,9 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return AppBar(
-      backgroundColor: AppColors.primaryBackground,
+      backgroundColor: backgroundColor ?? theme.background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -91,8 +96,8 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
               Flexible(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.primaryText,
+                  style: TextStyle(
+                    color: theme.textPrimary,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.3,
@@ -106,8 +111,8 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
                 Container(
                   width: 5,
                   height: 5,
-                  decoration: const BoxDecoration(
-                    color: AppColors.silver,
+                  decoration: BoxDecoration(
+                    color: theme.accent,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -118,8 +123,8 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
             const SizedBox(height: 2),
             Text(
               subtitle!,
-              style: const TextStyle(
-                color: AppColors.secondaryText,
+              style: TextStyle(
+                color: theme.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w400,
               ),
@@ -130,9 +135,9 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: actions,
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(1.0),
-        child: Divider(color: AppColors.subtleBorder, height: 1.0, thickness: 0.8),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1.0),
+        child: Divider(color: theme.border, height: 1.0, thickness: 0.8),
       ),
     );
   }
@@ -151,11 +156,12 @@ class PremiumBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.secondaryBackground,
+      decoration: BoxDecoration(
+        color: theme.surface,
         border: Border(
-          top: BorderSide(color: AppColors.subtleBorder, width: 0.8),
+          top: BorderSide(color: theme.border, width: 0.8),
         ),
       ),
       child: SafeArea(
@@ -165,11 +171,11 @@ class PremiumBottomNavigation extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
-              _buildNavItem(0, Icons.home_rounded, 'Home'),
-              _buildNavItem(1, Icons.library_music_rounded, 'Library'),
-              _buildNavItem(2, Icons.queue_music_rounded, 'Playlists'),
-              _buildNavItem(3, Icons.equalizer_rounded, 'Equalizer'),
-              _buildNavItem(4, Icons.person_rounded, 'Profile'),
+              _buildNavItem(context, 0, Icons.home_rounded, 'Home'),
+              _buildNavItem(context, 1, Icons.library_music_rounded, 'Library'),
+              _buildNavItem(context, 2, Icons.queue_music_rounded, 'Playlists'),
+              _buildNavItem(context, 3, Icons.equalizer_rounded, 'Equalizer'),
+              _buildNavItem(context, 4, Icons.person_rounded, 'Profile'),
             ],
           ),
         ),
@@ -177,14 +183,15 @@ class PremiumBottomNavigation extends StatelessWidget {
     );
   }
 
-  Widget _buildNavItem(int index, IconData icon, String label) {
+  Widget _buildNavItem(BuildContext context, int index, IconData icon, String label) {
+    final theme = context.soniqo;
     final isSelected = currentIndex == index;
     return Expanded(
       child: InkResponse(
         onTap: () => onTap(index),
         containedInkWell: true,
         highlightShape: BoxShape.rectangle,
-        splashColor: AppColors.accent.withAlpha(30),
+        splashColor: theme.accent.withAlpha(30),
         highlightColor: Colors.transparent,
         child: Center(
           child: AnimatedContainer(
@@ -192,7 +199,7 @@ class PremiumBottomNavigation extends StatelessWidget {
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             decoration: BoxDecoration(
-              color: isSelected ? AppColors.accentContainer : Colors.transparent,
+              color: isSelected ? theme.accentContainer : Colors.transparent,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -201,7 +208,7 @@ class PremiumBottomNavigation extends StatelessWidget {
                 Icon(
                   icon,
                   size: 20,
-                  color: isSelected ? AppColors.accent : AppColors.textDisabled,
+                  color: isSelected ? theme.accent : theme.textDisabled,
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -209,7 +216,7 @@ class PremiumBottomNavigation extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected ? AppColors.textPrimary : AppColors.textDisabled,
+                    color: isSelected ? theme.accent : theme.textDisabled,
                     letterSpacing: 0.1,
                   ),
                   maxLines: 1,
@@ -246,19 +253,20 @@ class PremiumButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = customColor ?? AppColors.silver;
+    final theme = context.soniqo;
+    final accent = customColor ?? theme.accent;
     final child = Row(
       mainAxisSize: isExpanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 18, color: isOutlined ? accent : AppColors.primaryBackground),
+          Icon(icon, size: 18, color: isOutlined ? accent : theme.onAccent),
           const SizedBox(width: 8),
         ],
         Text(
           text,
           style: TextStyle(
-            color: isOutlined ? accent : AppColors.primaryBackground,
+            color: isOutlined ? accent : theme.onAccent,
             fontSize: 14,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.2,
@@ -275,7 +283,6 @@ class PremiumButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             side: BorderSide(color: accent, width: 1.2),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
           ),
           child: child,
         ),
@@ -288,10 +295,9 @@ class PremiumButton extends StatelessWidget {
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: accent,
-          disabledBackgroundColor: AppColors.secondarySurface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          foregroundColor: theme.onAccent,
           elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
         child: child,
       ),
@@ -320,14 +326,15 @@ class PremiumIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return IconButton(
       icon: Icon(icon, size: size),
-      color: color ?? AppColors.primaryText,
+      color: color ?? theme.textPrimary,
       tooltip: tooltip,
       padding: EdgeInsets.all(padding),
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       splashRadius: 22,
-      splashColor: AppColors.silver.withAlpha(25),
+      splashColor: theme.accent.withAlpha(25),
       highlightColor: Colors.transparent,
       onPressed: onPressed,
     );
@@ -391,7 +398,7 @@ class PremiumArtwork extends StatelessWidget {
           height: effectiveSize,
           fit: BoxFit.cover,
           gaplessPlayback: true,
-          errorBuilder: (ctx, err, stack) => _buildFallback(effectiveSize, clipRadius),
+          errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
         ),
       );
     } else {
@@ -413,14 +420,14 @@ class PremiumArtwork extends StatelessWidget {
               cacheHeight: cacheDim,
               fit: BoxFit.cover,
               gaplessPlayback: true,
-              errorBuilder: (ctx, err, stack) => _buildFallback(effectiveSize, clipRadius),
+              errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
             ),
           );
         } else {
-          content = _buildFallback(effectiveSize, clipRadius);
+          content = _buildFallback(context, effectiveSize, clipRadius);
         }
       } else {
-        content = _buildFallback(effectiveSize, clipRadius);
+        content = _buildFallback(context, effectiveSize, clipRadius);
       }
     }
 
@@ -430,7 +437,7 @@ class PremiumArtwork extends StatelessWidget {
       height: effectiveSize,
       decoration: BoxDecoration(
         borderRadius: clipRadius,
-        border: Border.all(color: AppColors.subtleBorder, width: 0.8),
+        border: Border.all(color: context.soniqo.border, width: 0.8),
       ),
       child: content,
     );
@@ -444,18 +451,25 @@ class PremiumArtwork extends StatelessWidget {
     return content;
   }
 
-  Widget _buildFallback(double dim, BorderRadius radius) {
+  Widget _buildFallback(BuildContext context, double dim, BorderRadius radius) {
+    final theme = context.soniqo;
     final iconSize = (dim * 0.36).clamp(16.0, 72.0);
     return ClipRRect(
       borderRadius: radius,
       child: CustomPaint(
         size: Size(dim, dim),
-        painter: const MonochromeVinylFallbackPainter(),
+        painter: MonochromeVinylFallbackPainter(
+          surfaceColor: theme.surface,
+          grooveColor: theme.border,
+          labelColor: theme.surfaceRaised,
+          spindleColor: theme.accent,
+          holeColor: theme.background,
+        ),
         child: Center(
           child: Icon(
             fallbackIcon,
             size: iconSize,
-            color: AppColors.silver.withAlpha(200),
+            color: theme.accent.withAlpha(200),
           ),
         ),
       ),
@@ -484,13 +498,14 @@ class ArtistAvatar extends StatelessWidget {
     final hasArt = (artworkPath != null && artworkPath!.isNotEmpty) ||
                    (artworkBytes != null && artworkBytes!.isNotEmpty);
 
+    final theme = context.soniqo;
     if (hasArt) {
       return Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.subtleBorder, width: 1.5),
+          border: Border.all(color: theme.border, width: 1.5),
         ),
         child: ClipOval(
           child: PremiumArtwork(
@@ -519,13 +534,13 @@ class ArtistAvatar extends StatelessWidget {
             offset: const Offset(0, 3),
           ),
         ],
-        border: Border.all(color: AppColors.textPrimary.withAlpha(50), width: 1.5),
+        border: Border.all(color: theme.textPrimary.withAlpha(50), width: 1.5),
       ),
       child: Center(
         child: Text(
           initials,
           style: TextStyle(
-            color: AppColors.onAccent,
+            color: theme.onAccent,
             fontSize: size * 0.38,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.5,
@@ -559,18 +574,19 @@ class PremiumSongTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     final durationStr = _formatDuration(song.duration);
 
     return InkWell(
       onTap: onTap,
-      splashColor: AppColors.silver.withAlpha(20),
-      highlightColor: AppColors.elevatedSurface,
+      splashColor: theme.accent.withAlpha(20),
+      highlightColor: theme.surfaceRaised,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isPlaying ? AppColors.elevatedSurface.withAlpha(180) : Colors.transparent,
-          border: const Border(
-            bottom: BorderSide(color: AppColors.subtleBorder, width: 0.5),
+          color: isPlaying ? theme.surfaceRaised.withAlpha(180) : Colors.transparent,
+          border: Border(
+            bottom: BorderSide(color: theme.border, width: 0.5),
           ),
         ),
         child: Row(
@@ -590,12 +606,12 @@ class PremiumSongTile extends StatelessWidget {
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(
-                      color: AppColors.primaryBackground.withAlpha(170),
+                      color: theme.background.withAlpha(170),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.volume_up_rounded,
-                      color: AppColors.silver,
+                      color: theme.accent,
                       size: 20,
                     ),
                   ),
@@ -612,7 +628,7 @@ class PremiumSongTile extends StatelessWidget {
                   Text(
                     song.title,
                     style: TextStyle(
-                      color: isPlaying ? AppColors.silver : AppColors.primaryText,
+                      color: isPlaying ? theme.accent : theme.textPrimary,
                       fontSize: 14.5,
                       fontWeight: isPlaying ? FontWeight.w700 : FontWeight.w600,
                       letterSpacing: -0.1,
@@ -623,8 +639,8 @@ class PremiumSongTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     song.artist,
-                    style: const TextStyle(
-                      color: AppColors.secondaryText,
+                    style: TextStyle(
+                      color: theme.textSecondary,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w400,
                     ),
@@ -639,10 +655,10 @@ class PremiumSongTile extends StatelessWidget {
             // Duration in tabular numbers
             Text(
               durationStr,
-              style: const TextStyle(
-                color: AppColors.mutedText,
+              style: TextStyle(
+                color: theme.textSecondary,
                 fontSize: 12,
-                fontFeatures: [FontFeature.tabularFigures()],
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(width: 2),
@@ -651,7 +667,7 @@ class PremiumSongTile extends StatelessWidget {
             IconButton(
               icon: Icon(
                 isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                color: isFavorite ? AppColors.silver : AppColors.mutedText,
+                color: isFavorite ? theme.accent : theme.textDisabled,
                 size: 20,
               ),
               tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
@@ -666,9 +682,9 @@ class PremiumSongTile extends StatelessWidget {
               trailing!
             else
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.more_vert_rounded,
-                  color: AppColors.secondaryText,
+                  color: theme.textSecondary,
                   size: 20,
                 ),
                 tooltip: 'Track actions',
@@ -711,6 +727,7 @@ class PremiumAlbumCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -730,8 +747,8 @@ class PremiumAlbumCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
-              style: const TextStyle(
-                color: AppColors.primaryText,
+              style: TextStyle(
+                color: theme.textPrimary,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -741,8 +758,8 @@ class PremiumAlbumCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               artist,
-              style: const TextStyle(
-                color: AppColors.secondaryText,
+              style: TextStyle(
+                color: theme.textSecondary,
                 fontSize: 12,
               ),
               maxLines: 1,
@@ -774,6 +791,7 @@ class PremiumArtistCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(60),
@@ -785,7 +803,7 @@ class PremiumArtistCard extends StatelessWidget {
             Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.subtleBorder, width: 1.5),
+                border: Border.all(color: theme.border, width: 1.5),
               ),
               child: PremiumArtwork(
                 artworkPath: artworkPath,
@@ -798,8 +816,8 @@ class PremiumArtistCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               artistName,
-              style: const TextStyle(
-                color: AppColors.primaryText,
+              style: TextStyle(
+                color: theme.textPrimary,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -811,8 +829,8 @@ class PremiumArtistCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '$songCount tracks',
-                style: const TextStyle(
-                  color: AppColors.mutedText,
+                style: TextStyle(
+                  color: theme.textDisabled,
                   fontSize: 11,
                 ),
               ),
@@ -843,6 +861,7 @@ class PremiumPlaylistCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -863,8 +882,8 @@ class PremiumPlaylistCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
-              style: const TextStyle(
-                color: AppColors.primaryText,
+              style: TextStyle(
+                color: theme.textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -874,8 +893,8 @@ class PremiumPlaylistCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               '$songCount song${songCount == 1 ? '' : 's'}',
-              style: const TextStyle(
-                color: AppColors.mutedText,
+              style: TextStyle(
+                color: theme.textDisabled,
                 fontSize: 11.5,
               ),
               maxLines: 1,
@@ -912,6 +931,7 @@ class PremiumMiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     if (song == null) return const SizedBox.shrink();
 
+    final theme = context.soniqo;
     final progress = duration.inMilliseconds > 0
         ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
         : 0.0;
@@ -926,12 +946,12 @@ class PremiumMiniPlayer extends StatelessWidget {
           height: 64,
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.surfaceRaised,
+            color: theme.surfaceRaised,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.divider, width: 0.8),
+            border: Border.all(color: theme.border, width: 0.8),
             boxShadow: [
               BoxShadow(
-                color: AppColors.background.withValues(alpha: 0.3),
+                color: theme.background.withValues(alpha: 0.3),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -944,8 +964,8 @@ class PremiumMiniPlayer extends StatelessWidget {
               LinearProgressIndicator(
                 value: progress,
                 minHeight: 2.5,
-                backgroundColor: AppColors.surface,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accent),
+                backgroundColor: theme.surface,
+                valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
               ),
               Expanded(
                 child: Padding(
@@ -972,8 +992,8 @@ class PremiumMiniPlayer extends StatelessWidget {
                           children: [
                             Text(
                               song!.title,
-                              style: const TextStyle(
-                                color: AppColors.primaryText,
+                              style: TextStyle(
+                                color: theme.textPrimary,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                                 letterSpacing: -0.2,
@@ -984,8 +1004,8 @@ class PremiumMiniPlayer extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               song!.artist,
-                              style: const TextStyle(
-                                color: AppColors.secondaryText,
+                              style: TextStyle(
+                                color: theme.textSecondary,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w400,
                               ),
@@ -1000,7 +1020,7 @@ class PremiumMiniPlayer extends StatelessWidget {
                       IconButton(
                         icon: Icon(
                           isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                          color: AppColors.silver,
+                          color: theme.accent,
                           size: 34,
                         ),
                         tooltip: isPlaying ? 'Pause' : 'Play',
@@ -1009,9 +1029,9 @@ class PremiumMiniPlayer extends StatelessWidget {
                         onPressed: onPlayPause,
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.skip_next_rounded,
-                          color: AppColors.primaryText,
+                          color: theme.textPrimary,
                           size: 24,
                         ),
                         tooltip: 'Next Track',
@@ -1050,14 +1070,15 @@ class PremiumSlider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
-        activeTrackColor: AppColors.silver,
-        inactiveTrackColor: AppColors.subtleBorder,
+        activeTrackColor: theme.accent,
+        inactiveTrackColor: theme.border,
         trackHeight: 3.5,
-        thumbColor: AppColors.softSilver,
+        thumbColor: theme.accent,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.5),
-        overlayColor: AppColors.silver.withAlpha(25),
+        overlayColor: theme.accent.withAlpha(25),
         overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
       ),
       child: Slider(
@@ -1086,6 +1107,7 @@ class PremiumSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
@@ -1097,15 +1119,15 @@ class PremiumSectionHeader extends StatelessWidget {
                 width: 3,
                 height: 15,
                 decoration: BoxDecoration(
-                  color: AppColors.silver,
+                  color: theme.accent,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.primaryText,
+                style: TextStyle(
+                  color: theme.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.2,
@@ -1121,8 +1143,8 @@ class PremiumSectionHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 child: Text(
                   actionText!,
-                  style: const TextStyle(
-                    color: AppColors.silver,
+                  style: TextStyle(
+                    color: theme.accent,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1154,6 +1176,7 @@ class PremiumEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
@@ -1163,21 +1186,21 @@ class PremiumEmptyState extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.elevatedSurface,
+                color: theme.surfaceRaised,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.subtleBorder, width: 1),
+                border: Border.all(color: theme.border, width: 1),
               ),
               child: Icon(
                 icon,
                 size: 38,
-                color: AppColors.mutedSilver,
+                color: theme.accent,
               ),
             ),
             const SizedBox(height: 18),
             Text(
               title,
-              style: const TextStyle(
-                color: AppColors.primaryText,
+              style: TextStyle(
+                color: theme.textPrimary,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
               ),
@@ -1186,8 +1209,8 @@ class PremiumEmptyState extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               message,
-              style: const TextStyle(
-                color: AppColors.secondaryText,
+              style: TextStyle(
+                color: theme.textSecondary,
                 fontSize: 13.5,
                 height: 1.4,
               ),
@@ -1207,7 +1230,7 @@ class PremiumEmptyState extends StatelessWidget {
   }
 }
 
-/// Subtle silver loading spinner with optional message.
+/// Subtle themed loading spinner with optional message.
 class PremiumLoadingState extends StatelessWidget {
   final String? message;
 
@@ -1215,24 +1238,25 @@ class PremiumLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
+          SizedBox(
             width: 30,
             height: 30,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.silver),
+              valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
             ),
           ),
           if (message != null) ...[
             const SizedBox(height: 14),
             Text(
               message!,
-              style: const TextStyle(
-                color: AppColors.secondaryText,
+              style: TextStyle(
+                color: theme.textSecondary,
                 fontSize: 13,
               ),
             ),
@@ -1243,7 +1267,7 @@ class PremiumLoadingState extends StatelessWidget {
   }
 }
 
-/// Dialog styled in monochrome obsidian & silver for destructive actions or confirmations.
+/// Dialog styled with active theme for destructive actions or confirmations.
 class PremiumConfirmationDialog extends StatelessWidget {
   final String title;
   final String message;
@@ -1264,24 +1288,25 @@ class PremiumConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return AlertDialog(
-      backgroundColor: AppColors.elevatedSurface,
+      backgroundColor: theme.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.subtleBorder, width: 1),
+        side: BorderSide(color: theme.border, width: 1),
       ),
       title: Text(
         title,
-        style: const TextStyle(
-          color: AppColors.primaryText,
+        style: TextStyle(
+          color: theme.textPrimary,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
       ),
       content: Text(
         message,
-        style: const TextStyle(
-          color: AppColors.secondaryText,
+        style: TextStyle(
+          color: theme.textSecondary,
           fontSize: 14,
           height: 1.4,
         ),
@@ -1291,13 +1316,13 @@ class PremiumConfirmationDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
             cancelText,
-            style: const TextStyle(color: AppColors.secondaryText),
+            style: TextStyle(color: theme.textSecondary),
           ),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: isDestructive ? AppColors.error : AppColors.silver,
-            foregroundColor: AppColors.primaryBackground,
+            backgroundColor: isDestructive ? theme.accentDeep : theme.accent,
+            foregroundColor: theme.onAccent,
             elevation: 0,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -1332,6 +1357,7 @@ class PremiumChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
@@ -1339,10 +1365,10 @@ class PremiumChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.accentContainer : AppColors.secondarySurface,
+          color: isSelected ? theme.accentContainer : theme.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.accent : AppColors.subtleBorder,
+            color: isSelected ? theme.accent : theme.border,
             width: isSelected ? 1.2 : 0.8,
           ),
         ),
@@ -1353,7 +1379,7 @@ class PremiumChip extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: isSelected ? AppColors.accent : AppColors.secondaryText,
+                color: isSelected ? theme.accent : theme.textSecondary,
               ),
               const SizedBox(width: 6),
             ],
@@ -1362,7 +1388,7 @@ class PremiumChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? AppColors.accent : AppColors.secondaryText,
+                color: isSelected ? theme.accent : theme.textSecondary,
                 letterSpacing: 0.1,
               ),
             ),
@@ -1386,13 +1412,14 @@ class PremiumStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.soniqo;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: isActive ? AppColors.success.withAlpha(25) : AppColors.secondarySurface,
+        color: isActive ? theme.accent.withAlpha(25) : theme.surface,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: isActive ? AppColors.success.withAlpha(120) : AppColors.subtleBorder,
+          color: isActive ? theme.accent.withAlpha(120) : theme.border,
           width: 0.8,
         ),
       ),
@@ -1403,7 +1430,7 @@ class PremiumStatusBadge extends StatelessWidget {
             width: 6,
             height: 6,
             decoration: BoxDecoration(
-              color: isActive ? AppColors.success : AppColors.mutedText,
+              color: isActive ? theme.accent : theme.textDisabled,
               shape: BoxShape.circle,
             ),
           ),
@@ -1413,7 +1440,7 @@ class PremiumStatusBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: isActive ? AppColors.success : AppColors.mutedText,
+              color: isActive ? theme.accent : theme.textDisabled,
             ),
           ),
         ],
@@ -1428,17 +1455,18 @@ void showPremiumBottomSheet({
   required Widget child,
   double? maxHeightFraction,
 }) {
+  final theme = context.soniqo;
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
     builder: (ctx) {
       return Container(
-        decoration: const BoxDecoration(
-          color: AppColors.elevatedSurface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(
-            top: BorderSide(color: AppColors.subtleBorder, width: 1),
+            top: BorderSide(color: theme.border, width: 1),
           ),
         ),
         child: Column(
@@ -1450,7 +1478,7 @@ void showPremiumBottomSheet({
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.divider,
+                color: theme.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
