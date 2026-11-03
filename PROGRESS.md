@@ -10,8 +10,8 @@ Last Updated: 2026-11-03
 | **Phase 1** | Theme Engine Rewrite (One source of truth, ThemePack model, ThemeExtension, Splash screen, Skin Level, Live Gallery) | **Completed** ✅ |
 | **Phase 2** | The 10 Themed Worlds (Tokens, Contrast WCAG AA, Hero scenes, Disc skins, Ambient shaders, Typography, Icons, Copy) | **Completed** ✅ |
 | **Phase 3** | SONIQO Signature Design Language (Needle drop, Tilt sheen, Crate view, Liner notes, Groove seek) | **Completed** ✅ |
-| **Phase 4** | Equalizer (5/10 band toggle, glowing curve, presets, A/B compare, rotary knobs, VU meters) | **In Progress** 🔄 |
-| **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **Pending** ⏳ |
+| **Phase 4** | Equalizer (5/10 band toggle, glowing curve, presets, A/B compare, rotary knobs, VU meters) | **Completed** ✅ |
+| **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **In Progress** 🔄 |
 | **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, SAF tag editor, Widgets, Ambience, Crossfade) | **Pending** ⏳ |
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Pending** ⏳ |
 
@@ -117,5 +117,31 @@ Last Updated: 2026-11-03
 - **Quality & Test Verification**:
   - `flutter analyze` reports "No issues found!".
   - All 100 tests pass without failures.
+
+---
+
+## Phase 4 Summary
+- **5-Band / 10-Band Sliding Segmented Pill Toggle**:
+  - Added `EqBandMode` enum (`five`, `ten`) to `EqualizerService` (`lib/services/equalizer_service.dart`).
+  - Added sliding animated segmented pill toggle in `EqualizerView`.
+  - In 5-band mode: displays 60 Hz, 250 Hz, 1 kHz, 4 kHz, 16 kHz with pairs smoothly mapped to the 10 studio band array.
+- **Zero-Scroll Adaptive Layout**:
+  - All 10 bands fit on screen simultaneously in a single view with compact labels and responsive vertical sliders without any horizontal scrolling.
+- **Interactive Draggable Glowing Response Curve**:
+  - Built `InteractiveEqCurveView` (`lib/widgets/equalizer_curve_painter.dart`) with Catmull-Rom spline, vertical glowing gradient fill, 0 dB guideline, faint animated audio spectrum bars (respecting `reduceEffects`), draggable control node points with value bubble tooltips, and 0 dB haptic detents.
+- **Rotary Knobs Section**:
+  - Built `RotaryKnob` widget (`lib/widgets/rotary_knob.dart`) with luxury metallic concentric bezels, 270-degree sweep track, rotating dot indicator, value readout, vertical gesture dragging, and tactile haptic detents.
+  - Left knob: Bass Boost (0% - 100%).
+  - Right knob: Loudness / Preamp (-12.0 dB to +12.0 dB).
+- **Dual Stereo Analog VU Needle Meters**:
+  - Built `DualVuMeter` (`lib/widgets/vu_meter.dart`) with physical ballistics (fast attack, exponential decay), independent L/R jitter, arced dB scales, red peak warning zones, and reduce-motion safety.
+- **A/B Compare Bypass Button**:
+  - Instant one-tap compare between custom EQ curve and flat bypass without audio glitching.
+- **Per-Output Audio Profiles**:
+  - `AudioOutputProfile` (Speaker, Wired, Bluetooth) with isolated settings and persistence.
+- **Quality & Test Verification**:
+  - Authored `test/equalizer_expansion_test.dart` (5 tests passing).
+  - 105/105 tests passing, 0 analyzer issues, 0 theme purity violations.
+
 
 

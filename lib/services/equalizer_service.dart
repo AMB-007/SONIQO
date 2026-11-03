@@ -5,6 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'local_database_service.dart';
 
+enum EqBandMode { five, ten }
+
+enum AudioOutputProfile { speaker, wired, bluetooth }
+
 /// Representation of an equalizer frequency band with center frequency in Hz
 /// and current gain level in decibels (dB).
 class EqBand {
@@ -99,6 +103,13 @@ class EqualizerService extends ChangeNotifier {
   double _preampDb = 0.0;
   double _bassBoost = 0.0;
   String _activePresetName = 'Flat';
+  EqBandMode _bandMode = EqBandMode.ten;
+  AudioOutputProfile _currentProfile = AudioOutputProfile.speaker;
+  final Map<String, Map<String, dynamic>> _savedProfileStates = {};
+  bool _isAbComparing = false;
+  List<double>? _abSavedGains;
+  double? _abSavedBassBoost;
+  double? _abSavedPreamp;
 
   static const List<String> reverbPresets = ['Off', 'Studio', 'Jazz Cellar', 'Concert Hall', 'Arena'];
 
@@ -144,7 +155,26 @@ class EqualizerService extends ChangeNotifier {
   double get preampDb => _preampDb;
   double get bassBoost => _bassBoost;
   String get activePresetName => _activePresetName;
+  EqBandMode get bandMode => _bandMode;
+  AudioOutputProfile get currentProfile => _currentProfile;
+  bool get isAbComparing => _isAbComparing;
+
   List<EqBand> get bands => List.unmodifiable(_bands);
+
+  /// Returns either the 5 consolidated bands or the 10 studio bands depending on [bandMode].
+  List<EqBand> get activeBands {
+    if (_bandMode == EqBandMode.five) {
+      if (_bands.length < 10) return _bands;
+      return [
+        EqBand(index: 0, centerFreqHz: 60, gainDb: (_bands[0].gainDb + _bands[1].gainDb) / 2),
+        EqBand(index: 1, centerFreqHz: 250, gainDb: (_bands[2].gainDb + _bands[3].gainDb) / 2),
+        EqBand(index: 2, centerFreqHz: 1000, gainDb: (_bands[4].gainDb + _bands[5].gainDb) / 2),
+        EqBand(index: 3, centerFreqHz: 4000, gainDb: (_bands[6].gainDb + _bands[7].gainDb) / 2),
+        EqBand(index: 4, centerFreqHz: 16000, gainDb: (_bands[8].gainDb + _bands[9].gainDb) / 2),
+      ];
+    }
+    return List.unmodifiable(_bands);
+  }
   List<EqPreset> get allPresets => [...builtInPresets, ..._customPresets];
   List<EqPreset> get presets => allPresets;
   List<EqPreset> get customPresets => List.unmodifiable(_customPresets);
@@ -274,6 +304,93 @@ class EqualizerService extends ChangeNotifier {
     _persistState();
   }
 
+  Future<void> setBandMode(EqBandMode mode) async {
+    _bandMode = mode;
+    notifyListeners();
+    _persistState();
+  }
+
+  Future<void> setFiveBandGain(int fiveBandIndex, double gainDb) async {
+    final clamped = gainDb.clamp(-15.0, 15.0);
+    final idxA = fiveBandIndex * 2;
+    final idxB = idxA + 1;
+    if (idxA < _bands.length) _bands[idxA].gainDb = clamped;
+    if (idxB < _bands.length) _bands[idxB].gainDb = clamped;
+    _activePresetName = 'Custom';
+    notifyListeners();
+    if (_isNativeSupported) {
+      await applyCurrentSettings();
+    }
+    _persistState();
+  }
+
+  Future<void> setOutputProfile(AudioOutputProfile profile) async {
+    if (_currentProfile == profile) return;
+    _savedProfileStates[_currentProfile.name] = {
+      'gains': _bands.map((b) => b.gainDb).toList(),
+      'bassBoost': _bassBoost,
+      'preampDb': _preampDb,
+      'activePresetName': _activePresetName,
+      'bandMode': _bandMode.name,
+    };
+
+    _currentProfile = profile;
+    final saved = _savedProfileStates[profile.name];
+    if (saved != null) {
+      if (saved['gains'] is List) {
+        final gains = (saved['gains'] as List).map((g) => (g as num).toDouble()).toList();
+        for (int i = 0; i < _bands.length && i < gains.length; i++) {
+          _bands[i].gainDb = gains[i];
+        }
+      }
+      _bassBoost = (saved['bassBoost'] as num?)?.toDouble() ?? 0.0;
+      _preampDb = (saved['preampDb'] as num?)?.toDouble() ?? 0.0;
+      _activePresetName = saved['activePresetName'] as String? ?? 'Flat';
+      if (saved['bandMode'] != null) {
+        _bandMode = EqBandMode.values.firstWhere(
+          (m) => m.name == saved['bandMode'],
+          orElse: () => EqBandMode.ten,
+        );
+      }
+    }
+    notifyListeners();
+    if (_isNativeSupported) {
+      await applyCurrentSettings();
+    }
+    _persistState();
+  }
+
+  Future<void> toggleAbCompare() async {
+    if (!_isAbComparing) {
+      _abSavedGains = _bands.map((b) => b.gainDb).toList();
+      _abSavedBassBoost = _bassBoost;
+      _abSavedPreamp = _preampDb;
+      for (final b in _bands) {
+        b.gainDb = 0.0;
+      }
+      _bassBoost = 0.0;
+      _preampDb = 0.0;
+      _isAbComparing = true;
+      notifyListeners();
+      if (_isNativeSupported) {
+        await applyCurrentSettings();
+      }
+    } else {
+      if (_abSavedGains != null) {
+        for (int i = 0; i < _bands.length && i < _abSavedGains!.length; i++) {
+          _bands[i].gainDb = _abSavedGains![i];
+        }
+      }
+      _bassBoost = _abSavedBassBoost ?? 0.0;
+      _preampDb = _abSavedPreamp ?? 0.0;
+      _isAbComparing = false;
+      notifyListeners();
+      if (_isNativeSupported) {
+        await applyCurrentSettings();
+      }
+    }
+  }
+
   Future<void> setBandGain(int bandIndex, double gainDb) async {
     if (bandIndex >= 0 && bandIndex < _bands.length) {
       _bands[bandIndex].gainDb = gainDb.clamp(-15.0, 15.0);
@@ -393,6 +510,9 @@ class EqualizerService extends ChangeNotifier {
         'isEnabled': _isEnabled,
         'preampDb': _preampDb,
         'bassBoost': _bassBoost,
+        'bandMode': _bandMode.name,
+        'currentProfile': _currentProfile.name,
+        'savedProfiles': _savedProfileStates,
         'spatialEnabled': _spatialEnabled,
         'virtualizerStrength': _virtualizerStrength,
         'reverbPreset': _reverbPreset,
@@ -413,6 +533,26 @@ class EqualizerService extends ChangeNotifier {
         _isEnabled = data['isEnabled'] as bool? ?? true;
         _preampDb = (data['preampDb'] as num?)?.toDouble() ?? 0.0;
         _bassBoost = (data['bassBoost'] as num?)?.toDouble() ?? 0.0;
+        if (data['bandMode'] != null) {
+          _bandMode = EqBandMode.values.firstWhere(
+            (m) => m.name == data['bandMode'],
+            orElse: () => EqBandMode.ten,
+          );
+        }
+        if (data['currentProfile'] != null) {
+          _currentProfile = AudioOutputProfile.values.firstWhere(
+            (p) => p.name == data['currentProfile'],
+            orElse: () => AudioOutputProfile.speaker,
+          );
+        }
+        if (data['savedProfiles'] is Map) {
+          _savedProfileStates.clear();
+          (data['savedProfiles'] as Map).forEach((k, v) {
+            if (v is Map) {
+              _savedProfileStates[k.toString()] = Map<String, dynamic>.from(v);
+            }
+          });
+        }
         _spatialEnabled = data['spatialEnabled'] as bool? ?? false;
         _virtualizerStrength = (data['virtualizerStrength'] as num?)?.toDouble() ?? 0.0;
         _reverbPreset = data['reverbPreset'] as String? ?? 'Off';
