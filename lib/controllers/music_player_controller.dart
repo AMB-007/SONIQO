@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/demo_data.dart';
@@ -504,6 +505,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   Set<String> get favoriteIds => Set.unmodifiable(_favoriteIds);
   List<Playlist> get playlists => List.unmodifiable(_playlists);
   List<Song> get playbackQueue => List.unmodifiable(_queue);
+  List<Song> get queue => playbackQueue;
   int get queueIndex => _queueIndex;
   Song? get currentSong => _currentSong;
   bool get isPlaying => _isPlaying;
@@ -1444,6 +1446,130 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     if (songs.isEmpty) return;
     final shuffled = List<Song>.from(songs)..shuffle();
     playSong(shuffled.first, queueContext: shuffled);
+  }
+
+  /// Generates a rule-based offline smart mix tailored to [mood] using weighted shuffle
+  /// factoring in user mood tags, genre semantics, play count, favorite status, and recency.
+  /// Always offline and resilient against small or empty matching subsets.
+  Future<void> playMoodMix(String mood) async {
+    if (_songs.isEmpty) return;
+
+    final target = mood.trim();
+    final isSurprise = target.toLowerCase() == 'surprise me';
+    final random = math.Random();
+
+    // 1. Heuristic genre seeds for standard mood descriptors
+    final moodGenreSeeds = <String, List<String>>{
+      'chill': ['acoustic', 'ambient', 'lo-fi', 'chill', 'classical', 'jazz'],
+      'calm': ['ambient', 'acoustic', 'quiet', 'meditation', 'folk', 'piano'],
+      'focus': ['instrumental', 'soundtrack', 'classical', 'electronic', 'lo-fi', 'ambient'],
+      'study': ['lo-fi', 'instrumental', 'classical', 'piano', 'study'],
+      'energetic': ['rock', 'dance', 'electronic', 'hip-hop', 'synthwave', 'metal', 'pop'],
+      'drive': ['synthwave', 'rock', 'electronic', 'dance', 'alternative'],
+      'night': ['jazz', 'blues', 'synthwave', 'dark', 'lo-fi', 'nocturne', 'ambient'],
+      'evening': ['jazz', 'acoustic', 'soul', 'r&b', 'mellow'],
+      'romance': ['pop', 'vocal', 'acoustic', 'soul', 'r&b', 'ballad'],
+      'dark': ['metal', 'rock', 'gothic', 'ambient', 'dark', 'industrial'],
+      'haunt': ['dark', 'ambient', 'soundtrack', 'gothic', 'metal'],
+      'hacker': ['synthwave', 'electronic', 'cyberpunk', 'techno', 'ambient'],
+      'jazz': ['jazz', 'blues', 'funk', 'soul', 'swing'],
+      'lo-fi': ['lo-fi', 'beats', 'chillhop', 'vintage', 'retro'],
+      'dive': ['ambient', 'electronic', 'deep', 'chill', 'soundtrack'],
+      'luxury': ['classical', 'jazz', 'acoustic', 'piano', 'vocal'],
+      'glow': ['ambient', 'electronic', 'synthwave', 'chill'],
+    };
+
+    final seedGenres = moodGenreSeeds[target.toLowerCase()] ?? [];
+
+    // 2. Score each candidate song
+    final scoredSongs = <Song, double>{};
+    for (final song in _songs) {
+      if (isSurprise) {
+        double score = 10.0;
+        if (isFavorite(song.id)) score += 15.0;
+        score += math.min(song.playCount, 20) * 1.0;
+        final recentIndex = _recentlyPlayed.indexOf(song);
+        if (recentIndex >= 0 && recentIndex < 5) score -= 15.0;
+        scoredSongs[song] = math.max(score, 1.0);
+        continue;
+      }
+
+      double score = 0.0;
+
+      // Exact or partial mood match
+      for (final m in song.moods) {
+        final mLower = m.toLowerCase();
+        final tLower = target.toLowerCase();
+        if (mLower == tLower) {
+          score += 50.0;
+        } else if (mLower.contains(tLower) || tLower.contains(mLower)) {
+          score += 30.0;
+        }
+      }
+
+      // Genre match with target or seed genres
+      for (final g in song.genres) {
+        final gLower = g.toLowerCase();
+        final tLower = target.toLowerCase();
+        if (gLower.contains(tLower) || tLower.contains(gLower)) {
+          score += 35.0;
+        }
+        for (final seed in seedGenres) {
+          if (gLower.contains(seed)) {
+            score += 20.0;
+          }
+        }
+      }
+
+      // Title or album keyword match
+      final titleLower = song.title.toLowerCase();
+      final albumLower = song.album.toLowerCase();
+      final tLower = target.toLowerCase();
+      if (titleLower.contains(tLower) || albumLower.contains(tLower)) {
+        score += 20.0;
+      }
+
+      // User preference modifiers if candidate has any match
+      if (score > 0.0) {
+        if (isFavorite(song.id)) score += 15.0;
+        score += math.min(song.playCount, 25) * 1.0;
+        final recentIndex = _recentlyPlayed.indexOf(song);
+        if (recentIndex >= 0 && recentIndex < 5) score -= 15.0;
+        scoredSongs[song] = math.max(score, 1.0);
+      }
+    }
+
+    // 3. Resilience: If fewer than 5 songs matched, blend in top favorites / played
+    if (scoredSongs.length < 5) {
+      for (final song in _songs) {
+        if (!scoredSongs.containsKey(song)) {
+          double fallbackScore = 8.0;
+          if (isFavorite(song.id)) fallbackScore += 12.0;
+          fallbackScore += math.min(song.playCount, 15) * 0.8;
+          scoredSongs[song] = fallbackScore;
+          if (scoredSongs.length >= 15) break;
+        }
+      }
+    }
+
+    // 4. Weighted Shuffle (Efraimidis & Spirakis algorithm)
+    final candidates = scoredSongs.keys.toList();
+    candidates.sort((a, b) {
+      final weightA = scoredSongs[a]!;
+      final weightB = scoredSongs[b]!;
+      final keyA = math.pow(random.nextDouble(), 1.0 / weightA);
+      final keyB = math.pow(random.nextDouble(), 1.0 / weightB);
+      return keyB.compareTo(keyA);
+    });
+
+    final mixQueue = candidates.take(25).toList();
+    if (mixQueue.isEmpty) return;
+
+    await playSong(
+      mixQueue.first,
+      queueContext: mixQueue,
+      sourceContext: isSurprise ? 'Surprise Mix' : '$target Vibe Mix',
+    );
   }
 
   void addSongsToQueue(List<Song> songs) {

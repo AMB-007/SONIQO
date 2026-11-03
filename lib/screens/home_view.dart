@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../theme/app_theme.dart';
@@ -157,7 +158,11 @@ class HomeView extends StatelessWidget {
                   const SizedBox(height: 18),
                 ],
 
-                // 2. Recently Played Horizontal Carousel (smooth animated entrance to prevent layout jump)
+                // 2. Mood & Vibe Smart Mixes
+                _buildMoodPlayerSection(context, controller),
+                const SizedBox(height: 20),
+
+                // 3. Recently Played Horizontal Carousel (smooth animated entrance to prevent layout jump)
                 AnimatedSize(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeInOutCubic,
@@ -438,6 +443,137 @@ class HomeView extends StatelessWidget {
                 ],
               ],
             ),
+    );
+  }
+
+  Widget _buildMoodPlayerSection(BuildContext context, MusicPlayerController controller) {
+    final activePack = ThemeManager.instance.activePack;
+    final moodChips = ['Surprise Me', ...activePack.moodChips];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.auto_awesome_rounded, size: 16, color: context.soniqo.accent),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'Mood & Smart Mixes',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
+              ),
+              const Text(
+                'Offline Rules',
+                style: TextStyle(
+                  color: AppColors.textDisabled,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: moodChips.length,
+            separatorBuilder: (ctx, i) => const SizedBox(width: 8),
+            itemBuilder: (context, idx) {
+              final chip = moodChips[idx];
+              final isSurprise = chip == 'Surprise Me';
+              final isCurrentlyPlayingMood = controller.playbackSourceDescription.contains(chip);
+
+              return InkWell(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  controller.playMoodMix(chip);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      duration: const Duration(seconds: 2),
+                      backgroundColor: context.soniqo.surfaceRaised,
+                      content: Row(
+                        children: [
+                          Icon(
+                            isSurprise ? Icons.casino_rounded : Icons.bubble_chart_rounded,
+                            size: 16,
+                            color: context.soniqo.accent,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            isSurprise ? 'Tuned to Surprise Mix' : 'Tuned to $chip Mix',
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: isCurrentlyPlayingMood
+                        ? context.soniqo.accent.withValues(alpha: 0.20)
+                        : (isSurprise
+                            ? context.soniqo.accent.withValues(alpha: 0.12)
+                            : context.soniqo.surfaceRaised),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isCurrentlyPlayingMood
+                          ? context.soniqo.accent
+                          : (isSurprise
+                              ? context.soniqo.accent.withValues(alpha: 0.5)
+                              : context.soniqo.border),
+                      width: isCurrentlyPlayingMood ? 1.2 : 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isSurprise) ...[
+                        Icon(Icons.auto_awesome_rounded, size: 14, color: context.soniqo.accent),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(
+                        chip,
+                        style: TextStyle(
+                          color: isCurrentlyPlayingMood
+                              ? context.soniqo.accent
+                              : (isSurprise ? context.soniqo.accent : AppColors.textPrimary),
+                          fontSize: 12,
+                          fontWeight: (isCurrentlyPlayingMood || isSurprise)
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

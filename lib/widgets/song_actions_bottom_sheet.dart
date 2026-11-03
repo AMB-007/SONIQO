@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/song.dart';
 import '../screens/song_tag_editor_view.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 import 'create_playlist_dialog.dart';
 import 'music_player_scope.dart';
 import 'premium_components.dart';
@@ -136,6 +138,16 @@ class SongActionsBottomSheet {
                   onTap: () {
                     Navigator.of(ctx).pop();
                     controller.toggleFavorite(song.id);
+                  },
+                ),
+                _buildActionTile(
+                  ctx,
+                  icon: Icons.auto_awesome_rounded,
+                  label: 'Assign Mood & Vibe',
+                  subtitle: song.moods.isNotEmpty ? song.moods.join(', ') : 'Tag for smart mixes',
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _showAssignMoodDialog(context, song);
                   },
                 ),
                 _buildActionTile(
@@ -569,6 +581,142 @@ class SongActionsBottomSheet {
           ),
         ],
       ),
+    );
+  }
+
+  static void _showAssignMoodDialog(BuildContext context, Song song) {
+    final controller = MusicPlayerScope.read(context);
+    final selectedMoods = Set<String>.from(song.moods);
+    const availableMoods = [
+      'Chill',
+      'Focus',
+      'Night',
+      'Energetic',
+      'Romance',
+      'Lo-Fi',
+      'Dark',
+      'Hacker',
+      'Calm',
+      'Jazz',
+      'Study',
+      'Drive',
+      'Sleep',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            final activeWorld = ThemeManager.instance.activeWorld;
+            return AlertDialog(
+              backgroundColor: activeWorld.surfaceRaised,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: activeWorld.border, width: 1),
+              ),
+              title: Row(
+                children: [
+                  Icon(Icons.auto_awesome_rounded, color: activeWorld.accent, size: 20),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Assign Moods',
+                    style: TextStyle(
+                      color: AppColors.primaryText,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tag "${song.title}" to fine-tune offline smart mixes & weighted shuffle.',
+                      style: const TextStyle(
+                        color: AppColors.secondaryText,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: availableMoods.map((mood) {
+                        final isSel = selectedMoods.contains(mood);
+                        return FilterChip(
+                          label: Text(
+                            mood,
+                            style: TextStyle(
+                              color: isSel ? AppColors.pureBlack : AppColors.primaryText,
+                              fontSize: 12,
+                              fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                          selected: isSel,
+                          selectedColor: activeWorld.accent,
+                          backgroundColor: activeWorld.surface,
+                          checkmarkColor: AppColors.pureBlack,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: BorderSide(
+                              color: isSel ? activeWorld.accent : activeWorld.border,
+                              width: 0.8,
+                            ),
+                          ),
+                          onSelected: (val) {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              if (val) {
+                                selectedMoods.add(mood);
+                              } else {
+                                selectedMoods.remove(mood);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancel', style: TextStyle(color: AppColors.secondaryText)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: activeWorld.accent,
+                    foregroundColor: AppColors.pureBlack,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  onPressed: () {
+                    controller.updateSongMetadata(song.id, moods: selectedMoods.toList());
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        backgroundColor: activeWorld.surfaceRaised,
+                        content: Text(
+                          'Updated mood tags for "${song.title}"',
+                          style: const TextStyle(color: AppColors.primaryText),
+                        ),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 }

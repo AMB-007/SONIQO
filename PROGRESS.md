@@ -11,8 +11,8 @@ Last Updated: 2026-11-03
 | **Phase 2** | The 10 Themed Worlds (Tokens, Contrast WCAG AA, Hero scenes, Disc skins, Ambient shaders, Typography, Icons, Copy) | **Completed** ✅ |
 | **Phase 3** | SONIQO Signature Design Language (Needle drop, Tilt sheen, Crate view, Liner notes, Groove seek) | **Completed** ✅ |
 | **Phase 4** | Equalizer (5/10 band toggle, glowing curve, presets, A/B compare, rotary knobs, VU meters) | **Completed** ✅ |
-| **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **In Progress** 🔄 |
-| **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, SAF tag editor, Widgets, Ambience, Crossfade) | **Pending** ⏳ |
+| **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **Completed** ✅ |
+| **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, SAF tag editor, Widgets, Ambience, Crossfade) | **In Progress** 🔄 |
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Pending** ⏳ |
 
 ---
@@ -142,6 +142,25 @@ Last Updated: 2026-11-03
 - **Quality & Test Verification**:
   - Authored `test/equalizer_expansion_test.dart` (5 tests passing).
   - 105/105 tests passing, 0 analyzer issues, 0 theme purity violations.
+
+---
+
+## Phase 5 Summary
+- **Offline Rule-Based Smart Mixes & Weighted Shuffle**:
+  - Implemented `playMoodMix(String mood)` in `MusicPlayerController` (`lib/controllers/music_player_controller.dart`).
+  - Utilizes Efraimidis-Spirakis weighted random selection incorporating user mood tags, genre semantics, user favorite bonus (+15.0), play count weight (`min(playCount, 25)`), and recency penalty (-15.0 for recent 5 tracks).
+  - Fully offline with zero network calls or analytics.
+- **Resilient Fallback Mixes**:
+  - Guarantees non-empty queues even if the library has fewer than 5 direct matches for a mood by gracefully blending top favorites and most-played tracks.
+- **Dynamic Mood Chips from Theme World**:
+  - Added Mood & Vibe Smart Mixes carousel to `HomeView` (`lib/screens/home_view.dart`) directly pulling mood tokens from the active ThemePack (`activePack.moodChips`), plus a "Surprise Me" eclectic mix chip.
+  - Tapping a chip triggers instant playback with a theme-tailored toast and tactile haptic feedback.
+- **User Mood Tagging & Assignment**:
+  - Added "Assign Mood & Vibe" action tile in `SongActionsBottomSheet` (`lib/widgets/song_actions_bottom_sheet.dart`) with multi-select filter chips and persistence to SQLite.
+- **Quality & Test Verification**:
+  - Authored `test/mood_player_test.dart` (5 tests passing).
+  - Full test suite passing (110/110 tests), zero analyzer issues, zero theme purity violations.
+
 
 
 
