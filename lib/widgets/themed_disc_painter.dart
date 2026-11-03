@@ -60,6 +60,10 @@ class ThemedDiscPainter extends CustomPainter {
     // Theme-specific center label motif
     if (world.discSkin == DiscSkinType.sweetheartRomance) {
       _paintHeartMotif(canvas, labelRadius * 0.65, world.accent);
+    } else if (world.discSkin == DiscSkinType.bloodmoonHorror) {
+      _paintEclipseMotif(canvas, labelRadius * 0.55, world.accent);
+    } else if (world.discSkin == DiscSkinType.platinumAurora) {
+      _paintAuroraMotif(canvas, labelRadius * 0.70, world.accent, world.secondaryAccent ?? world.accentDeep);
     }
 
     // 4. Center spindle hole
@@ -195,6 +199,29 @@ class ThemedDiscPainter extends CustomPainter {
       ..color = color.withValues(alpha: 0.3)
       ..style = PaintingStyle.fill;
     canvas.drawPath(path, paint);
+  }
+
+  void _paintEclipseMotif(Canvas canvas, double size, Color color) {
+    final moonPaint = Paint()
+      ..color = color.withValues(alpha: 0.6)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(Offset.zero, size * 0.5, moonPaint);
+    final eclipsePaint = Paint()
+      ..color = world.surfaceRaised
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(Offset(-size * 0.15, -size * 0.15), size * 0.45, eclipsePaint);
+  }
+
+  void _paintAuroraMotif(Canvas canvas, double size, Color c1, Color c2) {
+    final auroraPaint = Paint()
+      ..shader = SweepGradient(
+        colors: [
+          c1.withValues(alpha: 0.4),
+          c2.withValues(alpha: 0.5),
+          c1.withValues(alpha: 0.4),
+        ],
+      ).createShader(Rect.fromCircle(center: Offset.zero, radius: size * 0.5));
+    canvas.drawCircle(Offset.zero, size * 0.5, auroraPaint);
   }
 
   void _paintStationarySheen(Canvas canvas, Offset center, double radius) {

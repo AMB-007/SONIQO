@@ -4,6 +4,8 @@ import 'package:music_player/theme/themed_worlds.dart';
 import 'package:music_player/theme/theme_manager.dart';
 import 'package:music_player/widgets/themed_disc_painter.dart';
 import 'package:music_player/widgets/ambient_particle_layer.dart';
+import 'package:music_player/widgets/themed_hero_scene.dart';
+import 'package:music_player/widgets/themed_icon.dart';
 
 void main() {
   group('Phase 1: Themed Worlds Data Integrity & WCAG AA Contrast Tests', () {
@@ -25,7 +27,7 @@ void main() {
       }
     });
 
-    test('All 9 worlds pass WCAG AA contrast for textPrimary and onAccent', () {
+    test('All 10 worlds pass WCAG AA contrast for textPrimary and onAccent', () {
       for (final world in ThemedWorlds.all) {
         final ratios = world.validateContrastRatios();
 
@@ -141,6 +143,41 @@ void main() {
         ),
       );
       expect(find.text('Testing Content'), findsOneWidget);
+    });
+
+    testWidgets('ThemedHeroScene renders procedurally across all 10 worlds', (tester) async {
+      for (final world in ThemedWorlds.all) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ThemedHeroScene(
+                world: world,
+                height: 180,
+                child: Text('Hero ${world.id}'),
+              ),
+            ),
+          ),
+        );
+        expect(find.text('Hero ${world.id}'), findsOneWidget);
+      }
+    });
+
+    testWidgets('ThemedIcon renders semantic icons with theme styles', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                ThemedIcon(icon: SoniqoIcon.play, size: 28),
+                ThemedIcon(icon: SoniqoIcon.favorite, size: 28, glow: true),
+                ThemedIcon(icon: SoniqoIcon.settings, size: 28),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(ThemedIcon), findsNWidgets(3));
     });
   });
 }

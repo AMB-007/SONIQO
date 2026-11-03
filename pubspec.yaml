@@ -145,6 +145,7 @@ flutter:
   assets:
 
     - assets/audio/
+    - assets/themes/
 
 
 
