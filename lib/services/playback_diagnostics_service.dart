@@ -76,8 +76,35 @@ class PlaybackDiagnosticsService {
   static const int maxEventHistory = 100;
   final List<PlaybackDiagnosticEvent> _eventHistory = [];
   int _operationCounter = 0;
+  File? _auditLogFile;
 
   int nextOperationId() => ++_operationCounter;
+
+  Future<void> initAuditLog() async {
+    if (_auditLogFile != null) return;
+    try {
+      final dir = Directory.systemTemp;
+      _auditLogFile = File('${dir.path}/soniqo_playback_audit.log');
+      await _auditLogFile!.writeAsString(
+        '[SONIQO] Playback Audit Log Initialized: ${DateTime.now().toIso8601String()}\n',
+        mode: FileMode.append,
+        flush: true,
+      );
+    } catch (_) {}
+  }
+
+  void logAuditAction(String caller, String action, {String? details}) {
+    final now = DateTime.now().toIso8601String();
+    final logLine = '[$now] [caller: $caller] action: $action${details != null ? " ($details)" : ""}\n';
+    if (kDebugMode) {
+      debugPrint('[SONIQO PlaybackAudit] $logLine'.trim());
+    }
+    try {
+      if (_auditLogFile != null) {
+        _auditLogFile!.writeAsStringSync(logLine, mode: FileMode.append, flush: true);
+      }
+    } catch (_) {}
+  }
 
   String get currentPlatform {
     if (kIsWeb) return 'Web';

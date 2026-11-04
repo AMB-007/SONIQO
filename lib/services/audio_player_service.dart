@@ -44,6 +44,8 @@ class AudioPlayerService {
   DateTime? _lastSkipTime;
   String? _lastSkipDirection;
   int _consecutiveErrorCount = 0;
+  int? _lastProcessedNativeIndex;
+  bool _isHandlingCompletion = false;
 
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _positionSub;
@@ -164,6 +166,13 @@ class AudioPlayerService {
   }
 
   void _initListeners() {
+    assert(_stateSub == null, 'Duplicate playerStateStream subscription detected in AudioPlayerService');
+    assert(_positionSub == null, 'Duplicate positionStream subscription detected in AudioPlayerService');
+    assert(_durationSub == null, 'Duplicate durationStream subscription detected in AudioPlayerService');
+    assert(_bufferedSub == null, 'Duplicate bufferedPositionStream subscription detected in AudioPlayerService');
+    assert(_sessionIdSub == null, 'Duplicate androidAudioSessionIdStream subscription detected in AudioPlayerService');
+    assert(_currentIndexSub == null, 'Duplicate currentIndexStream subscription detected in AudioPlayerService');
+
     _stateSub = _player.playerStateStream.listen((state) {
       final playing = state.playing;
       final processingState = state.processingState;
@@ -242,26 +251,42 @@ class AudioPlayerService {
       });
     }
 
-    // Gapless track advance listener
+    // Gapless track advance listener: strictly de-duplicated to prevent recursive skip loops
     _currentIndexSub = _player.currentIndexStream.listen((index) async {
-      if (index != null && _isGapless) {
-        if (index > 0 && _queueIndex + 1 < _queue.length) {
-          _queueIndex++;
-          final nextSong = _queue[_queueIndex];
-          onTrackCompleted?.call();
-          onCurrentSongChanged?.call(nextSong);
-          _syncNotificationMediaItem(nextSong);
-          _syncNotificationState();
+      if (index == null || !_isGapless) return;
 
-          // Lookahead buffer: append the subsequent track into native player queue
-          if (_queueIndex + 1 < _queue.length) {
-            try {
-              final lookaheadSong = _queue[_queueIndex + 1];
-              final lookaheadSource = await _resolveSingleAudioSource(lookaheadSong);
-              if (lookaheadSource != null) {
-                await _player.addAudioSource(lookaheadSource);
-              }
-            } catch (_) {}
+      // De-duplicate identical or earlier index emissions (e.g. from playlist modifications)
+      if (_lastProcessedNativeIndex != null && index <= _lastProcessedNativeIndex!) {
+        return;
+      }
+
+      _lastProcessedNativeIndex = index;
+
+      if (_queueIndex + 1 < _queue.length) {
+        _queueIndex++;
+        final nextSong = _queue[_queueIndex];
+
+        PlaybackDiagnosticsService.instance.logAuditAction(
+          'gapless_native_advance',
+          'advanced naturally to queue index $_queueIndex',
+          details: nextSong.title,
+        );
+
+        onTrackCompleted?.call();
+        onCurrentSongChanged?.call(nextSong);
+        _syncNotificationMediaItem(nextSong);
+        _syncNotificationState();
+
+        // Lookahead buffer: append at most ONE subsequent track into native player queue
+        if (_queueIndex + 1 < _queue.length) {
+          try {
+            final lookaheadSong = _queue[_queueIndex + 1];
+            final lookaheadSource = await _resolveSingleAudioSource(lookaheadSong);
+            if (lookaheadSource != null) {
+              await _player.addAudioSource(lookaheadSource);
+            }
+          } catch (e) {
+            debugPrint('[AudioPlayerService] Lookahead buffer note: $e');
           }
         }
       }
@@ -394,6 +419,7 @@ class AudioPlayerService {
       );
 
       // Load audio source with native ExoPlayer gapless pre-buffering if enabled
+      _lastProcessedNativeIndex = 0;
       Duration? loadedDuration;
       if (_isGapless) {
         AudioSource? nextSource;
@@ -770,100 +796,110 @@ class AudioPlayerService {
     setShuffle(!_isShuffleEnabled);
   }
 
-  Future<void> playNext({String caller = 'unknown'}) async {
-    if (_queue.isEmpty) return;
+  /// Central serialized skip coordinator.
+  /// All skip requests (UI buttons, notification, headset, widget, queue tap, auto-advance)
+  /// go through this single atomic, debounced method.
+  Future<bool> skipToTrackIndex(
+    int targetIndex, {
+    required String caller,
+    bool autoPlay = true,
+  }) async {
+    if (_queue.isEmpty) return false;
 
     final now = DateTime.now();
-    final isSameDirection = _lastSkipDirection == 'next';
-    final isWithinGuard = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
+    final isSameCaller = _lastSkipDirection == caller;
+    final isDebounced = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
 
-    if (_isSkipInProgress || (isSameDirection && isWithinGuard)) {
-      if (kDebugMode) {
-        debugPrint('[SONIQO Playback] Skip to next ignored (${_isSkipInProgress ? "in-progress" : "debounced"}) by: $caller');
-      }
-      return;
+    if (_isSkipInProgress || (isSameCaller && isDebounced)) {
+      PlaybackDiagnosticsService.instance.logAuditAction(
+        caller,
+        'skip_ignored',
+        details: _isSkipInProgress ? 'in_progress' : 'debounced_250ms',
+      );
+      return false;
+    }
+
+    if (targetIndex < 0 || targetIndex >= _queue.length) {
+      PlaybackDiagnosticsService.instance.logAuditAction(
+        caller,
+        'skip_rejected_out_of_bounds',
+        details: 'targetIndex=$targetIndex, queueLength=${_queue.length}',
+      );
+      return false;
     }
 
     _isSkipInProgress = true;
     _lastSkipTime = now;
-    _lastSkipDirection = 'next';
+    _lastSkipDirection = caller;
 
-    if (kDebugMode) {
-      debugPrint('[SONIQO Playback] Skip to next requested by: $caller (current: "${currentSong?.title}", index: $_queueIndex, total: ${_queue.length})');
-    }
+    final targetSong = _queue[targetIndex];
+    PlaybackDiagnosticsService.instance.logAuditAction(
+      caller,
+      'skip_executing',
+      details: 'index=$targetIndex track="${targetSong.title}"',
+    );
 
     try {
-      if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
-        await seek(Duration.zero);
-        await resume();
-        return;
-      }
-
-      if (_queueIndex + 1 < _queue.length) {
-        _queueIndex++;
-        await playSong(_queue[_queueIndex]);
-      } else if (_repeatMode == PlaybackRepeatMode.all) {
-        _queueIndex = 0;
-        await playSong(_queue[_queueIndex]);
-      } else {
-        await stop();
-      }
+      _queueIndex = targetIndex;
+      return await playSong(targetSong, autoPlay: autoPlay);
     } finally {
       _isSkipInProgress = false;
+    }
+  }
+
+  Future<void> playNext({String caller = 'unknown'}) async {
+    if (_queue.isEmpty) return;
+
+    if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
+      PlaybackDiagnosticsService.instance.logAuditAction(caller, 'repeat_one_restart', details: currentSong?.title);
+      await seek(Duration.zero);
+      await resume();
+      return;
+    }
+
+    if (_queueIndex + 1 < _queue.length) {
+      await skipToTrackIndex(_queueIndex + 1, caller: caller);
+    } else if (_repeatMode == PlaybackRepeatMode.all) {
+      await skipToTrackIndex(0, caller: caller);
+    } else {
+      PlaybackDiagnosticsService.instance.logAuditAction(caller, 'queue_ended_stopping');
+      await stop();
     }
   }
 
   Future<void> playPrevious({String caller = 'unknown'}) async {
     if (_queue.isEmpty) return;
 
-    final now = DateTime.now();
-    final isSameDirection = _lastSkipDirection == 'prev';
-    final isWithinGuard = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
-
-    if (_isSkipInProgress || (isSameDirection && isWithinGuard)) {
-      if (kDebugMode) {
-        debugPrint('[SONIQO Playback] Skip to prev ignored (${_isSkipInProgress ? "in-progress" : "debounced"}) by: $caller');
-      }
+    // If more than 3 seconds into song, restart track instead
+    if (_position.inSeconds > 3) {
+      PlaybackDiagnosticsService.instance.logAuditAction(caller, 'restart_current_track_pos_gt_3s');
+      await seek(Duration.zero);
       return;
     }
 
-    _isSkipInProgress = true;
-    _lastSkipTime = now;
-    _lastSkipDirection = 'prev';
-
-    if (kDebugMode) {
-      debugPrint('[SONIQO Playback] Skip to prev requested by: $caller (current: "${currentSong?.title}", index: $_queueIndex, total: ${_queue.length})');
-    }
-
-    try {
-      // If more than 3 seconds into song, restart track instead
-      if (_position.inSeconds > 3) {
-        await seek(Duration.zero);
-        return;
-      }
-
-      if (_queueIndex > 0) {
-        _queueIndex--;
-        await playSong(_queue[_queueIndex]);
-      } else if (_repeatMode == PlaybackRepeatMode.all) {
-        _queueIndex = _queue.length - 1;
-        await playSong(_queue[_queueIndex]);
-      } else {
-        await seek(Duration.zero);
-      }
-    } finally {
-      _isSkipInProgress = false;
+    if (_queueIndex > 0) {
+      await skipToTrackIndex(_queueIndex - 1, caller: caller);
+    } else if (_repeatMode == PlaybackRepeatMode.all) {
+      await skipToTrackIndex(_queue.length - 1, caller: caller);
+    } else {
+      await seek(Duration.zero);
     }
   }
 
   void _handleTrackCompletion() async {
-    // Notify controller for stats, play count increments and sleep timer checks
-    onTrackCompleted?.call();
-    _player.setVolume(_volume).catchError((_) {});
-    if (!_isGapless) {
-      await Future.delayed(const Duration(milliseconds: 200));
+    if (_isHandlingCompletion) return;
+    _isHandlingCompletion = true;
+    try {
+      PlaybackDiagnosticsService.instance.logAuditAction('auto_advance', 'track completed naturally');
+      onTrackCompleted?.call();
+      _player.setVolume(_volume).catchError((_) {});
+      if (!_isGapless) {
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
+      await playNext(caller: 'auto_advance');
+    } finally {
+      _isHandlingCompletion = false;
     }
-    await playNext(caller: 'auto_advance');
   }
 
   void setQueue(List<Song> newQueue, {int initialIndex = 0}) {

@@ -269,6 +269,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
       if (!_autoResume) return;
 
+      // Do not overwrite if playback has already been actively engaged
+      if (_isPlaying || (_currentSong != null && _currentSong!.id != 'demo_1')) return;
+
       final saved = await _localDb.loadPlaybackState();
       if (saved == null || saved.queueTrackIds.isEmpty) return;
 
@@ -334,6 +337,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           ? trackDur
           : (savedPos < Duration.zero ? Duration.zero : savedPos);
 
+      // Final re-check: if playback started while async query was running, do not clobber
+      if (_isPlaying || (_currentSong != null && _currentSong!.id != 'demo_1')) return;
+
       _queue = restoredQueue;
       _queueIndex = targetIdx;
       _currentSong = targetSong;
@@ -376,7 +382,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
             _existingContentHashes.add(s.contentHash!);
           }
         }
-        if (_songs.isNotEmpty) {
+        if (_songs.isNotEmpty && _currentSong == null && !_isPlaying) {
           _currentSong = _songs.first;
           _queue = List<Song>.from(_songs);
         }
@@ -439,6 +445,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       final qIdx = _queue.indexWhere((s) => s.id == song.id);
       if (qIdx >= 0) {
         _queueIndex = qIdx;
+      } else if (_audioService.queue.isNotEmpty) {
+        _queue = List<Song>.from(_audioService.queue);
+        _queueIndex = _audioService.queueIndex;
       }
       savePlaybackStateImmediate();
       notifyListeners();
