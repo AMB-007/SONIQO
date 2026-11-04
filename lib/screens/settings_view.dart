@@ -1,3 +1,4 @@
+import '../widgets/themed_surface.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
@@ -71,8 +72,9 @@ class _SettingsViewState extends State<SettingsView> {
     final controller = MusicPlayerScope.of(context);
     final theme = context.soniqo;
 
-    return Scaffold(
-      backgroundColor: theme.background,
+    return ThemedBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
@@ -94,7 +96,11 @@ class _SettingsViewState extends State<SettingsView> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: theme.border, width: 0.8),
             ),
-            child: Column(
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
               children: [
                 ListTile(
                   leading: Icon(Icons.palette_outlined, color: theme.accent),
@@ -229,6 +235,7 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
               ],
             ),
+            ),
           ),
           const SizedBox(height: 18),
 
@@ -240,7 +247,11 @@ class _SettingsViewState extends State<SettingsView> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: theme.border, width: 0.8),
             ),
-            child: Column(
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
               children: [
                 SwitchListTile.adaptive(
                   value: _autoResume,
@@ -289,10 +300,15 @@ class _SettingsViewState extends State<SettingsView> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Experimental Crossfade',
-                            style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                          Expanded(
+                            child: Text(
+                              'Experimental Crossfade',
+                              style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
@@ -444,6 +460,7 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
               ],
             ),
+            ),
           ),
           const SizedBox(height: 18),
 
@@ -455,7 +472,11 @@ class _SettingsViewState extends State<SettingsView> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: theme.border, width: 0.8),
             ),
-            child: Column(
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
               children: [
                 ListTile(
                   leading: Icon(Icons.sync_rounded, color: theme.accent),
@@ -542,6 +563,7 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
               ],
             ),
+            ),
           ),
           const SizedBox(height: 18),
 
@@ -553,7 +575,11 @@ class _SettingsViewState extends State<SettingsView> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: theme.border, width: 0.8),
             ),
-            child: Column(
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
               children: [
                 ListTile(
                   leading: Icon(Icons.history_rounded, color: theme.accent),
@@ -581,6 +607,7 @@ class _SettingsViewState extends State<SettingsView> {
                   onTap: _showResetLibraryDialog,
                 ),
               ],
+            ),
             ),
           ),
           const SizedBox(height: 18),
@@ -650,7 +677,8 @@ class _SettingsViewState extends State<SettingsView> {
           const SizedBox(height: 24),
         ],
       ),
-    );
+    ),
+  );
   }
 
   void _showClearCacheDialog() {

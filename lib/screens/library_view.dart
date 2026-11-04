@@ -1,3 +1,4 @@
+import '../widgets/themed_surface.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
@@ -76,8 +77,9 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
           return;
         }
       },
-      child: Scaffold(
-        backgroundColor: context.soniqo.background,
+      child: ThemedBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
         appBar: PreferredSize(
           preferredSize: Size.fromHeight(_isSearching ? 164 : 112),
           child: Container(
@@ -261,7 +263,8 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   PopupMenuItem<SongSortOption> _buildSortItem(

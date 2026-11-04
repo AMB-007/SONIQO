@@ -142,12 +142,28 @@ class AppTypography {
     'sans-serif',
   ];
 
+  static double get headingLetterSpacing {
+    final packId = ThemeManager.instance.activePack.id;
+    if (packId == 'synthwave_80s') return 1.8;
+    if (packId == 'bloodmoon_horror') return 1.2;
+    if (packId == 'matrix_hacker') return -0.4;
+    if (packId == 'nordic_frost') return -0.4;
+    return -0.3;
+  }
+
+  static FontStyle get headingFontStyle {
+    return ThemeManager.instance.activePack.id == 'sweetheart_romance'
+        ? FontStyle.italic
+        : FontStyle.normal;
+  }
+
   static TextStyle get display => TextStyle(
     fontFamily: ThemeManager.instance.activePack.headingFontFamily,
+    fontStyle: headingFontStyle,
     color: AppColors.textPrimary,
     fontSize: 28,
     fontWeight: FontWeight.w700,
-    letterSpacing: -0.6,
+    letterSpacing: headingLetterSpacing,
     height: 1.2,
     fontFamilyFallback: fontFallbacks,
   );
@@ -268,9 +284,12 @@ class AppTheme {
       cardColor: pack.surfaceRaised,
       dividerColor: pack.border,
       splashFactory: InkRipple.splashFactory,
+      fontFamily: pack.bodyFontFamily,
+      fontFamilyFallback: AppTypography.fontFallbacks,
       extensions: [
         SoniqoTheme.fromPack(pack, skinLevel),
       ],
+      textTheme: buildTextTheme(pack),
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: pack.accent,
@@ -358,6 +377,158 @@ class AppTheme {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.bottomSheet)),
         ),
+      ),
+    );
+  }
+
+  /// Builds the authoritative TextTheme dynamically for the active ThemePack,
+  /// ensuring heading styles consume [pack.headingFontFamily] and body styles consume [pack.bodyFontFamily]
+  /// with [AppTypography.fontFallbacks] for Malayalam rendering across all themes.
+  static TextTheme buildTextTheme(ThemePack pack) {
+    final headingFont = pack.headingFontFamily;
+    final bodyFont = pack.bodyFontFamily;
+    const fallbacks = AppTypography.fontFallbacks;
+
+    final double headingTracking = (pack.id == 'synthwave_80s')
+        ? 1.8
+        : (pack.id == 'bloodmoon_horror')
+            ? 1.2
+            : (pack.id == 'matrix_hacker')
+                ? -0.4
+                : (pack.id == 'nordic_frost')
+                    ? -0.4
+                    : -0.3;
+
+    final fontStyle = (pack.id == 'sweetheart_romance')
+        ? FontStyle.italic
+        : FontStyle.normal;
+
+    return TextTheme(
+      displayLarge: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 34,
+        fontWeight: FontWeight.w800,
+        letterSpacing: headingTracking,
+        fontFamilyFallback: fallbacks,
+      ),
+      displayMedium: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        letterSpacing: headingTracking,
+        fontFamilyFallback: fallbacks,
+      ),
+      displaySmall: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        letterSpacing: headingTracking,
+        fontFamilyFallback: fallbacks,
+      ),
+      headlineLarge: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: headingTracking,
+        fontFamilyFallback: fallbacks,
+      ),
+      headlineMedium: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: headingTracking,
+        fontFamilyFallback: fallbacks,
+      ),
+      headlineSmall: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        letterSpacing: headingTracking,
+        fontFamilyFallback: fallbacks,
+      ),
+      titleLarge: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        letterSpacing: headingTracking * 0.8,
+        fontFamilyFallback: fallbacks,
+      ),
+      titleMedium: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: headingTracking * 0.6,
+        fontFamilyFallback: fallbacks,
+      ),
+      titleSmall: TextStyle(
+        fontFamily: headingFont,
+        fontStyle: fontStyle,
+        color: pack.textPrimary,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+        fontFamilyFallback: fallbacks,
+      ),
+      bodyLarge: TextStyle(
+        fontFamily: bodyFont,
+        color: pack.textPrimary,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        letterSpacing: -0.1,
+        fontFamilyFallback: fallbacks,
+      ),
+      bodyMedium: TextStyle(
+        fontFamily: bodyFont,
+        color: pack.textPrimary,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w400,
+        letterSpacing: -0.1,
+        fontFamilyFallback: fallbacks,
+      ),
+      bodySmall: TextStyle(
+        fontFamily: bodyFont,
+        color: pack.textSecondary,
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        fontFamilyFallback: fallbacks,
+      ),
+      labelLarge: TextStyle(
+        fontFamily: bodyFont,
+        color: pack.textPrimary,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.1,
+        fontFamilyFallback: fallbacks,
+      ),
+      labelMedium: TextStyle(
+        fontFamily: bodyFont,
+        color: pack.textSecondary,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w500,
+        fontFamilyFallback: fallbacks,
+      ),
+      labelSmall: TextStyle(
+        fontFamily: bodyFont,
+        color: pack.textDisabled,
+        fontSize: 10.5,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.2,
+        fontFamilyFallback: fallbacks,
       ),
     );
   }

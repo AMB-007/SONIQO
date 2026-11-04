@@ -5,19 +5,75 @@ All software components, fonts, icons, and audio assets included or referenced i
 
 ---
 
-## 1. Typography & Fonts
+## 1. Typography & Bundled Fonts (`assets/fonts/`)
 
-### SIL Open Font License (OFL) 1.1
-The following typeface families referenced by SONIQO's Themed Worlds are open-source and licensed under the **SIL Open Font License, Version 1.1**:
+All typefaces used in SONIQO's Themed Worlds are bundled locally within `assets/fonts/`, declared in `pubspec.yaml`, and licensed under the **SIL Open Font License, Version 1.1**:
 
-- **Fraunces**: Designed by Undercase Type (Phaedra Charles, Flavia Zimbardi). Copyright 2020 The Fraunces Project Authors. Licensed under OFL 1.1.
-- **JetBrains Mono**: Designed by Philipp Nurullin, Konstantin Bulenkov. Copyright 2020 JetBrains s.r.o. Licensed under OFL 1.1 / Apache 2.0.
-- **Syne**: Designed by Lucas Descroix, Bonjour Monde. Copyright 2020 The Syne Project Authors. Licensed under OFL 1.1.
-- **Instrument Serif**: Designed by Rodrigo Fuenzalida, Jordan Bell. Copyright 2021 The Instrument Serif Authors. Licensed under OFL 1.1.
-- **Cinzel**: Designed by Natanael Gama. Copyright 2012 Natanael Gama. Licensed under OFL 1.1.
-- **Space Mono**: Designed by Colophon Foundry. Copyright 2016 Google Inc. Licensed under OFL 1.1.
-- **Cormorant Garamond**: Designed by Christian Thalmann (Catharsis Fonts). Copyright 2015 Christian Thalmann. Licensed under OFL 1.1.
-- **Outfit**: Designed by Brand New Type. Copyright 2021 Outfit Project Authors. Licensed under OFL 1.1.
+1. **Fraunces** (`Fraunces-Regular.ttf`):
+   - *Designers*: Undercase Type (Phaedra Charles, Flavia Zimbardi).
+   - *Copyright*: 2020 The Fraunces Project Authors.
+   - *Theme Role*: Obsidian Gold display & heading typography.
+   - *License*: OFL 1.1.
+
+2. **Playfair Display** (`PlayfairDisplay-Regular.ttf`, `PlayfairDisplay-Italic.ttf`):
+   - *Designer*: Claus Eggers Sørensen.
+   - *Copyright*: 2012 Claus Eggers Sørensen.
+   - *Theme Role*: Midnight Jazz & Sweetheart Romance (Italic) display & heading typography.
+   - *License*: OFL 1.1.
+
+3. **Space Grotesk** (`SpaceGrotesk-Regular.ttf`):
+   - *Designer*: Florian Karsten.
+   - *Copyright*: 2020 The Space Grotesk Project Authors.
+   - *Theme Role*: Nordic Frost display & heading typography.
+   - *License*: OFL 1.1.
+
+4. **Quicksand** (`Quicksand-Regular.ttf`):
+   - *Designer*: Andrew Paglinawan.
+   - *Copyright*: 2011 Andrew Paglinawan.
+   - *Theme Role*: Deep Ocean display & heading typography.
+   - *License*: OFL 1.1.
+
+5. **Orbitron** (`Orbitron-Regular.ttf`):
+   - *Designer*: Matt McInerney.
+   - *Copyright*: 2009 Matt McInerney.
+   - *Theme Role*: 80s Synthwave futuristic heading typography with tracking.
+   - *License*: OFL 1.1.
+
+6. **Fredoka** (`Fredoka-Regular.ttf`):
+   - *Designer*: Milena Brandao.
+   - *Copyright*: 2021 The Fredoka Project Authors.
+   - *Theme Role*: Vintage Lo-Fi warm heading typography.
+   - *License*: OFL 1.1.
+
+7. **Cinzel** (`Cinzel-Regular.ttf`):
+   - *Designer*: Natanael Gama.
+   - *Copyright*: 2012 Natanael Gama.
+   - *Theme Role*: Bloodmoon Horror dramatic heading typography.
+   - *License*: OFL 1.1.
+
+8. **JetBrains Mono** (`JetBrainsMono-Regular.ttf`):
+   - *Designers*: Philipp Nurullin, Konstantin Bulenkov.
+   - *Copyright*: 2020 JetBrains s.r.o.
+   - *Theme Role*: Matrix Hacker terminal heading & code typography.
+   - *License*: OFL 1.1 / Apache 2.0.
+
+9. **Sora** (`Sora-Regular.ttf`):
+   - *Designers*: Jonathan Barnbrook, Julian Moncada.
+   - *Copyright*: 2019 The Sora Project Authors.
+   - *Theme Role*: Platinum Aurora clean geometric heading typography.
+   - *License*: OFL 1.1.
+
+10. **Inter** (`Inter-Regular.ttf`):
+    - *Designer*: Rasmus Andersson.
+    - *Copyright*: 2016-2024 The Inter Project Authors.
+    - *Theme Role*: Clean neutral body typeface across all screens.
+    - *License*: OFL 1.1.
+
+11. **Noto Sans Malayalam** (`NotoSansMalayalam-Regular.ttf`):
+    - *Designers*: Google LLC.
+    - *Copyright*: 2022 Google LLC.
+    - *Theme Role*: Comprehensive regional script fallback for Indic & Malayalam track titles and artist names.
+    - *License*: OFL 1.1.
 
 *OFL Permission Notice*: Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the conditions of the OFL.
 
@@ -30,10 +86,10 @@ The following typeface families referenced by SONIQO's Themed Worlds are open-so
 - **License**: Apache License, Version 2.0.
 - **Usage**: Semantic icons across SONIQO player, navigation bars, and settings controls.
 
-### Procedural Vector Shaders & Canvas Artwork
+### Procedural Vector Shaders, Surfaces & Canvas Textures
 - **Copyright**: 2026 SONIQO Project Contributors.
 - **License**: Apache License, Version 2.0 / MIT.
-- **Description**: 10 procedural vector hero scenes (`ThemedHeroScene`) and 10 custom vinyl disc skin shaders (`ThemedDiscPainter`) generated purely through Flutter's vector canvas math with zero raster external image dependencies.
+- **Description**: 10 procedural vector hero scenes (`ThemedHeroScene`), 10 procedural surface background textures (`ThemedSurface` and `ThemedBackground`: marble gold veins, brass rivets, ice crystals, caustics, CRT scanlines, paper grain, stone fissures, terminal brackets, watercolor wash, brushed metal), and 10 custom vinyl disc skin shaders (`ThemedDiscPainter`) generated purely through Flutter's vector canvas math with zero raster external image dependencies.
 
 ---
 

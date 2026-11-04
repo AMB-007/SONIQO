@@ -1,3 +1,4 @@
+import '../widgets/themed_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
@@ -41,8 +42,9 @@ class _EqualizerViewState extends State<EqualizerView> {
         final presets = _eq.presets;
         final activePreset = _eq.currentPreset;
 
-        return Scaffold(
-          backgroundColor: theme.background,
+        return ThemedBackground(
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
           appBar: PremiumAppBar(
             title: 'Equalizer',
             subtitle: _eq.isHardwareAttached
@@ -153,6 +155,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               ],
             ),
           ),
+        ),
         );
       },
     );
@@ -160,8 +163,11 @@ class _EqualizerViewState extends State<EqualizerView> {
 
   /// Output Profile Selector row (Speaker / Wired / Bluetooth)
   Widget _buildOutputProfileRow(SoniqoTheme theme) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         PremiumStatusBadge(
           isActive: _eq.isEnabled && _eq.isHardwareAttached,
@@ -170,6 +176,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               : 'Bypassed',
         ),
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             _buildProfileIconBtn(AudioOutputProfile.speaker, Icons.speaker_rounded, 'Speaker', theme),
             const SizedBox(width: 4),
@@ -314,13 +321,9 @@ class _EqualizerViewState extends State<EqualizerView> {
 
   /// Adaptive Graphic Sliders fitting all bands on screen simultaneously without horizontal scrolling
   Widget _buildGraphicSlidersCard(List<EqBand> bands, SoniqoTheme theme) {
-    return Container(
+    return ThemedSurface(
+      variant: ThemedSurfaceVariant.card,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      decoration: BoxDecoration(
-        color: theme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.border, width: 0.8),
-      ),
       child: Column(
         children: [
           Row(
@@ -334,16 +337,22 @@ class _EqualizerViewState extends State<EqualizerView> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(
-                _eq.isEnabled
-                    ? 'Gain Spectrum (${bands.length} Bands)'
-                    : 'Equalizer Bypassed',
-                style: TextStyle(
-                  color: _eq.isEnabled ? theme.accent : theme.textDisabled,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  _eq.isEnabled
+                      ? 'Gain Spectrum (${bands.length} Bands)'
+                      : 'Equalizer Bypassed',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: _eq.isEnabled ? theme.accent : theme.textDisabled,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
+
               Text(
                 '-15 dB',
                 style: TextStyle(
@@ -521,12 +530,44 @@ class _EqualizerViewState extends State<EqualizerView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const PremiumSectionHeader(title: 'Acoustic Profile'),
-            Row(
-              children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 3,
+                      height: 15,
+                      decoration: BoxDecoration(
+                        color: theme.accent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Acoustic Profile',
+                        style: TextStyle(
+                          fontFamily: theme.headingFont,
+                          color: theme.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                 if (!activePreset.isBuiltIn && activePreset.name != 'Custom')
                   IconButton(
                     icon: Icon(Icons.delete_outline_rounded, color: theme.accentDeep, size: 20),
@@ -556,6 +597,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               ],
             ),
           ],
+        ),
         ),
         const SizedBox(height: 6),
         SizedBox(
@@ -600,19 +642,25 @@ class _EqualizerViewState extends State<EqualizerView> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(Icons.spatial_audio_rounded, size: 18, color: theme.accent),
-                  const SizedBox(width: 8),
-                  Text(
-                    '3D Soundstage & Reverb',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(Icons.spatial_audio_rounded, size: 18, color: theme.accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '3D Soundstage & Reverb',
+                        style: TextStyle(
+                          color: theme.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Switch.adaptive(
                 value: _eq.spatialEnabled,

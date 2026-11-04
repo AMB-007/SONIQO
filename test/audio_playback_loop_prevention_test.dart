@@ -1,13 +1,10 @@
-import 'dart:async';
 import 'dart:io';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:music_player/controllers/music_player_controller.dart';
 import 'package:music_player/models/song.dart';
 import 'package:music_player/services/audio_player_service.dart';
-import 'package:music_player/services/soniqo_audio_handler.dart';
 import 'package:music_player/theme/theme_manager.dart';
 
 void main() {

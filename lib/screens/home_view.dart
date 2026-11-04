@@ -1,3 +1,6 @@
+import '../widgets/themed_surface.dart';
+import '../widgets/themed_icon.dart';
+import '../widgets/themed_hero_scene.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
@@ -33,8 +36,9 @@ class HomeView extends StatelessWidget {
 
     final theme = context.soniqo;
 
-    return Scaffold(
-      backgroundColor: theme.background,
+    return ThemedBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: theme.background,
         elevation: 0,
@@ -48,35 +52,43 @@ class HomeView extends StatelessWidget {
               showOrbitalRing: true,
             ),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SoniqoWordmark(
-                  fontSize: 16,
-                  letterSpacing: 3.5,
-                  fontWeight: FontWeight.w800,
-                ),
-                Text(
-                  greeting,
-                  style: TextStyle(
-                    color: theme.textSecondary,
-                    fontSize: 11,
-                    letterSpacing: 0.2,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SoniqoWordmark(
+                    fontSize: 16,
+                    letterSpacing: 3.5,
+                    fontWeight: FontWeight.w800,
                   ),
-                ),
-              ],
+                  Text(
+                    greeting,
+                    style: TextStyle(
+                      color: theme.textSecondary,
+                      fontSize: 11,
+                      letterSpacing: 0.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            icon: Icon(Icons.search_rounded, color: theme.textPrimary, size: 22),
+          ThemedIconButton(
+            icon: SoniqoIcon.search,
+            color: theme.textPrimary,
+            size: 22,
             tooltip: 'Search Library',
             onPressed: () => controller.setNavIndex(1),
           ),
-          IconButton(
-            icon: Icon(Icons.drive_folder_upload_rounded, color: theme.accent, size: 22),
+          ThemedIconButton(
+            icon: SoniqoIcon.importMusic,
+            color: theme.accent,
+            size: 22,
             tooltip: 'Import Music',
             onPressed: () {
               showDialog(
@@ -148,8 +160,16 @@ class HomeView extends StatelessWidget {
             )
           : ListView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(vertical: 14),
+              padding: const EdgeInsets.only(bottom: 24),
               children: [
+                // Top Hero Atmospheric Scene
+                if (theme.skinLevel.isFullWorld) ...[
+                  ThemedHeroScene(
+                    height: 120,
+                    opacity: 0.75,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 // 1. Continue Listening Hero Card
                 if (currentSong != null) ...[
                   Padding(
@@ -207,7 +227,7 @@ class HomeView extends StatelessWidget {
                 // 3. Quick Favorites Preview
                 if (favorites.isNotEmpty) ...[
                   PremiumSectionHeader(
-                    title: 'Favorites',
+                    title: context.soniqo.pack.copyOverrides.favoritesTitle,
                     actionText: AppStrings.songs(favorites.length),
                     onAction: () => controller.setNavIndex(1),
                   ),
@@ -444,6 +464,7 @@ class HomeView extends StatelessWidget {
                 ],
               ],
             ),
+      ),
     );
   }
 
@@ -459,20 +480,26 @@ class HomeView extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(Icons.auto_awesome_rounded, size: 16, color: context.soniqo.accent),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Mood & Smart Mixes',
-                    style: TextStyle(
-                      color: context.soniqo.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
+              Expanded(
+                child: Row(
+                  children: [
+                    ThemedIcon(icon: SoniqoIcon.mood, size: 16, color: context.soniqo.accent),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Mood & Smart Mixes',
+                        style: TextStyle(
+                          color: context.soniqo.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Text(
                 'Offline Rules',
@@ -596,13 +623,9 @@ class HomeView extends StatelessWidget {
           MaterialPageRoute(builder: (_) => const NowPlayingView()),
         );
       },
-      child: Container(
+      child: ThemedSurface(
+        variant: ThemedSurfaceVariant.cardRaised,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: theme.surfaceRaised,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: theme.border, width: 0.8),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -610,16 +633,19 @@ class HomeView extends StatelessWidget {
               children: [
                 Icon(Icons.play_circle_outline_rounded, size: 14, color: theme.accent),
                 const SizedBox(width: 6),
-                Text(
-                  'CONTINUE LISTENING',
-                  style: TextStyle(
-                    color: theme.accent,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+                Expanded(
+                  child: Text(
+                    'CONTINUE LISTENING',
+                    style: TextStyle(
+                      color: theme.accent,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const Spacer(),
                 if (dur > Duration.zero)
                   Text(
                     '${_formatDuration(pos)} / ${_formatDuration(dur)}',
@@ -669,12 +695,10 @@ class HomeView extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: Icon(
-                    isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                    color: theme.accent,
-                    size: 40,
-                  ),
+                ThemedIconButton(
+                  icon: isPlaying ? SoniqoIcon.pauseCircle : SoniqoIcon.playCircle,
+                  color: theme.accent,
+                  size: 40,
                   tooltip: isPlaying ? 'Pause' : 'Play',
                   onPressed: () => controller.togglePlayPause(),
                 ),

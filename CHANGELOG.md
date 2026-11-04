@@ -4,6 +4,64 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [2.2.0] - 2026-11-04
+
+### 🛑 Part A: Audio Playback Loop Prevention (919-Song Queue Stability)
+- **Skip/Index Feedback Loop Elimination**: Resolved the issue where large libraries experienced rapid successive song switches every ~2 seconds.
+- **Unified Skip Mutex & Debounce**: Added a 250ms debouncing window and atomic boolean lock across all skip trigger pathways (UI forward button, media notification controls, lock screen transport, hardware headset hook, and Android home screen widgets). Rapid multi-taps are gracefully debounced into a single skip event.
+- **Native Index De-duplication**: Implemented `_lastProcessedNativeIndex` cache in `AudioPlayerService` to ignore repeated `currentIndexStream` emissions that report unchanged track positions.
+- **Guarded Auto-Advance**: Enforced single-entry transition during `ProcessingState.completed`, guaranteeing that natural track completion triggers exactly ONE track advance without triggering a re-entrant skip cascade.
+- **Corrupted Track Circuit Breaker**: Added a consecutive error threshold (capped at 2 failed attempts). When missing, unreadable, or corrupted files are encountered, playback cleanly halts with an informative error status rather than falling into an infinite rapid looping skip cycle.
+- **Database Cold-Start Queue Guard**: Fixed queue synchronization during app resume and background restore to prevent redundant queue rewrites from emitting spurious index changes.
+- **Comprehensive Soak Verification**: Verified with `test/audio_playback_loop_prevention_test.dart` (6 automated regression tests passing, including a 180-second continuous playback soak test across 919 simulated tracks).
+
+---
+
+### 🎨 Part B: Complete Themed Worlds System (Fonts, Procedural Textures, Hero Scenes, Themed Icons)
+- **11 Bundled Open-Source OFL Fonts**: Bundled locally in `assets/fonts/` with zero network dependency and registered in `pubspec.yaml`:
+  - **Fraunces**: Obsidian Gold luxury display serif.
+  - **Playfair Display (Regular & Italic)**: Midnight Jazz club elegance & Sweetheart Romance italic display.
+  - **Space Grotesk**: Nordic Frost clean modernist display.
+  - **Quicksand**: Deep Ocean soft rounded display.
+  - **Orbitron**: 80s Synthwave futuristic geometric display with +1.8 letter tracking.
+  - **Fredoka**: Vintage Lo-Fi friendly rounded display.
+  - **Cinzel**: Bloodmoon Horror dramatic classical serif with +1.2 letter tracking.
+  - **JetBrains Mono**: Matrix Hacker terminal code display.
+  - **Sora**: Platinum Aurora crisp geometric display.
+  - **Inter**: Neutral, highly legible body typography across all surfaces.
+  - **Noto Sans Malayalam**: Comprehensive regional script fallback ensuring Malayalam song titles, artists, and album names render without glyph dropouts.
+- **Root & TextTheme Typography Integration**: Added `AppTheme.buildTextTheme(ThemePack pack)` and wired root `ThemeData.fontFamily` and `fontFamilyFallback` ensuring every heading, subheading, list item, and label globally adopts the active world's typography.
+- **Procedural Surface Textures (`ThemedSurface` & `ThemedBackground`)**:
+  - Implemented 10 vector canvas painters operating within a strict GPU budget (zero runtime allocations during paint):
+    1. *Obsidian Gold*: Marble gold vein filigrees & micro dust specks.
+    2. *Midnight Jazz*: Warm leather grain with polished brass corner rivets.
+    3. *Nordic Frost*: Crystalline ice dendrites & frosted glass sheen.
+    4. *Deep Ocean*: Bioluminescent caustics & sine wave ripples.
+    5. *80s Synthwave*: CRT phosphor scanlines & vibrant neon edge accents.
+    6. *Vintage Lo-Fi*: Aged paper grain with authentic shellac micro-grooves.
+    7. *Bloodmoon Horror*: Obsidian stone fissures & crimson fracture lines.
+    8. *Matrix Hacker*: Phosphor terminal scanlines & corner terminal brackets `[ ]`.
+    9. *Sweetheart Romance*: Watercolor petal blush radial wash.
+    10. *Platinum Aurora*: Brushed titanium linear directional grain.
+- **Skin Level "Minimal" Mode Enforcement**:
+  - In Minimal skin mode, procedural textures, hero scenes, and particle effects are cleanly suppressed, providing flat neutral surfaces while preserving custom typography, icon styling, and theme accent colors.
+- **Semantic Themed Iconography (`ThemedIcon` & `ThemedIconButton`)**:
+  - Supports theme-specific glyph transformations including 80s Synthwave slant shear, Matrix Hacker pixelated terminal glyphs, neon glow halo filters, and sharp vs rounded corner profiles.
+- **Layout Robustness & Zero Overflows**:
+  - Converted rigid horizontal button rows to responsive `Wrap` layouts in Now Playing and Equalizer views.
+  - Added ellipsis clipping and flexible constraints for title headers and dB scales, ensuring flawless rendering even on compact devices or with large accessibility font sizes.
+- **Visual Golden Verification & Test Suite**:
+  - Captured 80 golden screenshots across all 10 themes and both skin levels in `docs/theme_screenshots/`.
+  - Automated hash assertions (`test/theme_golden_verification_test.dart`) verify that all 10 Full World Home captures produce distinct SHA-256 pixel hashes.
+
+---
+
+### 📦 Part C: Build & Release Artifacts
+- **Production Release Build**: Minified and resource-shrunk release APK generated via `flutter build apk --release` with ProGuard/R8 protection.
+- **Updated Root Package**: Root artifact `./SONIQO.apk` updated directly in workspace root for instant deployment.
+
+---
+
 ## [2.1.0] - 2026-11-03
 
 ### 🌟 10 Complete Themed Worlds

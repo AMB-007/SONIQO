@@ -1,3 +1,4 @@
+import '../widgets/themed_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
@@ -45,8 +46,9 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     }
 
     final theme = context.soniqo;
-    return Scaffold(
-      backgroundColor: theme.background,
+    return ThemedBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(
         title: 'Playlists',
         subtitle: AppStrings.playlists(playlists.length),
@@ -152,7 +154,8 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                   ),
                 );
               },
-            ),
+              ),
+      ),
     );
   }
 
@@ -170,8 +173,9 @@ class _PlaylistsViewState extends State<PlaylistsView> {
       (acc, s) => acc + s.duration,
     );
 
-    return Scaffold(
-      backgroundColor: theme.background,
+    return ThemedBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
@@ -320,6 +324,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 ),
               ],
             ),
+      ),
     );
   }
 

@@ -1,3 +1,6 @@
+import '../theme/app_theme.dart';
+import '../widgets/themed_icon.dart';
+import '../widgets/themed_hero_scene.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -203,22 +206,35 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
             Navigator.of(context).pop();
           }
         },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeInOut,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                (_dominantColor ?? theme.accentContainer).withAlpha(85),
-                theme.surface.withAlpha(200),
-                theme.background,
-              ],
-              stops: const [0.0, 0.42, 1.0],
+        child: Stack(
+          children: [
+            // Procedural Hero Scene behind Now Playing (Full World only)
+            if (theme.skinLevel.isFullWorld)
+              Positioned.fill(
+                child: ThemedHeroScene(
+                  height: double.infinity,
+                  opacity: 0.45,
+                ),
+              ),
+            Positioned.fill(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeInOut,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      (_dominantColor ?? theme.accentContainer).withAlpha(theme.skinLevel.isFullWorld ? 45 : 85),
+                      theme.surface.withAlpha(theme.skinLevel.isFullWorld ? 140 : 200),
+                      theme.background.withAlpha(theme.skinLevel.isFullWorld ? 220 : 255),
+                    ],
+                    stops: const [0.0, 0.42, 1.0],
+                  ),
+                ),
+              ),
             ),
-          ),
-          child: SafeArea(
+            SafeArea(
             child: Column(
               children: [
                 // 1. Custom Top Navigation Bar (Clean single line without icon crowding)
@@ -371,12 +387,18 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           children: [
                             Text(
                               song.title,
-                              style: TextStyle(
+                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                color: theme.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontFamilyFallback: AppTypography.fontFallbacks,
+                              ) ?? TextStyle(
+                                fontFamily: theme.headingFont,
                                 color: theme.textPrimary,
                                 fontSize: 21,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.3,
                                 height: 1.25,
+                                fontFamilyFallback: AppTypography.fontFallbacks,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -435,8 +457,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       ScaleTransition(
                         scale: _favScaleAnimation,
                         child: IconButton(
-                          icon: Icon(
-                            isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                          icon: ThemedIcon(
+                            icon: isFav ? SoniqoIcon.favoriteFilled : SoniqoIcon.favorite,
                             color: isFav ? theme.accent : theme.textDisabled,
                             size: 28,
                           ),
@@ -546,8 +568,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
                       // Previous Track
                       IconButton(
-                        icon: Icon(
-                          Icons.skip_previous_rounded,
+                        icon: ThemedIcon(
+                          icon: SoniqoIcon.previous,
                           color: theme.textPrimary,
                           size: 34,
                         ),
@@ -604,8 +626,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
                       // Next Track
                       IconButton(
-                        icon: Icon(
-                          Icons.skip_next_rounded,
+                        icon: ThemedIcon(
+                          icon: SoniqoIcon.next,
                           color: theme.textPrimary,
                           size: 34,
                         ),
@@ -659,9 +681,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
                 // 6. Secondary Quick Actions Row (Sleep Timer & Equalizer)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       // Sleep Timer Quick Button
                       InkWell(
@@ -787,9 +811,10 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
               ],
             ),
           ),
-        ),
+        ],
       ),
-    );
+    ),
+  );
   }
 
   static String _formatDuration(Duration d) {

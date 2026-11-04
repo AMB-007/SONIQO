@@ -1,3 +1,4 @@
+import '../widgets/themed_surface.dart';
 import 'package:flutter/material.dart';
 import '../services/local_database_service.dart';
 import '../theme/theme_manager.dart';
@@ -74,8 +75,9 @@ class _ProfileViewState extends State<ProfileView> {
     final listeningMins = _stats['listeningTimeMinutes'] ?? 0;
 
     final theme = context.soniqo;
-    return Scaffold(
-      backgroundColor: theme.background,
+    return ThemedBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(
         title: 'Profile',
         actions: [
@@ -433,6 +435,7 @@ class _ProfileViewState extends State<ProfileView> {
                 const SizedBox(height: 24),
               ],
             ),
+      ),
     );
   }
 

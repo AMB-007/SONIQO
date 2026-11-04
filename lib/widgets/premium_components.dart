@@ -1,3 +1,5 @@
+import 'themed_surface.dart';
+import 'themed_icon.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -32,22 +34,23 @@ class PremiumAppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.soniqo;
-    return Scaffold(
-      backgroundColor: backgroundColor ?? theme.background,
-      appBar: appBar,
-      floatingActionButton: floatingActionButton,
-      body: SafeArea(
-        top: appBar == null,
-        bottom: bottomNavigationBar == null && miniPlayer == null,
-        child: Column(
-          children: [
-            Expanded(child: body),
-            ?miniPlayer,
-          ],
+    return ThemedBackground(
+      child: Scaffold(
+        backgroundColor: backgroundColor ?? Colors.transparent,
+        appBar: appBar,
+        floatingActionButton: floatingActionButton,
+        body: SafeArea(
+          top: appBar == null,
+          bottom: bottomNavigationBar == null && miniPlayer == null,
+          child: Column(
+            children: [
+              Expanded(child: body),
+              ?miniPlayer,
+            ],
+          ),
         ),
+        bottomNavigationBar: bottomNavigationBar,
       ),
-      bottomNavigationBar: bottomNavigationBar,
     );
   }
 }
@@ -156,26 +159,19 @@ class PremiumBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.soniqo;
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.surface,
-        border: Border(
-          top: BorderSide(color: theme.border, width: 0.8),
-        ),
-      ),
+    return ThemedSurface(
+      variant: ThemedSurfaceVariant.bottomNav,
       child: SafeArea(
         top: false,
-        child: Container(
+        child: SizedBox(
           height: 58,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
-              _buildNavItem(context, 0, Icons.home_rounded, 'Home'),
-              _buildNavItem(context, 1, Icons.library_music_rounded, 'Library'),
-              _buildNavItem(context, 2, Icons.queue_music_rounded, 'Playlists'),
-              _buildNavItem(context, 3, Icons.equalizer_rounded, 'Equalizer'),
-              _buildNavItem(context, 4, Icons.person_rounded, 'Profile'),
+              _buildNavItem(context, 0, SoniqoIcon.home, 'Home'),
+              _buildNavItem(context, 1, SoniqoIcon.library, 'Library'),
+              _buildNavItem(context, 2, SoniqoIcon.playlist, 'Playlists'),
+              _buildNavItem(context, 3, SoniqoIcon.equalizer, 'Equalizer'),
+              _buildNavItem(context, 4, SoniqoIcon.artist, 'Profile'),
             ],
           ),
         ),
@@ -183,7 +179,7 @@ class PremiumBottomNavigation extends StatelessWidget {
     );
   }
 
-  Widget _buildNavItem(BuildContext context, int index, IconData icon, String label) {
+  Widget _buildNavItem(BuildContext context, int index, SoniqoIcon icon, String label) {
     final theme = context.soniqo;
     final isSelected = currentIndex == index;
     return Expanded(
@@ -205,8 +201,8 @@ class PremiumBottomNavigation extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  icon,
+                ThemedIcon(
+                  icon: icon,
                   size: 20,
                   color: isSelected ? theme.accent : theme.textDisabled,
                 ),
@@ -664,16 +660,11 @@ class PremiumSongTile extends StatelessWidget {
             const SizedBox(width: 2),
 
             // Favorite button
-            IconButton(
-              icon: Icon(
-                isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                color: isFavorite ? theme.accent : theme.textDisabled,
-                size: 20,
-              ),
+            ThemedIconButton(
+              icon: isFavorite ? SoniqoIcon.favoriteFilled : SoniqoIcon.favorite,
+              color: isFavorite ? theme.accent : theme.textDisabled,
+              size: 20,
               tooltip: isFavorite ? 'Remove from favorites' : 'Add to favorites',
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-              splashRadius: 18,
               onPressed: onFavoriteToggle,
             ),
 
@@ -942,22 +933,10 @@ class PremiumMiniPlayer extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
+        child: ThemedSurface(
+          variant: ThemedSurfaceVariant.miniPlayer,
           height: 64,
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: theme.surfaceRaised,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.border, width: 0.8),
-            boxShadow: [
-              BoxShadow(
-                color: theme.background.withValues(alpha: 0.3),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               // Hairline accent progress track
@@ -1017,26 +996,18 @@ class PremiumMiniPlayer extends StatelessWidget {
                       ),
 
                       // Controls
-                      IconButton(
-                        icon: Icon(
-                          isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                          color: theme.accent,
-                          size: 34,
-                        ),
+                      ThemedIconButton(
+                        icon: isPlaying ? SoniqoIcon.pauseCircle : SoniqoIcon.playCircle,
+                        color: theme.accent,
+                        size: 34,
                         tooltip: isPlaying ? 'Pause' : 'Play',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: onPlayPause,
                       ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.skip_next_rounded,
-                          color: theme.textPrimary,
-                          size: 24,
-                        ),
+                      ThemedIconButton(
+                        icon: SoniqoIcon.next,
+                        color: theme.textPrimary,
+                        size: 24,
                         tooltip: 'Next Track',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: onNext,
                       ),
                     ],
@@ -1113,27 +1084,34 @@ class PremiumSectionHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 3,
-                height: 15,
-                decoration: BoxDecoration(
-                  color: theme.accent,
-                  borderRadius: BorderRadius.circular(2),
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 3,
+                  height: 15,
+                  decoration: BoxDecoration(
+                    color: theme.accent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  color: theme.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: theme.headingFont,
+                      color: theme.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (actionText != null && onAction != null)
             InkWell(
