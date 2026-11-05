@@ -323,6 +323,7 @@ class MusicImportService {
     'm4a',
     'aac',
     'ogg',
+    'opus',
   ];
 
   /// Opens directory picker and recursively/flat scans a folder for audio files.
@@ -342,6 +343,15 @@ class MusicImportService {
         return const ImportResult(importedSongs: []);
       }
 
+      final dir = Directory(selectedDirectory);
+      if (!dir.existsSync()) {
+        return ImportResult(
+          importedSongs: const [],
+          errorMessage: 'Selected folder is not accessible or does not exist: $selectedDirectory',
+          scannedLocation: selectedDirectory,
+        );
+      }
+
       return await scanFolder(
         folderPath: selectedDirectory,
         recursive: recursive,
@@ -351,9 +361,14 @@ class MusicImportService {
         cancelToken: cancelToken,
       );
     } catch (e) {
+      debugPrint('[MusicImportService] Directory picker exception: $e');
+      final isPermission = e.toString().contains('Permission') || e.toString().contains('errno = 13');
+      final msg = isPermission
+          ? 'Storage permission denied. Please grant "All files access" in Android Settings.'
+          : 'Directory picker error: ${e.toString()}';
       return ImportResult(
         importedSongs: const [],
-        errorMessage: 'Directory picker error: ${e.toString()}',
+        errorMessage: msg,
       );
     }
   }
@@ -372,7 +387,7 @@ class MusicImportService {
     if (!dir.existsSync()) {
       return ImportResult(
         importedSongs: const [],
-        errorMessage: 'Folder does not exist: $folderPath',
+        errorMessage: 'Folder does not exist or cannot be read: $folderPath',
         scannedLocation: folderPath,
       );
     }
@@ -386,7 +401,7 @@ class MusicImportService {
 
     onProgress?.call(ImportProgress(
       sourceName: folderName,
-      currentStatus: 'Scanning directories...',
+      currentStatus: 'Scanning directory...',
       percentage: 0.05,
     ));
 
@@ -407,9 +422,13 @@ class MusicImportService {
       }
     } catch (e) {
       debugPrint('[SONIQO Diagnostic] Directory scan error: $e');
+      final isPermissionErr = e.toString().contains('Permission denied') || e.toString().contains('errno = 13');
+      final errMsg = isPermissionErr
+          ? 'Storage permission denied. Please grant "All files access" in Android Settings to scan this folder.'
+          : 'Error reading directory: ${e.toString()}';
       return ImportResult(
         importedSongs: const [],
-        errorMessage: 'Error reading directory: ${e.toString()}',
+        errorMessage: errMsg,
         scannedLocation: folderPath,
       );
     }
@@ -420,6 +439,17 @@ class MusicImportService {
       return ImportResult(
         importedSongs: const [],
         wasCancelled: true,
+        scannedLocation: folderPath,
+      );
+    }
+
+    if (audioFiles.isEmpty) {
+      return ImportResult(
+        importedSongs: const [],
+        totalDiscovered: totalDiscovered,
+        errorMessage: totalDiscovered > 0
+            ? 'No supported audio files found in "$folderName" ($totalDiscovered other files discovered).'
+            : 'Folder "$folderName" is empty.',
         scannedLocation: folderPath,
       );
     }
@@ -436,7 +466,131 @@ class MusicImportService {
     );
   }
 
+  /// Scans standard device music folders (e.g. /storage/emulated/0/Music, Download, SD card)
+  /// without requiring manual SAF folder navigation.
+  static Future<ImportResult> scanCommonMusicFolders({
+    required bool recursive,
+    required Set<String> existingNormalizedPaths,
+    required Set<String> existingContentHashes,
+    Function(ImportProgress)? onProgress,
+    CancellationToken? cancelToken,
+  }) async {
+    final candidateDirs = <String>[];
+
+    if (Platform.isAndroid) {
+      const standardPaths = [
+        '/storage/emulated/0/Music',
+        '/storage/emulated/0/Download',
+        '/storage/emulated/0/Audiobooks',
+        '/storage/emulated/0/Podcasts',
+        '/sdcard/Music',
+        '/sdcard/Download',
+      ];
+      for (final p in standardPaths) {
+        if (Directory(p).existsSync()) {
+          candidateDirs.add(p);
+        }
+      }
+
+      // Check external SD card mounts under /storage
+      try {
+        final storageDir = Directory('/storage');
+        if (storageDir.existsSync()) {
+          for (final entity in storageDir.listSync()) {
+            if (entity is Directory) {
+              final seg = entity.uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? '';
+              if (seg != 'emulated' && seg != 'self') {
+                final sdMusic = '${entity.path}/Music';
+                if (Directory(sdMusic).existsSync()) {
+                  candidateDirs.add(sdMusic);
+                } else if (Directory(entity.path).existsSync()) {
+                  candidateDirs.add(entity.path);
+                }
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    } else if (Platform.isWindows) {
+      final userProfile = Platform.environment['USERPROFILE'];
+      if (userProfile != null) {
+        final musicDir = '$userProfile\\Music';
+        if (Directory(musicDir).existsSync()) candidateDirs.add(musicDir);
+        final downloadsDir = '$userProfile\\Downloads';
+        if (Directory(downloadsDir).existsSync()) candidateDirs.add(downloadsDir);
+      }
+    }
+
+    if (candidateDirs.isEmpty) {
+      return const ImportResult(
+        importedSongs: [],
+        errorMessage: 'No standard music folders detected on device. Use "Select Folder" to choose manually.',
+      );
+    }
+
+    final List<File> audioFiles = [];
+    int totalDiscovered = 0;
+
+    onProgress?.call(ImportProgress(
+      sourceName: 'Standard Music Folders',
+      currentStatus: 'Searching standard music folders...',
+      percentage: 0.05,
+    ));
+
+    for (final folderPath in candidateDirs) {
+      if (cancelToken?.isCancelled ?? false) break;
+      final dir = Directory(folderPath);
+      try {
+        final stream = dir.list(recursive: recursive, followLinks: false);
+        await for (final entity in stream) {
+          if (cancelToken?.isCancelled ?? false) break;
+          totalDiscovered++;
+          if (entity is File) {
+            final ext = getFileExtension(entity.path);
+            if (supportedExtensions.contains(ext)) {
+              audioFiles.add(entity);
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('[SONIQO Diagnostic] Could not scan candidate dir $folderPath: $e');
+      }
+    }
+
+    if (cancelToken?.isCancelled ?? false) {
+      return ImportResult(
+        importedSongs: const [],
+        wasCancelled: true,
+        scannedLocation: candidateDirs.join('; '),
+      );
+    }
+
+    if (audioFiles.isEmpty) {
+      return ImportResult(
+        importedSongs: const [],
+        totalDiscovered: totalDiscovered,
+        errorMessage: totalDiscovered > 0
+            ? 'Checked ${candidateDirs.length} folder(s), but found no supported audio files.'
+            : 'Could not access standard music folders. Please grant "All files access" in Android Settings.',
+        scannedLocation: candidateDirs.join('; '),
+      );
+    }
+
+    return await _processAudioFilesList(
+      files: audioFiles,
+      sourceName: 'Device Music (${candidateDirs.length} folders)',
+      totalDiscovered: totalDiscovered,
+      existingNormalizedPaths: existingNormalizedPaths,
+      existingContentHashes: existingContentHashes,
+      scannedLocation: candidateDirs.join('; '),
+      onProgress: onProgress,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Opens the native system file dialog and imports selected audio tracks.
+  /// Uses FileType.audio to ensure native Android file picker reveals all audio formats,
+  /// with a robust fallback to FileType.any if custom mime handling issues occur.
   static Future<ImportResult> pickAndImportAudioFiles({
     required Set<String> existingNormalizedPaths,
     required Set<String> existingContentHashes,
@@ -444,10 +598,17 @@ class MusicImportService {
     CancellationToken? cancelToken,
   }) async {
     try {
-      final pickedFiles = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: supportedExtensions,
-      );
+      List<PlatformFile> pickedFiles = [];
+      try {
+        pickedFiles = await FilePicker.pickFiles(
+          type: FileType.audio,
+        );
+      } catch (e) {
+        debugPrint('[MusicImportService] FileType.audio failed, falling back to FileType.any: $e');
+        pickedFiles = await FilePicker.pickFiles(
+          type: FileType.any,
+        );
+      }
 
       if (pickedFiles.isEmpty) {
         return const ImportResult(importedSongs: []);
@@ -456,13 +617,26 @@ class MusicImportService {
       final List<File> files = [];
       for (final pf in pickedFiles) {
         if (pf.path != null && pf.path!.isNotEmpty) {
-          files.add(File(pf.path!));
+          final ext = getFileExtension(pf.path!);
+          if (supportedExtensions.contains(ext) || ext.isEmpty) {
+            final f = File(pf.path!);
+            if (f.existsSync()) {
+              files.add(f);
+            }
+          }
         }
+      }
+
+      if (files.isEmpty) {
+        return const ImportResult(
+          importedSongs: [],
+          errorMessage: 'No supported audio files found among the selected items.',
+        );
       }
 
       return await _processAudioFilesList(
         files: files,
-        sourceName: '${files.length} Selected Files',
+        sourceName: '${files.length} Selected File(s)',
         totalDiscovered: files.length,
         existingNormalizedPaths: existingNormalizedPaths,
         existingContentHashes: existingContentHashes,
@@ -470,6 +644,7 @@ class MusicImportService {
         cancelToken: cancelToken,
       );
     } catch (e) {
+      debugPrint('[MusicImportService] pickAndImportAudioFiles exception: $e');
       return ImportResult(
         importedSongs: const [],
         errorMessage: 'File picker error: ${e.toString()}',

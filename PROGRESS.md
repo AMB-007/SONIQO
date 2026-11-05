@@ -15,6 +15,37 @@ Last Updated: 2026-11-03
 | **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, M3U import/export, SAF tag editor, Widgets, Ambience, Crossfade) | **Completed** ✅ |
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Completed** ✅ |
 | **Theme Adaptation Polish** | Dynamic `context.soniqo` binding across all remaining screens, dialogs, sheets, and widgets; updated root release APK | **Completed** ✅ |
+| **Music Import & Storage Architecture** | Resolved Android Scoped Storage / permissions block; added `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`, `READ_EXTERNAL_STORAGE`; fixed `file_picker` MIME handling; added 1-tap "Quick Scan Device Music"; added inline error alerts & permission settings guidance; updated root APK | **Completed** ✅ |
+
+---
+
+## Music Import & Storage Architecture Summary
+- **Root Cause of Import Failure on Android**:
+  - `MANAGE_EXTERNAL_STORAGE` permission was absent from `AndroidManifest.xml`. On Android 11+ (API 30+), Scoped Storage enforces restrictions on raw directory traversal (`Directory.list()`), causing `FileSystemException (OS Error: Permission denied, errno = 13)` when attempting to scan local storage folders.
+  - In `MusicImportService.pickAndImportAudioFiles`, `FileType.custom` was used with a manual extension list. On Android, `file_picker` maps custom extensions through `MimeTypeMap`, which frequently fails or produces MIME types that cause Android's native file picker to grey out `.m4a`, `.flac`, `.aac`, and other audio files.
+  - Multi-selection was unconfigured (`allowMultiple` missing), preventing users from batch selecting songs.
+  - `ImportMusicDialog` lacked error handling, permission status cards, and user feedback: when a directory listing failed or returned 0 songs, the dialog silently remained open with no notice.
+- **Fixes Applied**:
+  - **`AndroidManifest.xml`**: Added `<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />`, preserved `READ_MEDIA_AUDIO` and `READ_EXTERNAL_STORAGE`.
+  - **`PermissionService`**: Enhanced `requestStorageAndAudioPermissions()`, added `hasManageExternalStoragePermission()`, `requestManageExternalStoragePermission()`, and `isStoragePermissionPermanentlyDenied()`.
+  - **`MusicImportService`**:
+    - Replaced `FileType.custom` with native `FileType.audio` (with fallback to `FileType.any`) for seamless file selection on all Android versions and OEMs.
+    - Added `opus` to `supportedExtensions`.
+    - Added `scanCommonMusicFolders()` to automatically discover and scan standard locations (`/storage/emulated/0/Music`, `/storage/emulated/0/Download`, Podcasts, Audiobooks, SD card mounts) in one pass.
+    - Improved directory error diagnosis to explicitly identify permission denial (errno 13).
+  - **`MusicPlayerController`**:
+    - Added `scanCommonMusicFolders()` action.
+    - Added permission status helpers (`checkStoragePermissions()`, `requestStoragePermissions()`, `openAppSettings()`).
+    - Fixed status notification strings for duplicates and empty imports.
+  - **`ImportMusicDialog`**:
+    - Added top permission warning card when storage access is missing, with a 1-tap "Grant" or "Settings" button.
+    - Added 1-tap **"Quick Scan Device Music"** option for frictionless library scanning on Android.
+    - Added inline error and duplicate banners.
+    - Added floating SnackBar confirmation on successful import.
+  - **Tests**:
+    - Authored `test/music_import_service_test.dart` (7 tests covering formats, filename cleaning, recursive scanning, cancellation, and duplicate filtering).
+    - 147/147 tests passing (100%).
+    - Built release binary and updated `./SONIQO.apk` in workspace root.
 
 ---
 

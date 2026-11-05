@@ -989,10 +989,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         _queue = List<Song>.from(_songs);
         _statusNotice = 'Imported ${result.importedSongs.length} audio file(s).';
         _persistImportedSongs(result.importedSongs);
-      } else if (result.duplicateCount > 0) {
-        _statusNotice = '${result.duplicateCount} duplicate file(s) skipped.';
+      } else if (result.wasCancelled) {
+        _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
+      } else if (result.duplicateCount > 0 && result.importedSongs.isEmpty) {
+        _statusNotice = '${result.duplicateCount} duplicate file(s) already in library.';
       } else if (result.errorMessage != null) {
         _playbackErrorMessage = result.errorMessage;
+      } else if (result.importedSongs.isEmpty) {
+        _statusNotice = 'No audio files found in selected files.';
       }
 
       notifyListeners();
@@ -1002,6 +1006,81 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _currentImportCancelToken = null;
       notifyListeners();
     }
+  }
+
+  /// Scans default device music locations (/storage/emulated/0/Music, Download, SD cards).
+  Future<ImportResult> scanCommonMusicFolders({bool recursive = true}) async {
+    if (_isImporting) {
+      return const ImportResult(
+        importedSongs: [],
+        errorMessage: 'An import operation is already in progress.',
+      );
+    }
+
+    _isImporting = true;
+    _currentImportCancelToken = CancellationToken();
+    notifyListeners();
+
+    try {
+      await PermissionService.requestStorageAndAudioPermissions();
+
+      final allExcludedOrExisting = {..._existingNormalizedPaths, ..._excludedNormalizedPaths};
+      final result = await MusicImportService.scanCommonMusicFolders(
+        recursive: recursive,
+        existingNormalizedPaths: allExcludedOrExisting,
+        existingContentHashes: _existingContentHashes,
+        cancelToken: _currentImportCancelToken,
+        onProgress: (prog) {
+          _importProgress = prog;
+          notifyListeners();
+        },
+      );
+
+      _isImporting = false;
+      _currentImportCancelToken = null;
+
+      if (result.hasImported) {
+        _songs.insertAll(0, result.importedSongs);
+        if (_currentSong == null || _currentSong!.isDemo) {
+          _currentSong = result.importedSongs.first;
+        }
+        _queue = List<Song>.from(_songs);
+        _statusNotice = 'Imported ${result.importedSongs.length} track(s) from device music folders.';
+        _persistImportedSongs(result.importedSongs);
+      } else if (result.wasCancelled) {
+        _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
+      } else if (result.duplicateCount > 0 && result.importedSongs.isEmpty) {
+        _statusNotice = '${result.duplicateCount} duplicate file(s) already in library.';
+      } else if (result.errorMessage != null) {
+        _playbackErrorMessage = result.errorMessage;
+      } else if (result.importedSongs.isEmpty) {
+        _statusNotice = 'No audio files found in standard music folders.';
+      }
+
+      notifyListeners();
+      return result;
+    } finally {
+      _isImporting = false;
+      _currentImportCancelToken = null;
+      notifyListeners();
+    }
+  }
+
+  /// Checks whether audio or storage access is granted.
+  Future<bool> checkStoragePermissions() async {
+    return await PermissionService.hasAudioPermission();
+  }
+
+  /// Explicitly requests Android audio & storage runtime permissions.
+  Future<bool> requestStoragePermissions() async {
+    final granted = await PermissionService.requestStorageAndAudioPermissions();
+    notifyListeners();
+    return granted;
+  }
+
+  /// Opens the Android system application settings page.
+  Future<void> openAppSettings() async {
+    await PermissionService.openAppSettingsPage();
   }
 
   /// Rescans all registered folder locations for newly added audio tracks safely.
