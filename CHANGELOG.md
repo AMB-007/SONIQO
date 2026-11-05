@@ -4,6 +4,71 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [2.3.0] - 2026-11-05
+
+### 🧹 Part 0: Complete Demo Data & Mood Purge + Shell Synchronization
+- **Zero Demo Pollution**: Completely eliminated hardcoded demo songs from initial database state and controller initialization (`_songs = []`, `_favoriteIds = {}`). First run starts with a clean, authentic offline library.
+- **Mood System Purge**: Fully removed "Mood & Smart Mixes", mood chips, and mood tags across views, sheets, and controllers. Replaced on Home with a dedicated "Shuffle all" button.
+- **Delete Safety**: Added confirmation dialog, file removal, immediate state persistence, and floating SnackBar undo actions.
+- **Settings Layout**: Upgraded Skin Level setting to a full-width `SegmentedButton` preventing text wrapping and button clipping.
+- **Shell Theme Synchronization**: Fixed `MusicMainShell` to dynamically subscribe to `ThemeManager.instance` with unique `ValueKey` per theme and skin level, completely resolving the issue where the mini-player and bottom navigation bar stayed stuck in Obsidian Gold.
+
+### 🔀 Part 1: Fix Shuffle Once & For All
+- **Permutation Architecture**: Implemented true Fisher-Yates permutation in `AudioPlayerService` with `currentSong` pinned at index 0 of the shuffled queue.
+- **Zero Playback Disruption**: Toggling shuffle preserves active playback with zero skips, blips, or restarts.
+- **Queue Restoration**: Toggling shuffle OFF restores `_originalQueue` with `currentSong` remaining active at its true index.
+- **50-Song Playback Backstack**: Implemented `_playbackHistory` stack ensuring the "Previous" button steps backwards accurately across shuffle toggles.
+- **Queue Sheet Synchronization**: Synchronized `MusicPlayerController` queue state so the queue sheet displays the exact real upcoming sequence.
+- **Automated Verification**: Verified with `test/shuffle_stability_test.dart` (100% passing).
+
+### 🌌 Part 2: The Whole App Follows the Themed World
+- **Dynamic System Bars**: Edge-to-edge transparent system bars with live status and navigation bar icon brightness matching theme (dark icons for light Romance, light icons for dark themes).
+- **App Switcher / Recents**: Description dynamically updated with `label: 'SONIQO • ${activePack.displayName}'` and `primaryColor: activePack.accent.toARGB32()`.
+- **Palette Integrity**: Configured `snackBarTheme`, `tooltipTheme`, `popupMenuTheme`, `scrollbarTheme`, and `textSelectionTheme` in `AppTheme.themeForPack` to ensure 0 off-palette leaks.
+- **Theme Purity**: `test/theme_purity_test.dart` reports 0 hardcoded colors or off-palette leaks.
+
+### 🎶 Part 3: Playlists: Liked Songs & Folder Playlists
+- **System Liked Songs Playlist**: Added pinned system playlist `likedSongsPlaylist` ("Liked Songs") in `MusicPlayerController`.
+- **Themed Liked Covers**: Created `ThemedLikedCover` (`lib/widgets/themed_liked_cover.dart`) with 10 world-specific vector cover emblems.
+- **Dynamic Folder Playlists**: Added automatic folder detection and `duplicateFolderAsPlaylist` to convert disk folders into custom playlists.
+- **Playlists View Filters**: Added filter chips (`All`, `Liked`, `Folders`, `Mine`), folder badges, pinned indicators, and safe options sheet (disables deletion/renaming for system/folder playlists).
+- **Home Carousel**: Integrated horizontal playlist carousel on Home screen showing `Liked Songs` first, followed by user playlists and folder playlists.
+
+### 🎚️ Part 4: Scroll-Safe Equalizer & 10 Horizons
+- **Scroll Conflict Elimination**: Restructured `EqualizerView` with a non-scrolling upper Sound Canvas (fixed curve + graphic sliders), completely eliminating slider drag gesture conflicts with vertical scrolling.
+- **10 Procedural Horizons**: Designed 10 procedural vector horizons drawn in code behind the response curve matching each theme world (mirror obsidian base + amber gold glow, acoustic twilight shimmer, glacial crystalline peaks, bioluminescent deep trench waves, synthwave neon grid + retro sun, CRT phosphor oscilloscope reticle, bloodmoon twilight monoliths, digital emerald phosphor cascade, watercolor blush sunset hills, and liquid platinum aurora ribbons).
+- **Edit Lock**: Added Edit Lock toggle in AppBar to prevent accidental adjustments during listening.
+- **Double-Tap Reset**: Double-tap on any band resets that single band to 0 dB flat with haptic feedback; double-tap on curve background or AppBar button resets all bands flat.
+- **Touch Target Ergonomics**: Increased slider touch targets to >= 28dp (`RoundSliderOverlayShape(overlayRadius: 14)`).
+- **Swipeable Lower Deck**: 4-tab swipeable deck with TabBar and TabBarView (`Space`, `Tone`, `Presets`, `Meters`).
+
+### 📐 Part 5: 10 Original Symbol Packs for Full Skin Level
+- **Bespoke Vector Symbols**: Built `_ThemedSymbolPainter` in `lib/widgets/themed_icon.dart` rendering bespoke procedural vector silhouette symbol packs in `SkinLevel.fullWorld` for all 10 worlds (Play, Pause, Next, Previous, Shuffle, Repeat, Favorite, Equalizer).
+- **Clean Minimal Fallback**: In `SkinLevel.minimal`, cleanly falls back to clean linear Material icons.
+- **Sweetheart Romance Heart Seek Thumb**: Added custom `HeartSliderThumbShape` in `NowPlayingView` when Sweetheart Romance is active.
+
+### 🖼️ Part 6 & 7: Home Layout Finalization
+- **Refined Layout Hierarchy**:
+  1. Themed hero atmospheric scene (`ThemedHeroScene`)
+  2. "Continue Listening" card
+  3. Horizontal Playlists row (`Liked Songs` first, user playlists, folder playlists)
+  4. Recently Played tracks
+  5. Favorites Preview
+  6. Featured Albums row
+  7. Featured Artists row
+  8. Dedicated "Shuffle all" button at bottom
+
+### 📦 Part 8: Verification & Release
+- **Static Analysis**: `flutter analyze` reports "No issues found!" (0 errors, 0 warnings).
+- **Test Suite**: `flutter test` executed all 140 tests with 100% passing.
+- **Release Binary**: Built via `flutter build apk --release` (63.9 MB). Updated root binary: `./SONIQO.apk`.
+
+### ⚠️ Known Limitations
+- **Hardware DSP Effects**: Virtualizer, Environmental Reverb, and Bass Boost require physical Android devices supporting `android.media.audiofx.AudioEffect`. On devices without hardware DSP modules, an informative fallback banner is displayed while software gain EQ remains fully active.
+- **Offline Storage**: All operations are 100% offline. Zero remote network calls, zero analytics, zero external dependencies.
+
+---
+
 ## [2.2.0] - 2026-11-04
 
 ### 🛑 Part A: Audio Playback Loop Prevention (919-Song Queue Stability)

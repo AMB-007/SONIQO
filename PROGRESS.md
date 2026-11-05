@@ -228,3 +228,76 @@ Last Updated: 2026-11-03
 - **Release APK**: Built via `flutter build apk --release` (63.7 MB) with R8 minification and resource shrinking.
 - **Root Artifact**: Copied release binary to `./SONIQO.apk` in workspace root.
 - **Documentation**: Updated `CHANGELOG.md`, `LICENSES.md`, and `PROGRESS.md`.
+
+---
+
+## 2026-11-05 Update: 10 Themed Worlds & Complete Feature Harmonization
+
+### Part 0: Cleanup & Correctness
+- **Status**: Completed & Verified ✅
+- Purged all demo songs from database and state initialization (`_songs = []`, `_favoriteIds = {}`).
+- Removed Mood & Smart Mixes, mood chips, and mood tags completely across views, sheets, and controllers.
+- Fixed delete safety with confirmation dialog, file removal, immediate state persistence, and floating SnackBar.
+- Fixed Skin Level settings layout with full-width `SegmentedButton`.
+- Fixed `MusicMainShell` to dynamically subscribe to `ThemeManager.instance` with unique `ValueKey` per theme/skin level, completely resolving mini-player and bottom navigation bar theme sync issues.
+
+### Part 1: Shuffle Once & For All
+- **Status**: Completed & Verified ✅
+- Implemented true Fisher-Yates permutation in `AudioPlayerService` with `currentSong` pinned at index 0 of the shuffled queue.
+- Toggling shuffle preserves active playback with zero skips, blips, or restarts.
+- Toggling shuffle OFF restores `_originalQueue` with `currentSong` remaining active at its true index.
+- Implemented 50-song `_playbackHistory` stack ensuring the "Previous" button steps backwards accurately across shuffle toggles.
+- Synchronized `MusicPlayerController` queue state so the queue sheet displays the exact real upcoming sequence.
+- Verified with `test/shuffle_stability_test.dart` (100% passing).
+
+### Part 2: The Whole App Follows the Themed World
+- **Status**: Completed & Verified ✅
+- Edge-to-edge transparent system bars with live status & navigation bar icon brightness matching theme (dark icons for light Romance, light icons for dark themes).
+- App Switcher / Recents description dynamically updated with `label: 'SONIQO • ${activePack.displayName}'` and `primaryColor: activePack.accent.toARGB32()`.
+- Configured `snackBarTheme`, `tooltipTheme`, `popupMenuTheme`, `scrollbarTheme`, and `textSelectionTheme` in `AppTheme.themeForPack` to ensure 0 off-palette leaks.
+- Fixed all hardcoded hex colors in `lib/widgets/themed_surface.dart` to strictly consume theme tokens (`theme_purity_test.dart` passes with 0 violations).
+
+### Part 3: Playlists: Liked Songs & Folder Playlists
+- **Status**: Completed & Verified ✅
+- Added `isPinned`, `isSystem`, and `isFolder` flags to `Playlist` model.
+- Created pinned system playlist `likedSongsPlaylist` ("Liked Songs") in `MusicPlayerController`.
+- Created `ThemedLikedCover` (`lib/widgets/themed_liked_cover.dart`) with 10 world-specific vector cover emblems.
+- Created dynamic `folderPlaylists` and `duplicateFolderAsPlaylist` to convert disk folders into custom playlists.
+- Updated `PlaylistsView` with filter chips (`All`, `Liked`, `Folders`, `Mine`), folder badges, pinned indicators, and safe options sheet (disables deletion/renaming for system/folder playlists).
+- Integrated horizontal playlist carousel on Home screen showing `Liked Songs` first, followed by user playlists and folder playlists.
+
+### Part 4: Scroll-Safe Equalizer & 10 Horizons
+- **Status**: Completed & Verified ✅
+- Restructured `EqualizerView` with a non-scrolling upper Sound Canvas (fixed curve + graphic sliders), completely eliminating slider drag gesture conflicts with vertical scrolling.
+- Designed 10 procedural vector horizons drawn in code behind the response curve matching each theme world (mirror obsidian base + amber gold glow, acoustic twilight shimmer, glacial crystalline peaks, bioluminescent deep trench waves, synthwave neon grid + retro sun, CRT phosphor oscilloscope reticle, bloodmoon twilight monoliths, digital emerald phosphor cascade, watercolor blush sunset hills, and liquid platinum aurora ribbons).
+- Added Edit Lock toggle in AppBar to prevent accidental adjustments.
+- Added double-tap on any band to reset that single band to 0 dB flat with haptic feedback.
+- Added double-tap on the response curve background and dedicated AppBar button to reset all bands flat.
+- Increased slider touch targets to >= 28dp (`RoundSliderOverlayShape(overlayRadius: 14)`).
+- Lower swipeable tab deck with TabBar and TabBarView (`Space`, `Tone`, `Presets`, `Meters`).
+
+### Part 5: 10 Original Symbol Packs for Full Skin Level
+- **Status**: Completed & Verified ✅
+- Built `_ThemedSymbolPainter` in `lib/widgets/themed_icon.dart` rendering bespoke procedural vector silhouette symbol packs in `SkinLevel.fullWorld` for all 10 worlds (Play, Pause, Next, Previous, Shuffle, Repeat, Favorite, Equalizer).
+- In `SkinLevel.minimal`, cleanly falls back to clean linear Material icons.
+- Added `HeartSliderThumbShape` in `NowPlayingView` for the Sweetheart Romance theme.
+
+### Part 6 & 7: Textures Everywhere & Home Layout Finalization
+- **Status**: Completed & Verified ✅
+- Verified procedural textures, ambient shaders, and vector hero scenes across all views, sheets, and dialogs.
+- Clean Home layout hierarchy:
+  1. Themed hero atmospheric scene (`ThemedHeroScene`)
+  2. "Continue Listening" card
+  3. Horizontal Playlists row (`Liked Songs` first, user playlists, folder playlists)
+  4. Recently Played tracks
+  5. Favorites Preview
+  6. Featured Albums row
+  7. Featured Artists row
+  8. Dedicated "Shuffle all" button at bottom
+
+### Part 8: Verification & Release
+- **Status**: Completed & Verified ✅
+- Static analysis: `flutter analyze` reports "No issues found!" (0 errors, 0 warnings).
+- Test suite: `flutter test` executed all 140 tests with 100% passing.
+- Built release APK: `build/app/outputs/flutter-apk/app-release.apk` (63.9 MB).
+- Updated root binary: `./SONIQO.apk`.

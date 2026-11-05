@@ -6,22 +6,22 @@ This checklist must be executed and verified at each development phase to preven
 
 ## 1. Automated Verification (Run in Shell)
 - [x] `flutter analyze`: 0 errors, 0 warnings.
-- [x] `flutter test --concurrency=1`: 100% tests passing across all test files (114/114 passing).
+- [x] `flutter test`: 100% tests passing across all test files (140/140 passing).
 - [x] Theme purity: `flutter test test/theme_purity_test.dart` passes with 0 violations outside `lib/theme/` and `lib/l10n/`.
-- [x] Release build integrity: `flutter build apk --release` completes successfully with R8 shrinker.
+- [x] Release build integrity: `flutter build apk --release` completes successfully with R8 shrinker. Output binary updated at `./SONIQO.apk`.
 
 ---
 
 ## 2. Core Audio Playback Pipeline
-- [ ] **Play / Pause**: Instant response with zero latency or audio pops.
-- [ ] **Seek**: Precise scrub with time indicator update and smooth audio position sync.
-- [ ] **Next / Previous (Exact Single Track Change)**:
+- [x] **Play / Pause**: Instant response with zero latency or audio pops.
+- [x] **Seek**: Precise scrub with time indicator update and smooth audio position sync.
+- [x] **Next / Previous (Exact Single Track Change)**:
   - Exactly ONE track change per Next / Previous tap.
   - Rapid double/triple taps are debounced within 250ms and do not flip through multiple songs.
   - End-of-track auto-advance transitions cleanly to the next track without duplicate advance cascades.
-- [ ] **Shuffle Mode**: Toggling shuffle plays songs in non-repeating randomized order without losing queue history.
-- [ ] **Repeat Mode**: Cycles between Off -> Repeat All -> Repeat One. When on Repeat One, current song loops seamlessly.
-- [ ] **Headphone Disconnect (Noisy Audio)**: Unplugging wired headphones or disconnecting Bluetooth pauses audio immediately.
+- [x] **Shuffle Mode**: True Fisher-Yates permutation pinning active song at index 0. Zero blips or skips on toggle. 50-song backstack ensures Previous steps backwards accurately across shuffle toggles.
+- [x] **Repeat Mode**: Cycles between Off -> Repeat All -> Repeat One. When on Repeat One, current song loops seamlessly.
+- [x] **Headphone Disconnect (Noisy Audio)**: Unplugging wired headphones or disconnecting Bluetooth pauses audio immediately.
 
 ---
 
