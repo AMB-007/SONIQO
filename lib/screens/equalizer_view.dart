@@ -146,106 +146,115 @@ class _EqualizerViewState extends State<EqualizerView>
             ],
           ),
           body: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Upper Deck (Sound Canvas): Non-scrolling for zero slider drag conflicts!
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // 1. Output Profile Selector & Status Row
-                      _buildOutputProfileRow(theme),
-                      const SizedBox(height: 6),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxHeight < 680;
+                final curveHeight = isCompact ? 100.0 : 130.0;
+                final slidersHeight = isCompact ? 135.0 : 165.0;
 
-                      // 2. 5/10-Band Sliding Pill Toggle
-                      _buildBandModePill(theme),
-                      const SizedBox(height: 6),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Upper Deck (Sound Canvas): Non-scrolling for zero slider drag conflicts!
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // 1. Output Profile Selector & Status Row
+                          _buildOutputProfileRow(theme),
+                          const SizedBox(height: 6),
 
-                      // 2. Interactive Draggable Glowing Response Curve with 10 Horizons
-                      InteractiveEqCurveView(
-                        bands: activeBands,
-                        isEnabled: _eq.isEnabled,
-                        accentColor: theme.accent,
-                        surfaceColor: theme.surface,
-                        borderColor: theme.border,
-                        isPlaying: isPlaying,
-                        reduceEffects: reduceEffects,
-                        themeId: ThemeManager.instance.activePack.id,
-                        isLocked: _isLocked,
-                        onResetAll: () => _eq.resetToFlat(),
-                        onBandChanged: (data) {
-                          if (_isLocked) return;
-                          if (_eq.bandMode == EqBandMode.five) {
-                            _eq.setFiveBandGain(data.index, data.gainDb);
-                          } else {
-                            _eq.setBandGain(data.index, data.gainDb);
-                          }
-                        },
+                          // 2. 5/10-Band Sliding Pill Toggle
+                          _buildBandModePill(theme),
+                          const SizedBox(height: 6),
+
+                          // 2. Interactive Draggable Glowing Response Curve with 10 Horizons
+                          InteractiveEqCurveView(
+                            height: curveHeight,
+                            bands: activeBands,
+                            isEnabled: _eq.isEnabled,
+                            accentColor: theme.accent,
+                            surfaceColor: theme.surface,
+                            borderColor: theme.border,
+                            isPlaying: isPlaying,
+                            reduceEffects: reduceEffects,
+                            themeId: ThemeManager.instance.activePack.id,
+                            isLocked: _isLocked,
+                            onResetAll: () => _eq.resetToFlat(),
+                            onBandChanged: (data) {
+                              if (_isLocked) return;
+                              if (_eq.bandMode == EqBandMode.five) {
+                                _eq.setFiveBandGain(data.index, data.gainDb);
+                              } else {
+                                _eq.setBandGain(data.index, data.gainDb);
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 6),
+
+                          // 3. Zero-Scroll Adaptive Graphic Equalizer Sliders
+                          _buildGraphicSlidersCard(activeBands, theme, slidersHeight),
+                        ],
                       ),
-                      const SizedBox(height: 6),
+                    ),
 
-                      // 3. Zero-Scroll Adaptive Graphic Equalizer Sliders
-                      _buildGraphicSlidersCard(activeBands, theme),
-                    ],
-                  ),
-                ),
-
-                // Lower Deck: Swipeable TabBar & TabBarView
-                TabBar(
-                  controller: _tabController,
-                  indicatorColor: theme.accent,
-                  labelColor: theme.accent,
-                  unselectedLabelColor: theme.textSecondary,
-                  indicatorWeight: 2.0,
-                  labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                  unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                  tabs: const [
-                    Tab(text: 'Space'),
-                    Tab(text: 'Tone'),
-                    Tab(text: 'Presets'),
-                    Tab(text: 'Meters'),
+                    // Lower Deck: Swipeable TabBar & TabBarView
+                    TabBar(
+                      controller: _tabController,
+                      indicatorColor: theme.accent,
+                      labelColor: theme.accent,
+                      unselectedLabelColor: theme.textSecondary,
+                      indicatorWeight: 2.0,
+                      labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                      tabs: const [
+                        Tab(text: 'Space'),
+                        Tab(text: 'Tone'),
+                        Tab(text: 'Presets'),
+                        Tab(text: 'Meters'),
+                      ],
+                    ),
+                    Expanded(
+                      child: TabBarView(
+                        controller: _tabController,
+                        children: [
+                          // Tab 0: Space (3D Soundstage & Reverb)
+                          SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            child: _buildSpatialCard(theme),
+                          ),
+                          // Tab 1: Tone (Rotary Knobs)
+                          SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            child: _buildRotaryKnobsCard(theme),
+                          ),
+                          // Tab 2: Presets (Acoustic Presets)
+                          SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            child: _buildPresetsSection(presets, activePreset, theme),
+                          ),
+                          // Tab 3: Meters (VU needle meter)
+                          SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            child: DualVuMeter(
+                              isPlaying: isPlaying,
+                              reduceEffects: reduceEffects,
+                              accentColor: theme.accent,
+                              surfaceColor: theme.surface,
+                              borderColor: theme.border,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      // Tab 0: Space (3D Soundstage & Reverb)
-                      SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: _buildSpatialCard(theme),
-                      ),
-                      // Tab 1: Tone (Rotary Knobs)
-                      SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: _buildRotaryKnobsCard(theme),
-                      ),
-                      // Tab 2: Presets (Acoustic Presets)
-                      SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: _buildPresetsSection(presets, activePreset, theme),
-                      ),
-                      // Tab 3: Meters (VU needle meter)
-                      SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: DualVuMeter(
-                          isPlaying: isPlaying,
-                          reduceEffects: reduceEffects,
-                          accentColor: theme.accent,
-                          surfaceColor: theme.surface,
-                          borderColor: theme.border,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                );
+              },
             ),
           ),
         ),
@@ -413,10 +422,10 @@ class _EqualizerViewState extends State<EqualizerView>
   }
 
   /// Adaptive Graphic Sliders fitting all bands on screen simultaneously without horizontal scrolling
-  Widget _buildGraphicSlidersCard(List<EqBand> bands, SoniqoTheme theme) {
+  Widget _buildGraphicSlidersCard(List<EqBand> bands, SoniqoTheme theme, [double height = 165.0]) {
     return ThemedSurface(
       variant: ThemedSurfaceVariant.card,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       child: Column(
         children: [
           Row(
@@ -456,16 +465,16 @@ class _EqualizerViewState extends State<EqualizerView>
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
 
           // All bands laid out in a single zero-scroll Row
           SizedBox(
-            height: 180,
+            height: height,
             child: Stack(
               children: [
                 // Zero-gain horizontal guideline
                 Positioned(
-                  top: 90,
+                  top: height / 2,
                   left: 0,
                   right: 0,
                   child: Container(

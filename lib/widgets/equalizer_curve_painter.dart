@@ -17,6 +17,7 @@ class InteractiveEqCurveView extends StatefulWidget {
   final bool reduceEffects;
   final String themeId;
   final bool isLocked;
+  final double height;
   final VoidCallback? onResetAll;
   final ValueChanged<({int index, double gainDb})>? onBandChanged;
 
@@ -31,6 +32,7 @@ class InteractiveEqCurveView extends StatefulWidget {
     this.reduceEffects = false,
     this.themeId = 'obsidian_gold',
     this.isLocked = false,
+    this.height = 130.0,
     this.onResetAll,
     this.onBandChanged,
   });
@@ -128,7 +130,7 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, 140);
+        final size = Size(constraints.maxWidth, widget.height);
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
