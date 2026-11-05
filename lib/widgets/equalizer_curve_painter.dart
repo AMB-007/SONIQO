@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/equalizer_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_manager.dart';
 
 /// Interactive draggable equalizer response curve overlaid on a subtle
-/// animated audio spectrum backdrop.
+/// animated audio spectrum backdrop with 10 procedurally drawn themed horizons.
 class InteractiveEqCurveView extends StatefulWidget {
   final List<EqBand> bands;
   final bool isEnabled;
@@ -14,6 +15,9 @@ class InteractiveEqCurveView extends StatefulWidget {
   final Color borderColor;
   final bool isPlaying;
   final bool reduceEffects;
+  final String themeId;
+  final bool isLocked;
+  final VoidCallback? onResetAll;
   final ValueChanged<({int index, double gainDb})>? onBandChanged;
 
   const InteractiveEqCurveView({
@@ -25,6 +29,9 @@ class InteractiveEqCurveView extends StatefulWidget {
     required this.borderColor,
     this.isPlaying = false,
     this.reduceEffects = false,
+    this.themeId = 'obsidian_gold',
+    this.isLocked = false,
+    this.onResetAll,
     this.onBandChanged,
   });
 
@@ -36,14 +43,13 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
     with SingleTickerProviderStateMixin {
   late final AnimationController _spectrumAnimController;
   int? _activeDraggedBandIndex;
-  double _lastHapticGainDb = 0.0;
 
   @override
   void initState() {
     super.initState();
     _spectrumAnimController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1800),
     );
 
     if (widget.isPlaying && !widget.reduceEffects) {
@@ -72,67 +78,74 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
   }
 
   void _handlePanUpdate(Offset localPos, Size size) {
-    if (!widget.isEnabled || widget.bands.isEmpty) return;
+    if (!widget.isEnabled || widget.bands.isEmpty || widget.isLocked) return;
 
     final count = widget.bands.length;
     final stepX = size.width / (count + 1);
 
-    int targetIndex = _activeDraggedBandIndex ?? 0;
-    if (_activeDraggedBandIndex == null) {
-      // Find closest band horizontally
-      int closestIdx = 0;
-      double minDist = double.infinity;
-      for (int i = 0; i < count; i++) {
-        final bandX = (i + 1) * stepX;
-        final dist = (localPos.dx - bandX).abs();
-        if (dist < minDist) {
-          minDist = dist;
-          closestIdx = i;
-        }
+    // Find closest band horizontally
+    int closestIndex = 0;
+    double minDistance = double.infinity;
+
+    for (int i = 0; i < count; i++) {
+      final bandX = (i + 1) * stepX;
+      final dist = (localPos.dx - bandX).abs();
+      if (dist < minDistance) {
+        minDistance = dist;
+        closestIndex = i;
       }
-      targetIndex = closestIdx;
-      _activeDraggedBandIndex = closestIdx;
     }
 
-    // Convert localPos.dy to gainDb (-15.0 to +15.0 dB)
-    final clampedY = localPos.dy.clamp(16.0, size.height - 16.0);
-    final normY = (clampedY - 16.0) / (size.height - 32.0); // 0.0 at top (+15dB), 1.0 at bottom (-15dB)
-    final gainDb = (15.0 - (normY * 30.0)).clamp(-15.0, 15.0);
+    // Touch capture threshold: wider touch tolerance (36dp)
+    if (minDistance < 36.0) {
+      setState(() {
+        _activeDraggedBandIndex = closestIndex;
+      });
 
-    // Haptic detent at 0.0 dB
-    if ((gainDb.abs() < 0.6) && (_lastHapticGainDb.abs() >= 0.6)) {
-      HapticFeedback.selectionClick();
+      // Map vertical position to gain (-15 dB to +15 dB)
+      final normY = (localPos.dy / size.height).clamp(0.0, 1.0);
+      final gain = ((0.5 - normY) * 30.0).clamp(-15.0, 15.0);
+
+      // Light haptic feedback on zero crossing
+      final previousGain = widget.bands[closestIndex].gainDb;
+      if ((previousGain > 0 && gain <= 0) || (previousGain < 0 && gain >= 0)) {
+        HapticFeedback.selectionClick();
+      }
+
+      widget.onBandChanged?.call((index: closestIndex, gainDb: gain));
     }
-    _lastHapticGainDb = gainDb;
+  }
 
-    widget.onBandChanged?.call((index: targetIndex, gainDb: gainDb));
-    setState(() {});
+  void _handlePanEnd() {
+    if (_activeDraggedBandIndex != null) {
+      setState(() {
+        _activeDraggedBandIndex = null;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final size = Size(constraints.maxWidth, 150);
+        final size = Size(constraints.maxWidth, 140);
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onDoubleTap: () {
+            if (!widget.isLocked) {
+              HapticFeedback.mediumImpact();
+              widget.onResetAll?.call();
+            }
+          },
           onPanStart: (details) {
             _handlePanUpdate(details.localPosition, size);
           },
           onPanUpdate: (details) {
             _handlePanUpdate(details.localPosition, size);
           },
-          onPanEnd: (_) {
-            setState(() {
-              _activeDraggedBandIndex = null;
-            });
-          },
-          onPanCancel: () {
-            setState(() {
-              _activeDraggedBandIndex = null;
-            });
-          },
+          onPanEnd: (_) => _handlePanEnd(),
+          onPanCancel: () => _handlePanEnd(),
           child: Container(
             height: size.height,
             width: size.width,
@@ -142,22 +155,62 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
               border: Border.all(color: widget.borderColor, width: 0.8),
             ),
             clipBehavior: Clip.antiAlias,
-            child: AnimatedBuilder(
-              animation: _spectrumAnimController,
-              builder: (context, _) {
-                return CustomPaint(
-                  size: size,
-                  painter: _EqCurvePainter(
-                    bands: widget.bands,
-                    isEnabled: widget.isEnabled,
-                    accentColor: widget.accentColor,
-                    borderColor: widget.borderColor,
-                    spectrumPhase: _spectrumAnimController.value,
-                    isPlaying: widget.isPlaying && !widget.reduceEffects,
-                    activeDraggedBandIndex: _activeDraggedBandIndex,
+            child: Stack(
+              children: [
+                AnimatedBuilder(
+                  animation: _spectrumAnimController,
+                  builder: (context, _) {
+                    return CustomPaint(
+                      size: size,
+                      painter: _EqCurvePainter(
+                        bands: widget.bands,
+                        isEnabled: widget.isEnabled,
+                        accentColor: widget.accentColor,
+                        borderColor: widget.borderColor,
+                        spectrumPhase: _spectrumAnimController.value,
+                        isPlaying: widget.isPlaying && !widget.reduceEffects,
+                        activeDraggedBandIndex: _activeDraggedBandIndex,
+                        themeId: widget.themeId,
+                        isLocked: widget.isLocked,
+                        reduceEffects: widget.reduceEffects,
+                      ),
+                    );
+                  },
+                ),
+                if (widget.isLocked)
+                  Positioned(
+                    top: 8,
+                    right: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: widget.surfaceColor.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: widget.borderColor, width: 0.8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            size: 10,
+                            color: widget.accentColor,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            'LOCKED',
+                            style: TextStyle(
+                              color: widget.accentColor,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                );
-              },
+              ],
             ),
           ),
         );
@@ -174,6 +227,9 @@ class _EqCurvePainter extends CustomPainter {
   final double spectrumPhase;
   final bool isPlaying;
   final int? activeDraggedBandIndex;
+  final String themeId;
+  final bool isLocked;
+  final bool reduceEffects;
 
   _EqCurvePainter({
     required this.bands,
@@ -183,6 +239,9 @@ class _EqCurvePainter extends CustomPainter {
     required this.spectrumPhase,
     required this.isPlaying,
     required this.activeDraggedBandIndex,
+    this.themeId = 'obsidian_gold',
+    this.isLocked = false,
+    this.reduceEffects = false,
   });
 
   @override
@@ -196,12 +255,17 @@ class _EqCurvePainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     canvas.drawLine(Offset(0, zeroY), Offset(size.width, zeroY), refPaint);
 
-    // 2. Draw Faint Background FFT Spectrum Bars
+    // 2. Draw 10 Themed Horizons (Full Skin Level & effects active)
+    if (!reduceEffects && ThemeManager.instance.skinLevel == SkinLevel.fullWorld) {
+      _paintThemedHorizon(canvas, size, zeroY);
+    }
+
+    // 3. Draw Faint Background FFT Spectrum Bars
     _paintFaintSpectrumBars(canvas, size, zeroY);
 
     if (bands.isEmpty) return;
 
-    // 3. Compute Band Coordinates
+    // 4. Compute Band Coordinates
     final stepX = size.width / (bands.length + 1);
     final points = <Offset>[];
 
@@ -219,7 +283,7 @@ class _EqCurvePainter extends CustomPainter {
     final lastGainY = _gainToY(bands.last.gainDb, size);
     points.add(Offset(size.width, zeroY + (lastGainY - zeroY) * 0.5));
 
-    // 4. Construct Smooth Catmull-Rom Spline
+    // 5. Construct Smooth Catmull-Rom Spline
     final curvePath = Path();
     curvePath.moveTo(points.first.dx, points.first.dy);
 
@@ -237,7 +301,7 @@ class _EqCurvePainter extends CustomPainter {
       curvePath.cubicTo(cp1x, cp1y, cp2x, cp2y, p2.dx, p2.dy);
     }
 
-    // 5. Draw Glowing Gradient Fill Under the Curve
+    // 6. Draw Glowing Gradient Fill Under the Curve
     if (isEnabled) {
       final fillPath = Path.from(curvePath)
         ..lineTo(size.width, zeroY)
@@ -260,7 +324,7 @@ class _EqCurvePainter extends CustomPainter {
       canvas.drawPath(fillPath, fillPaint);
     }
 
-    // 6. Draw Glowing Response Line
+    // 7. Draw Glowing Response Line
     final strokeColor = isEnabled ? accentColor : AppColors.textDisabled;
     final curvePaint = Paint()
       ..color = strokeColor
@@ -270,7 +334,6 @@ class _EqCurvePainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     if (isEnabled) {
-      // Glow under stroke
       final glowPaint = Paint()
         ..color = accentColor.withValues(alpha: 0.35)
         ..strokeWidth = 6.0
@@ -281,12 +344,11 @@ class _EqCurvePainter extends CustomPainter {
 
     canvas.drawPath(curvePath, curvePaint);
 
-    // 7. Draw Band Control Node Points
+    // 8. Draw Band Control Node Points
     for (int i = 0; i < bands.length; i++) {
       final pt = points[i + 1];
       final isDragged = activeDraggedBandIndex == i;
 
-      // Outer halo when dragged
       if (isDragged) {
         canvas.drawCircle(
           pt,
@@ -314,7 +376,7 @@ class _EqCurvePainter extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
 
-      // 8. Value Bubble Tooltip for Dragged Node
+      // Tooltip for Dragged Node
       if (isDragged) {
         final gain = bands[i].gainDb;
         final gainText = '${gain > 0 ? '+' : ''}${gain.toStringAsFixed(1)} dB';
@@ -349,6 +411,362 @@ class _EqCurvePainter extends CustomPainter {
         tp.paint(canvas, Offset(bubbleX + 6, bubbleY + 3));
       }
     }
+  }
+
+  void _paintThemedHorizon(Canvas canvas, Size size, double zeroY) {
+    if (!isEnabled) return;
+
+    switch (themeId) {
+      case 'obsidian_gold':
+        _paintObsidianHorizon(canvas, size, zeroY);
+        break;
+      case 'midnight_jazz':
+        _paintMidnightJazzHorizon(canvas, size, zeroY);
+        break;
+      case 'nordic_frost':
+        _paintNordicFrostHorizon(canvas, size, zeroY);
+        break;
+      case 'deep_ocean':
+        _paintDeepOceanHorizon(canvas, size, zeroY);
+        break;
+      case 'synthwave_80s':
+        _paintSynthwaveHorizon(canvas, size, zeroY);
+        break;
+      case 'vintage_lofi':
+        _paintVintageLofiHorizon(canvas, size, zeroY);
+        break;
+      case 'bloodmoon_horror':
+        _paintBloodmoonHorizon(canvas, size, zeroY);
+        break;
+      case 'matrix_hacker':
+        _paintMatrixHorizon(canvas, size, zeroY);
+        break;
+      case 'sweetheart_romance':
+        _paintRomanceHorizon(canvas, size, zeroY);
+        break;
+      case 'platinum_aurora':
+        _paintPlatinumAuroraHorizon(canvas, size, zeroY);
+        break;
+      default:
+        _paintObsidianHorizon(canvas, size, zeroY);
+        break;
+    }
+  }
+
+  // 1. Obsidian Gold: Mirror obsidian floor + amber gold vertical radiant glow
+  void _paintObsidianHorizon(Canvas canvas, Size size, double zeroY) {
+    final floorGrad = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        accentColor.withValues(alpha: 0.12),
+        accentColor.withValues(alpha: 0.01),
+      ],
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, zeroY, size.width, size.height - zeroY),
+      Paint()..shader = floorGrad.createShader(Rect.fromLTWH(0, zeroY, size.width, size.height - zeroY)),
+    );
+
+    // Radiant vertical light pillars
+    final rayPaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.08)
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    for (int i = 1; i <= 5; i++) {
+      final rx = (size.width / 6) * i;
+      canvas.drawLine(Offset(rx, zeroY), Offset(rx, zeroY - 24), rayPaint);
+    }
+  }
+
+  // 2. Midnight Jazz: Acoustic dust shimmer particles & midnight halo
+  void _paintMidnightJazzHorizon(Canvas canvas, Size size, double zeroY) {
+    for (int i = 0; i < 14; i++) {
+      final x = (size.width / 15) * (i + 1);
+      final phaseOffset = (i * 0.45) + (spectrumPhase * 2 * math.pi);
+      final y = zeroY - 26 + (math.sin(phaseOffset) * 16);
+      final alpha = (0.10 + (math.cos(phaseOffset).abs() * 0.22)).clamp(0.04, 0.32);
+      final radius = 1.2 + (i % 3) * 0.8;
+
+      canvas.drawCircle(
+        Offset(x, y),
+        radius,
+        Paint()..color = accentColor.withValues(alpha: alpha),
+      );
+    }
+  }
+
+  // 3. Nordic Frost: Angular glacial mountain peaks & ice crystalline ridges
+  void _paintNordicFrostHorizon(Canvas canvas, Size size, double zeroY) {
+    final frostPath = Path();
+    frostPath.moveTo(0, zeroY);
+
+    final peaks = [
+      Offset(size.width * 0.14, zeroY - 22),
+      Offset(size.width * 0.26, zeroY + 4),
+      Offset(size.width * 0.42, zeroY - 30),
+      Offset(size.width * 0.58, zeroY - 12),
+      Offset(size.width * 0.74, zeroY - 26),
+      Offset(size.width * 0.88, zeroY + 6),
+      Offset(size.width, zeroY - 16),
+    ];
+
+    for (final pt in peaks) {
+      frostPath.lineTo(pt.dx, pt.dy);
+    }
+    frostPath.lineTo(size.width, zeroY);
+    frostPath.close();
+
+    canvas.drawPath(
+      frostPath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.08)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(
+      frostPath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.25)
+        ..strokeWidth = 1.0
+        ..style = PaintingStyle.stroke,
+    );
+  }
+
+  // 4. Deep Ocean: Bioluminescent undulating trench waves & rising bubbles
+  void _paintDeepOceanHorizon(Canvas canvas, Size size, double zeroY) {
+    final wavePath = Path();
+    wavePath.moveTo(0, zeroY);
+
+    for (double x = 0; x <= size.width; x += 10) {
+      final rad = (x / size.width * 3 * math.pi) + (spectrumPhase * 2 * math.pi);
+      final y = zeroY + 10 + (math.sin(rad) * 9);
+      wavePath.lineTo(x, y);
+    }
+    wavePath.lineTo(size.width, size.height);
+    wavePath.lineTo(0, size.height);
+    wavePath.close();
+
+    canvas.drawPath(
+      wavePath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.10)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Bioluminescent floating bubbles
+    for (int i = 0; i < 5; i++) {
+      final bx = size.width * (0.18 + i * 0.16);
+      final by = zeroY + 6 - ((i * 12 + spectrumPhase * 40) % 36);
+      canvas.drawCircle(
+        Offset(bx, by),
+        2.0,
+        Paint()
+          ..color = accentColor.withValues(alpha: 0.20)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8,
+      );
+    }
+  }
+
+  // 5. 80s Synthwave: Perspective neon wireframe grid & horizon retro sun
+  void _paintSynthwaveHorizon(Canvas canvas, Size size, double zeroY) {
+    final sunCenter = Offset(size.width / 2, zeroY - 8);
+    const sunRadius = 24.0;
+
+    // Semicircular sun
+    final sunPath = Path()
+      ..addArc(
+        Rect.fromCircle(center: sunCenter, radius: sunRadius),
+        math.pi,
+        math.pi,
+      );
+    canvas.drawPath(
+      sunPath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.18)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Perspective converging grid lines
+    final gridPaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.16)
+      ..strokeWidth = 0.9;
+
+    for (int i = 0; i <= 6; i++) {
+      final bottomX = (size.width / 6) * i;
+      canvas.drawLine(sunCenter, Offset(bottomX, size.height), gridPaint);
+    }
+
+    // Receding horizontal lines
+    final horizSpacings = [10.0, 24.0, 44.0];
+    for (final sp in horizSpacings) {
+      if (zeroY + sp < size.height) {
+        canvas.drawLine(Offset(0, zeroY + sp), Offset(size.width, zeroY + sp), gridPaint);
+      }
+    }
+  }
+
+  // 6. Vintage Lo-Fi: CRT phosphor scanlines & oscilloscope reticle
+  void _paintVintageLofiHorizon(Canvas canvas, Size size, double zeroY) {
+    final scanPaint = Paint()
+      ..color = borderColor.withValues(alpha: 0.10)
+      ..strokeWidth = 0.8;
+
+    for (double y = 8; y < size.height; y += 8) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), scanPaint);
+    }
+
+    // Reticle crosshairs
+    final reticlePaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.24)
+      ..strokeWidth = 1.0;
+
+    final cx = size.width / 2;
+    canvas.drawLine(Offset(cx - 30, zeroY), Offset(cx + 30, zeroY), reticlePaint);
+    canvas.drawLine(Offset(cx, zeroY - 20), Offset(cx, zeroY + 20), reticlePaint);
+
+    // Scope calibration ring
+    canvas.drawCircle(
+      Offset(cx, zeroY),
+      20.0,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.14)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8,
+    );
+  }
+
+  // 7. Bloodmoon Horror: Jagged obsidian monolith spires & twilight crescent
+  void _paintBloodmoonHorizon(Canvas canvas, Size size, double zeroY) {
+    // Crescent arc
+    final moonCenter = Offset(size.width * 0.78, zeroY - 24);
+    canvas.drawCircle(
+      moonCenter,
+      16.0,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.14)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Monolith spires
+    final spireX = [size.width * 0.15, size.width * 0.32, size.width * 0.52, size.width * 0.68, size.width * 0.88];
+    final spireH = [28.0, 42.0, 34.0, 46.0, 30.0];
+
+    for (int i = 0; i < spireX.length; i++) {
+      final sx = spireX[i];
+      final sh = spireH[i];
+      final spirePath = Path()
+        ..moveTo(sx - 5, size.height)
+        ..lineTo(sx, size.height - sh)
+        ..lineTo(sx + 5, size.height)
+        ..close();
+
+      canvas.drawPath(
+        spirePath,
+        Paint()
+          ..color = accentColor.withValues(alpha: 0.12)
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawPath(
+        spirePath,
+        Paint()
+          ..color = accentColor.withValues(alpha: 0.28)
+          ..strokeWidth = 0.8
+          ..style = PaintingStyle.stroke,
+      );
+    }
+  }
+
+  // 8. Matrix Hacker: Digital emerald phosphor cascade streams
+  void _paintMatrixHorizon(Canvas canvas, Size size, double zeroY) {
+    const colCount = 10;
+    final colWidth = size.width / colCount;
+
+    final segPaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.25)
+      ..style = PaintingStyle.fill;
+
+    for (int i = 0; i < colCount; i++) {
+      final cx = (i * colWidth) + (colWidth / 2);
+      final fallY = (zeroY - 32 + ((i * 18 + spectrumPhase * 55) % 65)).clamp(4.0, size.height - 8);
+
+      canvas.drawRect(Rect.fromLTWH(cx - 1.5, fallY, 3, 5), segPaint);
+      canvas.drawRect(
+        Rect.fromLTWH(cx - 1.5, fallY + 9, 3, 3),
+        Paint()..color = accentColor.withValues(alpha: 0.12),
+      );
+    }
+  }
+
+  // 9. Sweetheart Romance: Watercolor blush sunset rolling hills & soft bokeh mist
+  void _paintRomanceHorizon(Canvas canvas, Size size, double zeroY) {
+    final hillPath = Path();
+    hillPath.moveTo(0, zeroY + 12);
+    hillPath.quadraticBezierTo(size.width * 0.3, zeroY - 14, size.width * 0.6, zeroY + 8);
+    hillPath.quadraticBezierTo(size.width * 0.85, zeroY + 22, size.width, zeroY);
+    hillPath.lineTo(size.width, size.height);
+    hillPath.lineTo(0, size.height);
+    hillPath.close();
+
+    canvas.drawPath(
+      hillPath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.08)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Floating romantic bokeh discs
+    for (int i = 0; i < 5; i++) {
+      final bx = size.width * (0.2 + i * 0.15);
+      final by = zeroY - 18 + math.sin(i * 1.3 + spectrumPhase * 2 * math.pi) * 8;
+      canvas.drawCircle(
+        Offset(bx, by),
+        7.0 + (i % 3) * 3,
+        Paint()
+          ..color = accentColor.withValues(alpha: 0.09)
+          ..style = PaintingStyle.fill,
+      );
+    }
+  }
+
+  // 10. Platinum Aurora: Polar aurora borealis waving ribbons & liquid horizon
+  void _paintPlatinumAuroraHorizon(Canvas canvas, Size size, double zeroY) {
+    // Aurora ribbon 1
+    final ribbon1 = Path();
+    ribbon1.moveTo(0, zeroY - 12);
+    for (double x = 0; x <= size.width; x += 12) {
+      final y = zeroY - 14 + (math.sin((x / size.width * 2.5 * math.pi) + (spectrumPhase * 2 * math.pi)) * 12);
+      ribbon1.lineTo(x, y);
+    }
+    ribbon1.lineTo(size.width, zeroY);
+    ribbon1.lineTo(0, zeroY);
+    ribbon1.close();
+
+    canvas.drawPath(
+      ribbon1,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.12)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Aurora ribbon 2 (counter phase)
+    final ribbon2 = Path();
+    ribbon2.moveTo(0, zeroY - 6);
+    for (double x = 0; x <= size.width; x += 12) {
+      final y = zeroY - 8 + (math.cos((x / size.width * 3.2 * math.pi) - (spectrumPhase * 2 * math.pi)) * 9);
+      ribbon2.lineTo(x, y);
+    }
+    ribbon2.lineTo(size.width, zeroY + 10);
+    ribbon2.lineTo(0, zeroY + 10);
+    ribbon2.close();
+
+    canvas.drawPath(
+      ribbon2,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.08)
+        ..style = PaintingStyle.fill,
+    );
   }
 
   void _paintFaintSpectrumBars(Canvas canvas, Size size, double zeroY) {
@@ -397,6 +815,9 @@ class _EqCurvePainter extends CustomPainter {
         oldDelegate.isEnabled != isEnabled ||
         oldDelegate.accentColor != accentColor ||
         oldDelegate.spectrumPhase != spectrumPhase ||
-        oldDelegate.activeDraggedBandIndex != activeDraggedBandIndex;
+        oldDelegate.activeDraggedBandIndex != activeDraggedBandIndex ||
+        oldDelegate.themeId != themeId ||
+        oldDelegate.isLocked != isLocked ||
+        oldDelegate.reduceEffects != reduceEffects;
   }
 }

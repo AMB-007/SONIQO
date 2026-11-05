@@ -21,8 +21,23 @@ class EqualizerView extends StatefulWidget {
   State<EqualizerView> createState() => _EqualizerViewState();
 }
 
-class _EqualizerViewState extends State<EqualizerView> {
+class _EqualizerViewState extends State<EqualizerView>
+    with SingleTickerProviderStateMixin {
   final EqualizerService _eq = EqualizerService.instance;
+  late final TabController _tabController;
+  bool _isLocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 4, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +66,42 @@ class _EqualizerViewState extends State<EqualizerView> {
                 ? 'Hardware AudioFX (Session #${_eq.activeSessionId})'
                 : 'Offline DSP Engine',
             actions: [
+              // Lock / Unlock Button
+              IconButton(
+                icon: Icon(
+                  _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                  size: 20,
+                  color: _isLocked ? theme.accent : theme.textSecondary,
+                ),
+                tooltip: _isLocked
+                    ? 'Locked (Tap to unlock editing)'
+                    : 'Unlocked (Tap to lock sliders)',
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _isLocked = !_isLocked;
+                  });
+                },
+              ),
+
+              // Reset Flat Button
+              IconButton(
+                icon: Icon(
+                  Icons.restart_alt_rounded,
+                  size: 20,
+                  color: (_eq.isEnabled && !_isLocked)
+                      ? theme.accent
+                      : theme.textDisabled,
+                ),
+                tooltip: 'Reset all bands flat (0 dB)',
+                onPressed: (_eq.isEnabled && !_isLocked)
+                    ? () async {
+                        HapticFeedback.mediumImpact();
+                        await _eq.resetToFlat();
+                      }
+                    : null,
+              ),
+
               // A/B Compare Button
               IconButton(
                 icon: Container(
@@ -94,69 +145,114 @@ class _EqualizerViewState extends State<EqualizerView> {
               const SizedBox(width: 8),
             ],
           ),
-          body: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          body: SafeArea(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 1. Output Profile Selector & Status Row
-                _buildOutputProfileRow(theme),
-                const SizedBox(height: 12),
+                // Upper Deck (Sound Canvas): Non-scrolling for zero slider drag conflicts!
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 1. Output Profile Selector & Status Row + Mode Toggle
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(child: _buildOutputProfileRow(theme)),
+                          const SizedBox(width: 8),
+                          _buildBandModePill(theme),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
 
-                // 2. Sliding Segmented Pill Toggle (5-Band vs 10-Band)
-                _buildBandModePill(theme),
-                const SizedBox(height: 14),
+                      // 2. Interactive Draggable Glowing Response Curve with 10 Horizons
+                      InteractiveEqCurveView(
+                        bands: activeBands,
+                        isEnabled: _eq.isEnabled,
+                        accentColor: theme.accent,
+                        surfaceColor: theme.surface,
+                        borderColor: theme.border,
+                        isPlaying: isPlaying,
+                        reduceEffects: reduceEffects,
+                        themeId: ThemeManager.instance.activePack.id,
+                        isLocked: _isLocked,
+                        onResetAll: () => _eq.resetToFlat(),
+                        onBandChanged: (data) {
+                          if (_isLocked) return;
+                          if (_eq.bandMode == EqBandMode.five) {
+                            _eq.setFiveBandGain(data.index, data.gainDb);
+                          } else {
+                            _eq.setBandGain(data.index, data.gainDb);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 6),
 
-                // 3. Interactive Draggable Glowing Response Curve
-                InteractiveEqCurveView(
-                  bands: activeBands,
-                  isEnabled: _eq.isEnabled,
-                  accentColor: theme.accent,
-                  surfaceColor: theme.surface,
-                  borderColor: theme.border,
-                  isPlaying: isPlaying,
-                  reduceEffects: reduceEffects,
-                  onBandChanged: (data) {
-                    if (_eq.bandMode == EqBandMode.five) {
-                      _eq.setFiveBandGain(data.index, data.gainDb);
-                    } else {
-                      _eq.setBandGain(data.index, data.gainDb);
-                    }
-                  },
+                      // 3. Zero-Scroll Adaptive Graphic Equalizer Sliders
+                      _buildGraphicSlidersCard(activeBands, theme),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
 
-                // 4. Zero-Scroll Adaptive Graphic Equalizer Sliders
-                _buildGraphicSlidersCard(activeBands, theme),
-                const SizedBox(height: 16),
-
-                // 5. Rotary Knobs Section: Bass Boost & Loudness / Preamp
-                _buildRotaryKnobsCard(theme),
-                const SizedBox(height: 16),
-
-                // 6. Dual Stereo VU Needle Meter
-                DualVuMeter(
-                  isPlaying: isPlaying,
-                  reduceEffects: reduceEffects,
-                  accentColor: theme.accent,
-                  surfaceColor: theme.surface,
-                  borderColor: theme.border,
+                // Lower Deck: Swipeable TabBar & TabBarView
+                TabBar(
+                  controller: _tabController,
+                  indicatorColor: theme.accent,
+                  labelColor: theme.accent,
+                  unselectedLabelColor: theme.textSecondary,
+                  indicatorWeight: 2.0,
+                  labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                  tabs: const [
+                    Tab(text: 'Space'),
+                    Tab(text: 'Tone'),
+                    Tab(text: 'Presets'),
+                    Tab(text: 'Meters'),
+                  ],
                 ),
-                const SizedBox(height: 18),
-
-                // 7. Acoustic Presets Carousel
-                _buildPresetsSection(presets, activePreset, theme),
-                const SizedBox(height: 16),
-
-                // 8. 3D Virtual Soundstage & Reverb Card
-                _buildSpatialCard(theme),
-                const SizedBox(height: 28),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      // Tab 0: Space (3D Soundstage & Reverb)
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: _buildSpatialCard(theme),
+                      ),
+                      // Tab 1: Tone (Rotary Knobs)
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: _buildRotaryKnobsCard(theme),
+                      ),
+                      // Tab 2: Presets (Acoustic Presets)
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: _buildPresetsSection(presets, activePreset, theme),
+                      ),
+                      // Tab 3: Meters (VU needle meter)
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: DualVuMeter(
+                          isPlaying: isPlaying,
+                          reduceEffects: reduceEffects,
+                          accentColor: theme.accent,
+                          surfaceColor: theme.surface,
+                          borderColor: theme.border,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
         ),
-        );
+      );
       },
     );
   }
@@ -367,12 +463,12 @@ class _EqualizerViewState extends State<EqualizerView> {
 
           // All bands laid out in a single zero-scroll Row
           SizedBox(
-            height: 220,
+            height: 180,
             child: Stack(
               children: [
                 // Zero-gain horizontal guideline
                 Positioned(
-                  top: 110,
+                  top: 90,
                   left: 0,
                   right: 0,
                   child: Container(
@@ -401,7 +497,19 @@ class _EqualizerViewState extends State<EqualizerView> {
     final isEnabled = _eq.isEnabled;
     final is5Band = _eq.bandMode == EqBandMode.five;
 
-    return Column(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onDoubleTap: () {
+        if (!_isLocked && isEnabled) {
+          HapticFeedback.selectionClick();
+          if (is5Band) {
+            _eq.setFiveBandGain(displayIndex, 0.0);
+          } else {
+            _eq.setBandGain(displayIndex, 0.0);
+          }
+        }
+      },
+      child: Column(
       children: [
         // dB readout
         Container(
@@ -444,7 +552,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                 value: band.gainDb.clamp(-15.0, 15.0),
                 min: -15.0,
                 max: 15.0,
-                onChanged: isEnabled
+                onChanged: (isEnabled && !_isLocked)
                     ? (val) {
                         if (is5Band) {
                           _eq.setFiveBandGain(displayIndex, val);
@@ -452,7 +560,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                           _eq.setBandGain(displayIndex, val);
                         }
                       }
-                    : (_) {},
+                    : null,
               ),
             ),
           ),
@@ -471,7 +579,8 @@ class _EqualizerViewState extends State<EqualizerView> {
           overflow: TextOverflow.ellipsis,
         ),
       ],
-    );
+    ),
+  );
   }
 
   String _formatCompactFreq(int hz) {
