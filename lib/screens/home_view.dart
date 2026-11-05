@@ -180,81 +180,7 @@ class HomeView extends StatelessWidget {
                   const SizedBox(height: 18),
                 ],
 
-                // 2. Shuffle All Hero Action
-                _buildShuffleAllButton(context, controller),
-                const SizedBox(height: 20),
-
-                // 3. Recently Played Horizontal Carousel (smooth animated entrance to prevent layout jump)
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeInOutCubic,
-                  child: recentlyPlayed.isEmpty
-                      ? const SizedBox.shrink()
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            PremiumSectionHeader(
-                              title: 'Recently Played',
-                              actionText: 'See All',
-                              onAction: () => controller.setNavIndex(1),
-                            ),
-                            SizedBox(
-                              height: 185,
-                              child: ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                itemCount: recentlyPlayed.take(8).length,
-                                itemBuilder: (context, idx) {
-                                  final song = recentlyPlayed[idx];
-                                  return PremiumAlbumCard(
-                                    title: song.title,
-                                    artist: song.artist,
-                                    artworkPath: song.artworkPath,
-                                    artworkBytes: song.artworkBytes,
-                                    onTap: () => controller.playSong(
-                                      song,
-                                      queueContext: recentlyPlayed,
-                                      sourceContext: 'Playing from Recently Played',
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                          ],
-                        ),
-                ),
-
-                // 3. Quick Favorites Preview
-                if (favorites.isNotEmpty) ...[
-                  PremiumSectionHeader(
-                    title: context.soniqo.pack.copyOverrides.favoritesTitle,
-                    actionText: AppStrings.songs(favorites.length),
-                    onAction: () => controller.setNavIndex(1),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      children: favorites.take(4).map((song) {
-                        final isCur = controller.currentSong?.id == song.id && controller.isPlaying;
-                        return PremiumSongTile(
-                          song: song,
-                          isPlaying: isCur,
-                          isFavorite: true,
-                          onTap: () => controller.playSong(
-                            song,
-                            queueContext: favorites,
-                            sourceContext: 'Playing from Favorites',
-                          ),
-                          onFavoriteToggle: () => controller.toggleFavorite(song.id),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-
-                // 4. Playlists Carousel (Liked Songs + User Playlists + Folder Playlists)
+                // 2. Playlists Carousel (Liked Songs + User Playlists + Folder Playlists)
                 Builder(
                   builder: (context) {
                     final allDisplayPlaylists = [
@@ -301,6 +227,76 @@ class HomeView extends StatelessWidget {
                     );
                   },
                 ),
+
+                // 3. Recently Played Horizontal Carousel (smooth animated entrance to prevent layout jump)
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeInOutCubic,
+                  child: recentlyPlayed.isEmpty
+                      ? const SizedBox.shrink()
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            PremiumSectionHeader(
+                              title: 'Recently Played',
+                              actionText: 'See All',
+                              onAction: () => controller.setNavIndex(1),
+                            ),
+                            SizedBox(
+                              height: 185,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                itemCount: recentlyPlayed.take(8).length,
+                                itemBuilder: (context, idx) {
+                                  final song = recentlyPlayed[idx];
+                                  return PremiumAlbumCard(
+                                    title: song.title,
+                                    artist: song.artist,
+                                    artworkPath: song.artworkPath,
+                                    artworkBytes: song.artworkBytes,
+                                    onTap: () => controller.playSong(
+                                      song,
+                                      queueContext: recentlyPlayed,
+                                      sourceContext: 'Playing from Recently Played',
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                ),
+
+                // 4. Quick Favorites Preview
+                if (favorites.isNotEmpty) ...[
+                  PremiumSectionHeader(
+                    title: context.soniqo.pack.copyOverrides.favoritesTitle,
+                    actionText: AppStrings.songs(favorites.length),
+                    onAction: () => controller.setNavIndex(1),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: favorites.take(4).map((song) {
+                        final isCur = controller.currentSong?.id == song.id && controller.isPlaying;
+                        return PremiumSongTile(
+                          song: song,
+                          isPlaying: isCur,
+                          isFavorite: true,
+                          onTap: () => controller.playSong(
+                            song,
+                            queueContext: favorites,
+                            sourceContext: 'Playing from Favorites',
+                          ),
+                          onFavoriteToggle: () => controller.toggleFavorite(song.id),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
 
                 // 5. Featured Albums
                 if (albums.isNotEmpty) ...[
@@ -405,6 +401,10 @@ class HomeView extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                 ],
+
+                // 7. Shuffle All Hero Action Button
+                _buildShuffleAllButton(context, controller),
+                const SizedBox(height: 16),
               ],
             ),
       ),
