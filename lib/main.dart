@@ -83,7 +83,12 @@ Future<void> main() async {
     try {
       final db = LocalDatabaseService.instance;
       final themeId = await db.getSetting('soniqo_active_theme_world');
-      final skinLevel = await db.getSetting('soniqo_skin_level');
+      final skinExplicit = await db.getSetting('soniqo_skin_level_explicit');
+      String? skinLevel = await db.getSetting('soniqo_skin_level');
+      if (skinExplicit != 'true') {
+        skinLevel = 'fullWorld';
+        await db.setSetting('soniqo_skin_level', 'fullWorld');
+      }
       final iconSwitch = await db.getSetting('soniqo_dynamic_icon_switch');
       final nightSwitch = await db.getSetting('soniqo_auto_night_switch');
       await ThemeManager.instance.init(

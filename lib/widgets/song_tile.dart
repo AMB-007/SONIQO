@@ -158,12 +158,12 @@ class SongTile extends StatelessWidget {
                     style: TextStyle(color: secondaryTextColor, fontSize: 13),
                   ),
                 ),
-                // Mood Tags
+                // Genre Tags
                 Expanded(
                   flex: 2,
-                  child: song.moods.isNotEmpty
+                  child: song.genres.isNotEmpty
                       ? Text(
-                          song.moods.join(', '),
+                          song.genres.join(', '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: secondaryTextColor, fontSize: 11),

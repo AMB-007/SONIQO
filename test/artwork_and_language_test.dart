@@ -6,6 +6,7 @@ import 'package:music_player/controllers/music_player_controller.dart';
 import 'package:music_player/models/smart_playlist.dart';
 import 'package:music_player/services/artwork_cache_service.dart';
 import 'package:music_player/services/language_classification_service.dart';
+import 'fixtures/demo_data.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -185,7 +186,7 @@ void main() {
 
   group('Bulk Language Assignment & Controller Unit Tests', () {
     test('bulkUpdateLanguage updates in-memory songs, queue, currentSong, and marks verified', () async {
-      final controller = MusicPlayerController();
+      final controller = MusicPlayerController(initialSongs: DemoData.initialSongs);
 
       // Ensure demo songs exist
       expect(controller.allSongs.isNotEmpty, isTrue);

@@ -183,7 +183,7 @@ class ThemedSurface extends StatelessWidget {
       if (theme.isLight) {
         return [
           BoxShadow(
-            color: const Color(0x0A000000),
+            color: theme.textPrimary.withAlpha(10),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -213,7 +213,7 @@ class ThemedSurface extends StatelessWidget {
       case 'sweetheart_romance':
         return [
           BoxShadow(
-            color: const Color(0x14D63A62),
+            color: theme.accent.withAlpha(20),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -221,7 +221,7 @@ class ThemedSurface extends StatelessWidget {
       case 'bloodmoon_horror':
         return [
           BoxShadow(
-            color: const Color(0x33FF1F3D),
+            color: theme.accent.withAlpha(51),
             blurRadius: 12,
             offset: const Offset(0, 2),
           ),
@@ -334,7 +334,7 @@ class _ThemedTexturePainter extends CustomPainter {
     if (variant == ThemedSurfaceVariant.chip) return;
 
     // Brass corner studs on cards
-    _fillPaint.color = const Color(0xFFC5A059).withAlpha(140);
+    _fillPaint.color = accent.withAlpha(140);
     const offset = 8.0;
     const r = 2.0;
 
@@ -383,7 +383,7 @@ class _ThemedTexturePainter extends CustomPainter {
   void _paintSynthwave(Canvas canvas, ui.Size size) {
     // CRT horizontal scanlines (subtle 3.5px pitch)
     _linePaint
-      ..color = const Color(0xFF000000).withAlpha(35)
+      ..color = textPrimary.withAlpha(25)
       ..strokeWidth = 1.0;
 
     for (double y = 0; y < size.height; y += 3.5) {
@@ -400,7 +400,7 @@ class _ThemedTexturePainter extends CustomPainter {
   void _paintVintageLofi(Canvas canvas, ui.Size size) {
     // Vintage paper/tape accent in top-right corner
     if (size.width > 60 && size.height > 40) {
-      _fillPaint.color = const Color(0xFFE2C99A).withAlpha(30);
+      _fillPaint.color = secondaryAccent.withAlpha(30);
       final tapePath = Path()
         ..moveTo(size.width - 34, 0)
         ..lineTo(size.width - 4, 0)
@@ -476,7 +476,7 @@ class _ThemedTexturePainter extends CustomPainter {
   void _paintPlatinumAurora(Canvas canvas, ui.Size size) {
     // Brushed metal anisotropic linear grain
     _linePaint
-      ..color = const Color(0xFFFFFFFF).withAlpha(10)
+      ..color = accent.withAlpha(20)
       ..strokeWidth = 0.6;
 
     for (double x = 0; x < size.width; x += 6.0) {

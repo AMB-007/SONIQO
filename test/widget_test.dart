@@ -8,6 +8,7 @@ import 'package:music_player/models/song.dart';
 import 'package:music_player/services/equalizer_service.dart';
 import 'package:music_player/services/music_import_service.dart';
 import 'package:music_player/services/local_database_service.dart';
+import 'fixtures/demo_data.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -80,7 +81,7 @@ void main() {
 
   group('MusicPlayerController Queue & State Unit Tests', () {
     test('Queue correctly tracks active item, advances, and handles removal', () async {
-      final controller = MusicPlayerController();
+      final controller = MusicPlayerController(initialSongs: DemoData.initialSongs);
 
       expect(controller.playbackQueue.isNotEmpty, true);
       expect(controller.currentSong, isNotNull);
@@ -91,6 +92,9 @@ void main() {
       // Test next song in queue
       await controller.nextSong();
       expect(controller.currentSong?.id, 'demo_2');
+
+      // Wait for skip debounce (250ms)
+      await Future.delayed(const Duration(milliseconds: 300));
 
       // Test previous song in queue
       await controller.previousSong();
@@ -105,13 +109,13 @@ void main() {
     });
 
     test('Favorite toggling is consistent across controller state', () {
-      final controller = MusicPlayerController();
+      final controller = MusicPlayerController(initialSongs: DemoData.initialSongs);
 
-      expect(controller.isFavorite('demo_1'), true);
-      controller.toggleFavorite('demo_1');
       expect(controller.isFavorite('demo_1'), false);
       controller.toggleFavorite('demo_1');
       expect(controller.isFavorite('demo_1'), true);
+      controller.toggleFavorite('demo_1');
+      expect(controller.isFavorite('demo_1'), false);
 
       controller.dispose();
     });
@@ -184,7 +188,8 @@ void main() {
       await tester.runAsync(() async {
         await Future.delayed(const Duration(milliseconds: 150));
       });
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       // Verify SONIQO brand title is displayed
       expect(find.text('SONIQO'), findsOneWidget);
@@ -195,9 +200,6 @@ void main() {
       expect(find.text('Playlists'), findsWidgets);
       expect(find.text('Equalizer'), findsWidgets);
       expect(find.text('Profile'), findsWidgets);
-
-      // Verify Persistent Mini-Player is rendered with demo track
-      expect(find.text('Midnight Drive'), findsWidgets);
 
       // Tap Library tab
       await tester.tap(find.text('Library').last);
@@ -213,8 +215,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       // Verify Equalizer controls
-      expect(find.text('Acoustic Profile'), findsOneWidget);
-      expect(find.text('Bass Boost'), findsWidgets);
+      expect(find.text('5-Band'), findsWidgets);
+      expect(find.text('10-Band'), findsWidgets);
 
       // Tap Profile tab
       await tester.tap(find.text('Profile').last);

@@ -10,6 +10,7 @@ import 'package:music_player/models/smart_playlist.dart';
 import 'package:music_player/models/song.dart';
 import 'package:music_player/services/api_client.dart';
 import 'package:music_player/services/music_import_service.dart';
+import 'fixtures/demo_data.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -77,7 +78,10 @@ void main() {
       });
 
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       // Create 1,265 simulated Song models
       final List<Song> simulated1265 = List<Song>.generate(1265, (i) {
@@ -237,7 +241,10 @@ void main() {
       });
 
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       // Controller must remain functional and not clear library
       expect(controller.allSongs.isNotEmpty, isTrue);
@@ -281,7 +288,10 @@ void main() {
       });
 
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       // Startup fetches from backend without directory scanning
       expect(controller.isImporting, isFalse);
@@ -305,7 +315,10 @@ void main() {
       });
 
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       await controller.rescanLibrary();
       expect(controller.isImporting, isFalse);
@@ -318,7 +331,10 @@ void main() {
     test('11. Play music during import remains responsive', () {
       final mockClient = MockClient((request) async => http.Response('OK', 200));
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       const testTrack = Song(
         id: 'play_test',
@@ -343,7 +359,10 @@ void main() {
     test('12. Navigate between collections and apply filters works during import', () {
       final mockClient = MockClient((request) async => http.Response('OK', 200));
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       controller.setNavIndex(1); // Songs
       expect(controller.navIndex, 1);
@@ -351,12 +370,12 @@ void main() {
       controller.selectLanguageFilter('Malayalam');
       expect(controller.selectedLanguageFilter, 'Malayalam');
 
-      controller.selectMoodFilter('Romantic');
-      expect(controller.selectedMoodFilter, 'Romantic');
+      controller.selectGenreFilter('Acoustic');
+      expect(controller.selectedGenreFilter, 'Acoustic');
 
       controller.clearAllFilters();
       expect(controller.selectedLanguageFilter, isNull);
-      expect(controller.selectedMoodFilter, isNull);
+      expect(controller.selectedGenreFilter, isNull);
 
       controller.dispose();
       apiClient.dispose();

@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import '../models/demo_data.dart';
 import '../models/editable_audio_tags.dart';
 import '../models/playlist.dart';
 import '../models/smart_playlist.dart';
@@ -31,7 +29,7 @@ enum SongSortOption {
 }
 
 /// Central state controller managing the audio playback engine,
-/// local music import, smart library catalog, language & mood organization,
+/// local music import, smart library catalog, language & genre organization,
 /// queue, preferences, and local SQLite offline persistence.
 class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   final AudioPlayerService _audioService;
@@ -47,16 +45,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   // Active virtual filters
   String? _selectedLanguageFilter;
-  String? _selectedMoodFilter;
   String? _selectedGenreFilter;
   String? _selectedAlbumFilter;
   String? _selectedArtistFilter;
   SmartPlaylist? _activeSmartPlaylist;
   SongSortOption _sortOption = SongSortOption.dateAdded;
 
-  final List<Song> _songs = List<Song>.from(DemoData.initialSongs);
+  final List<Song> _songs = [];
   final List<Song> _recentlyPlayed = [];
-  final Set<String> _favoriteIds = {'demo_1', 'demo_3'};
+  final Set<String> _favoriteIds = {};
   final List<Playlist> _playlists = [];
 
   List<Song> _queue = [];
@@ -136,9 +133,13 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     AudioPlayerService? audioService,
     ApiClient? apiClient,
     LocalDatabaseService? localDb,
+    List<Song>? initialSongs,
   })  : _audioService = audioService ?? AudioPlayerService(),
         _apiClient = apiClient ?? ApiClient(),
         _localDb = localDb ?? LocalDatabaseService.instance {
+    if (initialSongs != null && initialSongs.isNotEmpty) {
+      _songs.addAll(initialSongs);
+    }
     _currentSong = _songs.isNotEmpty ? _songs.first : null;
     _queue = List<Song>.from(_songs);
     if (_queue.isNotEmpty) {
@@ -150,6 +151,19 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _initLocalDatabase();
     _initPermissions();
     initBackendSync();
+  }
+
+  @visibleForTesting
+  void loadTestFixtureSongs(List<Song> songs) {
+    _songs.clear();
+    _songs.addAll(songs);
+    _queue = List<Song>.from(songs);
+    _currentSong = _songs.isNotEmpty ? _songs.first : null;
+    _queueIndex = 0;
+    if (_queue.isNotEmpty) {
+      _audioService.setQueue(_queue, initialIndex: 0);
+    }
+    notifyListeners();
   }
 
   @override
@@ -497,7 +511,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   String get searchQuery => _searchQuery;
 
   String? get selectedLanguageFilter => _selectedLanguageFilter;
-  String? get selectedMoodFilter => _selectedMoodFilter;
   String? get selectedGenreFilter => _selectedGenreFilter;
   String? get selectedAlbumFilter => _selectedAlbumFilter;
   String? get selectedArtistFilter => _selectedArtistFilter;
@@ -595,9 +608,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     if (_selectedLanguageFilter != null) {
       return '$_selectedLanguageFilter Songs';
     }
-    if (_selectedMoodFilter != null) {
-      return '$_selectedMoodFilter Mood';
-    }
     if (_selectedGenreFilter != null) {
       return '$_selectedGenreFilter Collection';
     }
@@ -639,17 +649,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
 
-    // 3. Mood filter
-    if (_selectedMoodFilter != null) {
-      final target = _selectedMoodFilter!.toLowerCase().trim();
-      if (target == 'unclassified') {
-        result = result.where((s) => s.moods.isEmpty).toList();
-      } else {
-        result = result.where((s) => s.moods.any((m) => m.toLowerCase().contains(target))).toList();
-      }
-    }
-
-    // 4. Genre filter
+    // 3. Genre filter
     if (_selectedGenreFilter != null) {
       final target = _selectedGenreFilter!.toLowerCase().trim();
       result = result.where((s) => s.genres.any((g) => g.toLowerCase().contains(target))).toList();
@@ -781,18 +781,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void selectLanguageFilter(String? language) {
     _selectedLanguageFilter = language;
-    _selectedMoodFilter = null;
-    _selectedGenreFilter = null;
-    _selectedAlbumFilter = null;
-    _selectedArtistFilter = null;
-    _activeSmartPlaylist = null;
-    _navIndex = 1;
-    notifyListeners();
-  }
-
-  void selectMoodFilter(String? mood) {
-    _selectedMoodFilter = mood;
-    _selectedLanguageFilter = null;
     _selectedGenreFilter = null;
     _selectedAlbumFilter = null;
     _selectedArtistFilter = null;
@@ -804,7 +792,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   void selectGenreFilter(String? genre) {
     _selectedGenreFilter = genre;
     _selectedLanguageFilter = null;
-    _selectedMoodFilter = null;
     _selectedAlbumFilter = null;
     _selectedArtistFilter = null;
     _activeSmartPlaylist = null;
@@ -815,7 +802,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   void selectSmartPlaylist(SmartPlaylist? playlist) {
     _activeSmartPlaylist = playlist;
     _selectedLanguageFilter = null;
-    _selectedMoodFilter = null;
     _selectedGenreFilter = null;
     _selectedAlbumFilter = null;
     _selectedArtistFilter = null;
@@ -830,7 +816,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void clearAllFilters() {
     _selectedLanguageFilter = null;
-    _selectedMoodFilter = null;
     _selectedGenreFilter = null;
     _selectedAlbumFilter = null;
     _selectedArtistFilter = null;
@@ -1457,130 +1442,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     playSong(shuffled.first, queueContext: shuffled);
   }
 
-  /// Generates a rule-based offline smart mix tailored to [mood] using weighted shuffle
-  /// factoring in user mood tags, genre semantics, play count, favorite status, and recency.
-  /// Always offline and resilient against small or empty matching subsets.
-  Future<void> playMoodMix(String mood) async {
-    if (_songs.isEmpty) return;
-
-    final target = mood.trim();
-    final isSurprise = target.toLowerCase() == 'surprise me';
-    final random = math.Random();
-
-    // 1. Heuristic genre seeds for standard mood descriptors
-    final moodGenreSeeds = <String, List<String>>{
-      'chill': ['acoustic', 'ambient', 'lo-fi', 'chill', 'classical', 'jazz'],
-      'calm': ['ambient', 'acoustic', 'quiet', 'meditation', 'folk', 'piano'],
-      'focus': ['instrumental', 'soundtrack', 'classical', 'electronic', 'lo-fi', 'ambient'],
-      'study': ['lo-fi', 'instrumental', 'classical', 'piano', 'study'],
-      'energetic': ['rock', 'dance', 'electronic', 'hip-hop', 'synthwave', 'metal', 'pop'],
-      'drive': ['synthwave', 'rock', 'electronic', 'dance', 'alternative'],
-      'night': ['jazz', 'blues', 'synthwave', 'dark', 'lo-fi', 'nocturne', 'ambient'],
-      'evening': ['jazz', 'acoustic', 'soul', 'r&b', 'mellow'],
-      'romance': ['pop', 'vocal', 'acoustic', 'soul', 'r&b', 'ballad'],
-      'dark': ['metal', 'rock', 'gothic', 'ambient', 'dark', 'industrial'],
-      'haunt': ['dark', 'ambient', 'soundtrack', 'gothic', 'metal'],
-      'hacker': ['synthwave', 'electronic', 'cyberpunk', 'techno', 'ambient'],
-      'jazz': ['jazz', 'blues', 'funk', 'soul', 'swing'],
-      'lo-fi': ['lo-fi', 'beats', 'chillhop', 'vintage', 'retro'],
-      'dive': ['ambient', 'electronic', 'deep', 'chill', 'soundtrack'],
-      'luxury': ['classical', 'jazz', 'acoustic', 'piano', 'vocal'],
-      'glow': ['ambient', 'electronic', 'synthwave', 'chill'],
-    };
-
-    final seedGenres = moodGenreSeeds[target.toLowerCase()] ?? [];
-
-    // 2. Score each candidate song
-    final scoredSongs = <Song, double>{};
-    for (final song in _songs) {
-      if (isSurprise) {
-        double score = 10.0;
-        if (isFavorite(song.id)) score += 15.0;
-        score += math.min(song.playCount, 20) * 1.0;
-        final recentIndex = _recentlyPlayed.indexOf(song);
-        if (recentIndex >= 0 && recentIndex < 5) score -= 15.0;
-        scoredSongs[song] = math.max(score, 1.0);
-        continue;
-      }
-
-      double score = 0.0;
-
-      // Exact or partial mood match
-      for (final m in song.moods) {
-        final mLower = m.toLowerCase();
-        final tLower = target.toLowerCase();
-        if (mLower == tLower) {
-          score += 50.0;
-        } else if (mLower.contains(tLower) || tLower.contains(mLower)) {
-          score += 30.0;
-        }
-      }
-
-      // Genre match with target or seed genres
-      for (final g in song.genres) {
-        final gLower = g.toLowerCase();
-        final tLower = target.toLowerCase();
-        if (gLower.contains(tLower) || tLower.contains(gLower)) {
-          score += 35.0;
-        }
-        for (final seed in seedGenres) {
-          if (gLower.contains(seed)) {
-            score += 20.0;
-          }
-        }
-      }
-
-      // Title or album keyword match
-      final titleLower = song.title.toLowerCase();
-      final albumLower = song.album.toLowerCase();
-      final tLower = target.toLowerCase();
-      if (titleLower.contains(tLower) || albumLower.contains(tLower)) {
-        score += 20.0;
-      }
-
-      // User preference modifiers if candidate has any match
-      if (score > 0.0) {
-        if (isFavorite(song.id)) score += 15.0;
-        score += math.min(song.playCount, 25) * 1.0;
-        final recentIndex = _recentlyPlayed.indexOf(song);
-        if (recentIndex >= 0 && recentIndex < 5) score -= 15.0;
-        scoredSongs[song] = math.max(score, 1.0);
-      }
-    }
-
-    // 3. Resilience: If fewer than 5 songs matched, blend in top favorites / played
-    if (scoredSongs.length < 5) {
-      for (final song in _songs) {
-        if (!scoredSongs.containsKey(song)) {
-          double fallbackScore = 8.0;
-          if (isFavorite(song.id)) fallbackScore += 12.0;
-          fallbackScore += math.min(song.playCount, 15) * 0.8;
-          scoredSongs[song] = fallbackScore;
-          if (scoredSongs.length >= 15) break;
-        }
-      }
-    }
-
-    // 4. Weighted Shuffle (Efraimidis & Spirakis algorithm)
-    final candidates = scoredSongs.keys.toList();
-    candidates.sort((a, b) {
-      final weightA = scoredSongs[a]!;
-      final weightB = scoredSongs[b]!;
-      final keyA = math.pow(random.nextDouble(), 1.0 / weightA);
-      final keyB = math.pow(random.nextDouble(), 1.0 / weightB);
-      return keyB.compareTo(keyA);
-    });
-
-    final mixQueue = candidates.take(25).toList();
-    if (mixQueue.isEmpty) return;
-
-    await playSong(
-      mixQueue.first,
-      queueContext: mixQueue,
-      sourceContext: isSurprise ? 'Surprise Mix' : '$target Vibe Mix',
-    );
-  }
-
   void addSongsToQueue(List<Song> songs) {
     for (final song in songs) {
       if (!_queue.any((s) => s.id == song.id)) {
@@ -1622,11 +1483,10 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> resetDatabaseIndex() async {
     await _localDb.clearSongs();
     _songs.clear();
-    _songs.addAll(DemoData.initialSongs);
-    _queue = List<Song>.from(_songs);
+    _queue.clear();
     _queueIndex = 0;
-    _currentSong = _songs.isNotEmpty ? _songs.first : null;
-    _statusNotice = 'Library database reset to defaults.';
+    _currentSong = null;
+    _statusNotice = 'Library database reset.';
     notifyListeners();
   }
 
@@ -1727,7 +1587,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _selectedAlbumFilter = null;
       _selectedArtistFilter = null;
       _selectedLanguageFilter = null;
-      _selectedMoodFilter = null;
       _selectedGenreFilter = null;
       _activeSmartPlaylist = null;
       notifyListeners();
@@ -1738,7 +1597,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _selectedAlbumFilter = albumName;
     _selectedArtistFilter = null;
     _selectedLanguageFilter = null;
-    _selectedMoodFilter = null;
     _selectedGenreFilter = null;
     _activeSmartPlaylist = null;
     _navIndex = 1;
@@ -1749,7 +1607,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _selectedArtistFilter = artistName;
     _selectedAlbumFilter = null;
     _selectedLanguageFilter = null;
-    _selectedMoodFilter = null;
     _selectedGenreFilter = null;
     _activeSmartPlaylist = null;
     _navIndex = 1;
@@ -1760,7 +1617,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _selectedAlbumFilter = null;
     _selectedArtistFilter = null;
     _selectedLanguageFilter = null;
-    _selectedMoodFilter = null;
     _selectedGenreFilter = null;
     _activeSmartPlaylist = null;
     notifyListeners();
@@ -2069,6 +1925,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     await removeSongFromLibrary(song, excludeFromFutureScans: true);
+    await savePlaybackStateImmediate();
     _statusNotice = 'Permanently deleted "${song.title}".';
     notifyListeners();
     return fileDeleted;

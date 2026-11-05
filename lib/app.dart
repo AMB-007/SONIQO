@@ -36,13 +36,16 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
     }
 
     _controller.getSetting('soniqo_active_theme_world').then((themeId) {
-      _controller.getSetting('soniqo_dynamic_icon_switch').then((iconSwitch) {
-        _controller.getSetting('soniqo_auto_night_switch').then((nightSwitch) {
-          ThemeManager.instance.init(
-            initialThemeId: themeId,
-            iconSwitch: iconSwitch == 'true',
-            nightSwitch: nightSwitch == 'true',
-          );
+      _controller.getSetting('soniqo_skin_level').then((skinLevel) {
+        _controller.getSetting('soniqo_dynamic_icon_switch').then((iconSwitch) {
+          _controller.getSetting('soniqo_auto_night_switch').then((nightSwitch) {
+            ThemeManager.instance.init(
+              initialThemeId: themeId,
+              skinLevel: skinLevel,
+              iconSwitch: iconSwitch == 'true',
+              nightSwitch: nightSwitch == 'true',
+            );
+          });
         });
       });
     }).catchError((_) {});

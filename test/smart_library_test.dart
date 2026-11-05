@@ -6,6 +6,7 @@ import 'package:music_player/controllers/music_player_controller.dart';
 import 'package:music_player/models/smart_playlist.dart';
 import 'package:music_player/models/song.dart';
 import 'package:music_player/services/music_import_service.dart';
+import 'fixtures/demo_data.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -294,7 +295,7 @@ void main() {
 
   group('Controller Dynamic Organization & Metadata Editing', () {
     test('Updating song language immediately updates category counts', () async {
-      final controller = MusicPlayerController();
+      final controller = MusicPlayerController(initialSongs: DemoData.initialSongs);
 
       final initialMalayalamCount = controller.countForLanguage('Malayalam');
       final firstSongId = controller.allSongs.first.id;
@@ -304,7 +305,7 @@ void main() {
         firstSongId,
         language: 'Malayalam',
         languageVerified: true,
-        moods: ['Romantic'],
+        genres: ['Melody'],
       );
 
       expect(controller.countForLanguage('Malayalam'), initialMalayalamCount + 1);
@@ -314,16 +315,16 @@ void main() {
       final filteredTitles = controller.filteredSongs.map((s) => s.id).toSet();
       expect(filteredTitles.contains(firstSongId), true);
 
-      // Verify song appears in Romantic mood filter
-      controller.selectMoodFilter('Romantic');
-      final moodFiltered = controller.filteredSongs.map((s) => s.id).toSet();
-      expect(moodFiltered.contains(firstSongId), true);
+      // Verify song appears in Genre filter
+      controller.selectGenreFilter('Melody');
+      final genreFiltered = controller.filteredSongs.map((s) => s.id).toSet();
+      expect(genreFiltered.contains(firstSongId), true);
 
       controller.dispose();
     });
 
     test('Deleting playlist does not delete underlying songs', () {
-      final controller = MusicPlayerController();
+      final controller = MusicPlayerController(initialSongs: DemoData.initialSongs);
       final songCountBefore = controller.allSongs.length;
 
       controller.createPlaylist('Test Playlist');
@@ -343,7 +344,7 @@ void main() {
     });
 
     test('Sorting by Title, Artist, Duration, and Most Played works', () {
-      final controller = MusicPlayerController();
+      final controller = MusicPlayerController(initialSongs: DemoData.initialSongs);
 
       controller.setSortOption(SongSortOption.title);
       final titleSorted = controller.filteredSongs;

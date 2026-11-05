@@ -179,8 +179,8 @@ class HomeView extends StatelessWidget {
                   const SizedBox(height: 18),
                 ],
 
-                // 2. Mood & Vibe Smart Mixes
-                _buildMoodPlayerSection(context, controller),
+                // 2. Shuffle All Hero Action
+                _buildShuffleAllButton(context, controller),
                 const SizedBox(height: 20),
 
                 // 3. Recently Played Horizontal Carousel (smooth animated entrance to prevent layout jump)
@@ -468,140 +468,93 @@ class HomeView extends StatelessWidget {
     );
   }
 
-  Widget _buildMoodPlayerSection(BuildContext context, MusicPlayerController controller) {
-    final activePack = ThemeManager.instance.activePack;
-    final moodChips = ['Surprise Me', ...activePack.moodChips];
+  Widget _buildShuffleAllButton(BuildContext context, MusicPlayerController controller) {
+    final theme = context.soniqo;
+    final allSongs = controller.allSongs;
+    if (allSongs.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    ThemedIcon(icon: SoniqoIcon.mood, size: 16, color: context.soniqo.accent),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Mood & Smart Mixes',
-                        style: TextStyle(
-                          color: context.soniqo.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                'Offline Rules',
-                style: TextStyle(
-                  color: context.soniqo.textDisabled,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 38,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: moodChips.length,
-            separatorBuilder: (ctx, i) => const SizedBox(width: 8),
-            itemBuilder: (context, idx) {
-              final chip = moodChips[idx];
-              final isSurprise = chip == 'Surprise Me';
-              final isCurrentlyPlayingMood = controller.playbackSourceDescription.contains(chip);
-
-              return InkWell(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  controller.playMoodMix(chip);
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      duration: const Duration(seconds: 2),
-                      backgroundColor: context.soniqo.surfaceRaised,
-                      content: Row(
-                        children: [
-                          Icon(
-                            isSurprise ? Icons.casino_rounded : Icons.bubble_chart_rounded,
-                            size: 16,
-                            color: context.soniqo.accent,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            isSurprise ? 'Tuned to Surprise Mix' : 'Tuned to $chip Mix',
-                            style: TextStyle(
-                              color: context.soniqo.textPrimary,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: isCurrentlyPlayingMood
-                        ? context.soniqo.accent.withValues(alpha: 0.20)
-                        : (isSurprise
-                            ? context.soniqo.accent.withValues(alpha: 0.12)
-                            : context.soniqo.surfaceRaised),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: isCurrentlyPlayingMood
-                          ? context.soniqo.accent
-                          : (isSurprise
-                              ? context.soniqo.accent.withValues(alpha: 0.5)
-                              : context.soniqo.border),
-                      width: isCurrentlyPlayingMood ? 1.2 : 0.8,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: ThemedSurface(
+        variant: ThemedSurfaceVariant.card,
+        onTap: () {
+          HapticFeedback.mediumImpact();
+          controller.shufflePlay(allSongs);
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 2),
+              backgroundColor: theme.surfaceRaised,
+              content: Row(
+                children: [
+                  ThemedIcon(icon: SoniqoIcon.shuffle, size: 16, color: theme.accent),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Shuffling all ${allSongs.length} songs',
+                    style: TextStyle(
+                      color: theme.textPrimary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isSurprise) ...[
-                        Icon(Icons.auto_awesome_rounded, size: 14, color: context.soniqo.accent),
-                        const SizedBox(width: 5),
-                      ],
-                      Text(
-                        chip,
-                        style: TextStyle(
-                          color: isCurrentlyPlayingMood
-                              ? context.soniqo.accent
-                              : (isSurprise ? context.soniqo.accent : context.soniqo.textPrimary),
-                          fontSize: 12,
-                          fontWeight: (isCurrentlyPlayingMood || isSurprise)
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+                ],
+              ),
+            ),
+          );
+        },
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: theme.accent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: ThemedIcon(
+                  icon: SoniqoIcon.shuffle,
+                  size: 20,
+                  color: theme.accent,
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Shuffle All',
+                    style: TextStyle(
+                      color: theme.textPrimary,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Play entire library in random order (${allSongs.length} tracks)',
+                    style: TextStyle(
+                      color: theme.textSecondary,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ThemedIcon(
+              icon: SoniqoIcon.play,
+              size: 16,
+              color: theme.accent,
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 

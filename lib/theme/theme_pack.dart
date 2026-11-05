@@ -165,7 +165,6 @@ class ThemePack {
   final String logoAssetPath;
   final ThemeGreetingSet greetings;
   final ThemeCopyOverrides copyOverrides;
-  final List<String> moodChips;
   final HapticPersonality hapticPersonality;
   final SignatureMicroInteraction microInteraction;
 
@@ -195,7 +194,6 @@ class ThemePack {
     required this.logoAssetPath,
     required this.greetings,
     this.copyOverrides = const ThemeCopyOverrides(),
-    required this.moodChips,
     required this.hapticPersonality,
     required this.microInteraction,
   });
@@ -427,7 +425,6 @@ class ThemePacks {
       evening: 'Good evening.',
       night: 'Good night.',
     ),
-    moodChips: ['Gold Standard', 'Acoustic', 'Evening', 'Focus', 'Classics'],
     hapticPersonality: HapticPersonality.subtleGold,
     microInteraction: SignatureMicroInteraction.goldShimmer,
   );
@@ -461,7 +458,6 @@ class ThemePacks {
       evening: 'Evening. Take a seat.',
       night: 'Late night session.',
     ),
-    moodChips: ['Smoky', 'Chill', 'Late Night', 'Focus', 'Classics'],
     hapticPersonality: HapticPersonality.vinylCrackle,
     microInteraction: SignatureMicroInteraction.vinylCrackle,
   );
@@ -495,7 +491,6 @@ class ThemePacks {
       evening: 'Stay calm.',
       night: 'Silent winter night.',
     ),
-    moodChips: ['Calm', 'Focus', 'Sleep', 'Morning', 'Walk'],
     hapticPersonality: HapticPersonality.frostMelt,
     microInteraction: SignatureMicroInteraction.frostMelt,
   );
@@ -529,7 +524,6 @@ class ThemePacks {
       evening: 'Dive in.',
       night: 'Abyssal quiet.',
     ),
-    moodChips: ['Dive', 'Calm', 'Focus', 'Sleep', 'Flow'],
     hapticPersonality: HapticPersonality.waterRipple,
     microInteraction: SignatureMicroInteraction.waterRipple,
   );
@@ -564,7 +558,6 @@ class ThemePacks {
       evening: 'Welcome back to the grid.',
       night: 'Midnight highway run.',
     ),
-    moodChips: ['Synthwave', 'Chill', 'Drive', 'Focus', 'Energetic'],
     hapticPersonality: HapticPersonality.tonearmSweep,
     microInteraction: SignatureMicroInteraction.laserSweep,
   );
@@ -598,7 +591,6 @@ class ThemePacks {
       evening: 'Pull up a chair.',
       night: 'Tape hiss & midnight rain.',
     ),
-    moodChips: ['Lo-Fi', 'Study', 'Relax', 'Focus', 'Sleep'],
     hapticPersonality: HapticPersonality.cassetteClick,
     microInteraction: SignatureMicroInteraction.cassetteClick,
   );
@@ -632,7 +624,6 @@ class ThemePacks {
       evening: 'The night is listening...',
       night: 'Bloodmoon rises.',
     ),
-    moodChips: ['Dark', 'Chill', 'Focus', 'Haunt', 'Nocturne'],
     hapticPersonality: HapticPersonality.heartbeat,
     microInteraction: SignatureMicroInteraction.heartbeatBat,
   );
@@ -666,7 +657,6 @@ class ThemePacks {
       evening: 'root@soniqo:~\$ now_playing',
       night: 'root@soniqo:~\$ daemon_night',
     ),
-    moodChips: ['Hacker', 'Focus', 'Chill', 'Study', 'Energetic'],
     hapticPersonality: HapticPersonality.terminalGlitch,
     microInteraction: SignatureMicroInteraction.terminalGlitch,
   );
@@ -705,7 +695,6 @@ class ThemePacks {
       favoritesTitle: 'Loved',
       emptyFavoritesTitle: 'No loved songs yet',
     ),
-    moodChips: ['Romance', 'Chill', 'Relax', 'Mellow', 'Warmth'],
     hapticPersonality: HapticPersonality.heartBurst,
     microInteraction: SignatureMicroInteraction.heartBurst,
   );
@@ -740,7 +729,6 @@ class ThemePacks {
       evening: 'The sky is clear tonight.',
       night: 'Aurora dance in the night sky.',
     ),
-    moodChips: ['Calm', 'Focus', 'Glow', 'Night', 'Drive'],
     hapticPersonality: HapticPersonality.auroraRipple,
     microInteraction: SignatureMicroInteraction.auroraShimmer,
   );

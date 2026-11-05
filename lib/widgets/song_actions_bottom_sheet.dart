@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../models/song.dart';
 import '../screens/song_tag_editor_view.dart';
 import '../theme/app_theme.dart';
@@ -139,16 +138,6 @@ class SongActionsBottomSheet {
                   onTap: () {
                     Navigator.of(ctx).pop();
                     controller.toggleFavorite(song.id);
-                  },
-                ),
-                _buildActionTile(
-                  ctx,
-                  icon: Icons.auto_awesome_rounded,
-                  label: 'Assign Mood & Vibe',
-                  subtitle: song.moods.isNotEmpty ? song.moods.join(', ') : 'Tag for smart mixes',
-                  onTap: () {
-                    Navigator.of(ctx).pop();
-                    _showAssignMoodDialog(context, song);
                   },
                 ),
                 _buildActionTile(
@@ -430,9 +419,16 @@ class SongActionsBottomSheet {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(ok
-                          ? 'Permanently deleted "${song.title}".'
-                          : 'Failed to delete file from storage.'),
+                      behavior: SnackBarBehavior.floating,
+                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+                      duration: const Duration(seconds: 3),
+                      backgroundColor: theme.surfaceRaised,
+                      content: Text(
+                        ok
+                            ? 'Permanently deleted "${song.title}".'
+                            : 'Failed to delete file from storage (Permission or SD card write restriction).',
+                        style: TextStyle(color: theme.textPrimary),
+                      ),
                     ),
                   );
                 }
@@ -588,142 +584,6 @@ class SongActionsBottomSheet {
           ),
         ],
       ),
-    );
-  }
-
-  static void _showAssignMoodDialog(BuildContext context, Song song) {
-    final controller = MusicPlayerScope.read(context);
-    final theme = context.soniqo;
-    final selectedMoods = Set<String>.from(song.moods);
-    const availableMoods = [
-      'Chill',
-      'Focus',
-      'Night',
-      'Energetic',
-      'Romance',
-      'Lo-Fi',
-      'Dark',
-      'Hacker',
-      'Calm',
-      'Jazz',
-      'Study',
-      'Drive',
-      'Sleep',
-    ];
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setState) {
-            return AlertDialog(
-              backgroundColor: theme.surfaceRaised,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: theme.border, width: 1),
-              ),
-              title: Row(
-                children: [
-                  Icon(Icons.auto_awesome_rounded, color: theme.accent, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Assign Moods',
-                    style: TextStyle(
-                      color: theme.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tag "${song.title}" to fine-tune offline smart mixes & weighted shuffle.',
-                      style: TextStyle(
-                        color: theme.textSecondary,
-                        fontSize: 12.5,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: availableMoods.map((mood) {
-                        final isSel = selectedMoods.contains(mood);
-                        return FilterChip(
-                          label: Text(
-                            mood,
-                            style: TextStyle(
-                              color: isSel ? theme.onAccent : theme.textPrimary,
-                              fontSize: 12,
-                              fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                            ),
-                          ),
-                          selected: isSel,
-                          selectedColor: theme.accent,
-                          backgroundColor: theme.surface,
-                          checkmarkColor: theme.onAccent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            side: BorderSide(
-                              color: isSel ? theme.accent : theme.border,
-                              width: 0.8,
-                            ),
-                          ),
-                          onSelected: (val) {
-                            HapticFeedback.selectionClick();
-                            setState(() {
-                              if (val) {
-                                selectedMoods.add(mood);
-                              } else {
-                                selectedMoods.remove(mood);
-                              }
-                            });
-                          },
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.accent,
-                    foregroundColor: theme.onAccent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  onPressed: () {
-                    controller.updateSongMetadata(song.id, moods: selectedMoods.toList());
-                    Navigator.of(ctx).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: theme.surfaceRaised,
-                        content: Text(
-                          'Updated mood tags for "${song.title}"',
-                          style: TextStyle(color: theme.textPrimary),
-                        ),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
     );
   }
 }

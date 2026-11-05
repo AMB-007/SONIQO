@@ -7,6 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:music_player/controllers/music_player_controller.dart';
 import 'package:music_player/models/song.dart';
 import 'package:music_player/services/api_client.dart';
+import 'fixtures/demo_data.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -252,7 +253,10 @@ void main() {
       });
 
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       // Verify in-memory library is preserved
       expect(controller.allSongs.isNotEmpty, isTrue);
@@ -270,7 +274,10 @@ void main() {
       });
 
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       // Add a song with a dbId
       const songWithDb = Song(
@@ -299,7 +306,10 @@ void main() {
       });
 
       final apiClient = ApiClient(client: mockClient);
-      final controller = MusicPlayerController(apiClient: apiClient);
+      final controller = MusicPlayerController(
+        apiClient: apiClient,
+        initialSongs: DemoData.initialSongs,
+      );
 
       const songWithDb = Song(
         id: 'db_10',

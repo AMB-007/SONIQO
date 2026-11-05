@@ -76,7 +76,7 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   @override
-  Size get preferredSize => Size.fromHeight(kToolbarHeight + (subtitle != null ? 16.0 : 0.0));
+  Size get preferredSize => Size.fromHeight(kToolbarHeight + (subtitle != null ? 22.0 : 0.0));
 
   @override
   Widget build(BuildContext context) {
@@ -127,11 +127,13 @@ class PremiumAppBar extends StatelessWidget implements PreferredSizeWidget {
             Text(
               subtitle!,
               style: TextStyle(
+                fontFamily: theme.bodyFont,
                 color: theme.textSecondary,
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: FontWeight.w400,
+                letterSpacing: 0.1,
               ),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ],

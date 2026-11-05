@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:music_player/controllers/music_player_controller.dart';
 import 'package:music_player/models/song.dart';
+import 'fixtures/demo_data.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +29,7 @@ void main() {
     late MusicPlayerController controller;
 
     setUp(() {
-      controller = MusicPlayerController();
+      controller = MusicPlayerController(initialSongs: DemoData.initialSongs);
     });
 
     test('Playlist creation, renaming, and deletion cycle works cleanly', () {

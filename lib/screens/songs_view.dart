@@ -31,7 +31,6 @@ class _SongsViewState extends State<SongsView> {
 
     final songs = controller.filteredSongs;
     final hasActiveFilter = controller.selectedLanguageFilter != null ||
-        controller.selectedMoodFilter != null ||
         controller.selectedGenreFilter != null ||
         controller.selectedAlbumFilter != null ||
         controller.selectedArtistFilter != null ||
@@ -445,7 +444,7 @@ class _SongsViewState extends State<SongsView> {
                                 Expanded(
                                   flex: 2,
                                   child: Text(
-                                    'MOOD',
+                                    'GENRE',
                                     style: TextStyle(
                                       color: secondaryTextColor,
                                       fontSize: 11,

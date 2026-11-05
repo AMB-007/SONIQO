@@ -23,7 +23,6 @@ class _EditSongDialogState extends State<EditSongDialog> {
   late TextEditingController _secondaryLangController;
   late String _selectedLanguage;
   late bool _languageVerified;
-  late Set<String> _selectedMoods;
   late List<String> _genres;
 
   @override
@@ -35,7 +34,6 @@ class _EditSongDialogState extends State<EditSongDialog> {
     _secondaryLangController = TextEditingController(text: widget.song.secondaryLanguages ?? '');
     _selectedLanguage = MusicLanguages.normalize(widget.song.language);
     _languageVerified = widget.song.languageVerified;
-    _selectedMoods = Set<String>.from(widget.song.moods);
     _genres = List<String>.from(widget.song.genres);
   }
 
@@ -63,7 +61,6 @@ class _EditSongDialogState extends State<EditSongDialog> {
       secondaryLanguages: _secondaryLangController.text.trim().isEmpty
           ? null
           : _secondaryLangController.text.trim(),
-      moods: _selectedMoods.toList(),
       genres: _genres,
     );
 
@@ -252,52 +249,7 @@ class _EditSongDialogState extends State<EditSongDialog> {
                         borderColor,
                         isDark,
                       ),
-                      const SizedBox(height: 16),
-
-                      // Mood Assignment Section
-                      Text(
-                        'MOOD ASSIGNMENT (MULTI-SELECT)',
-                        style: TextStyle(
-                          color: secondaryTextColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: MusicMoods.all.where((m) => m != 'Unclassified').map((mood) {
-                          final isSelected = _selectedMoods.contains(mood);
-                          return FilterChip(
-                            label: Text(mood),
-                            selected: isSelected,
-                            selectedColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
-                            backgroundColor: isDark ? AppColors.grey24 : AppColors.greyF5,
-                            labelStyle: TextStyle(
-                              color: isSelected
-                                  ? (isDark ? AppColors.pureBlack : AppColors.pureWhite)
-                                  : primaryTextColor,
-                              fontSize: 12,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
-                              side: BorderSide(color: isSelected ? Colors.transparent : borderColor),
-                            ),
-                            onSelected: (selected) {
-                              setState(() {
-                                if (selected) {
-                                  _selectedMoods.add(mood);
-                                } else {
-                                  _selectedMoods.remove(mood);
-                                }
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
                     ],
                   ),
                 ),

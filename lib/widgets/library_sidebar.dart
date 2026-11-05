@@ -19,7 +19,6 @@ class LibrarySidebar extends StatefulWidget {
 
 class _LibrarySidebarState extends State<LibrarySidebar> {
   bool _languagesExpanded = true;
-  bool _moodsExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +110,6 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
                   count: controller.totalSongsCount,
                   isSelected: controller.navIndex == 1 &&
                       controller.selectedLanguageFilter == null &&
-                      controller.selectedMoodFilter == null &&
                       controller.selectedGenreFilter == null &&
                       controller.selectedArtistFilter == null &&
                       controller.selectedAlbumFilter == null &&
@@ -193,42 +191,6 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
                         borderColor: borderColor,
                         isDark: isDark,
                         onTap: () => controller.selectLanguageFilter(lang),
-                      ),
-                    );
-                  }),
-                ],
-
-                const SizedBox(height: 4),
-
-                // Expandable Moods Group
-                _buildCollapsibleHeader(
-                  title: 'Moods',
-                  icon: Icons.bubble_chart_outlined,
-                  isExpanded: _moodsExpanded,
-                  textColor: primaryTextColor,
-                  secondaryColor: secondaryTextColor,
-                  onToggle: () {
-                    setState(() {
-                      _moodsExpanded = !_moodsExpanded;
-                    });
-                  },
-                ),
-                if (_moodsExpanded) ...[
-                  ...MusicMoods.all.map((mood) {
-                    final isSelected = controller.navIndex == 1 && controller.selectedMoodFilter == mood;
-                    final count = controller.countForMood(mood);
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: _buildNavItem(
-                        icon: Icons.lens_blur_rounded,
-                        title: mood,
-                        count: count,
-                        isSelected: isSelected,
-                        primaryTextColor: primaryTextColor,
-                        secondaryTextColor: secondaryTextColor,
-                        borderColor: borderColor,
-                        isDark: isDark,
-                        onTap: () => controller.selectMoodFilter(mood),
                       ),
                     );
                   }),

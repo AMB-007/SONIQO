@@ -76,7 +76,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                                 ),
                               ),
                               Text(
-                                'Auto-organize by language, mood & genre',
+                                'Auto-organize by language & genre',
                                 style: TextStyle(
                                   color: secondaryTextColor,
                                   fontSize: 12,

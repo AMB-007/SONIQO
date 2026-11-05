@@ -120,42 +120,80 @@ class _SettingsViewState extends State<SettingsView> {
                   },
                 ),
                 Divider(color: theme.border, height: 1),
-                ListTile(
-                  leading: Icon(Icons.style_outlined, color: theme.accent),
-                  title: Text(
-                    'Skin Level',
-                    style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    ThemeManager.instance.skinLevel == SkinLevel.fullWorld
-                        ? 'Full World (ambient aura & tinted surfaces)'
-                        : 'Minimal (neutral charcoal background, accent on controls)',
-                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
-                  ),
-                  trailing: SegmentedButton<SkinLevel>(
-                    segments: const [
-                      ButtonSegment<SkinLevel>(
-                        value: SkinLevel.fullWorld,
-                        label: Text('Full', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.style_outlined, color: theme.accent, size: 22),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Skin Level',
+                                  style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  ThemeManager.instance.skinLevel == SkinLevel.fullWorld
+                                      ? 'Full World (ambient aura & tinted surfaces)'
+                                      : 'Minimal (neutral charcoal background, accent on controls)',
+                                  style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      ButtonSegment<SkinLevel>(
-                        value: SkinLevel.minimal,
-                        label: Text('Minimal', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<SkinLevel>(
+                          segments: const [
+                            ButtonSegment<SkinLevel>(
+                              value: SkinLevel.fullWorld,
+                              icon: Icon(Icons.palette_outlined, size: 16),
+                              label: Text('Full World', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                            ButtonSegment<SkinLevel>(
+                              value: SkinLevel.minimal,
+                              icon: Icon(Icons.contrast_rounded, size: 16),
+                              label: Text('Minimal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                          ],
+                          selected: {ThemeManager.instance.skinLevel},
+                          onSelectionChanged: (Set<SkinLevel> newSelection) {
+                            final selected = newSelection.first;
+                            ThemeManager.instance.setSkinLevel(
+                              selected,
+                              onSavePref: (k, v) => controller.setSetting(k, v),
+                            );
+                            controller.setSetting('soniqo_skin_level_explicit', 'true');
+                            setState(() {});
+                          },
+                          style: ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor: WidgetStateProperty.resolveWith((states) {
+                              if (states.contains(WidgetState.selected)) {
+                                return theme.accent;
+                              }
+                              return theme.surface;
+                            }),
+                            foregroundColor: WidgetStateProperty.resolveWith((states) {
+                              if (states.contains(WidgetState.selected)) {
+                                return theme.onAccent;
+                              }
+                              return theme.textSecondary;
+                            }),
+                          ),
+                        ),
                       ),
                     ],
-                    selected: {ThemeManager.instance.skinLevel},
-                    onSelectionChanged: (Set<SkinLevel> newSelection) {
-                      final selected = newSelection.first;
-                      ThemeManager.instance.setSkinLevel(
-                        selected,
-                        onSavePref: (k, v) => controller.setSetting(k, v),
-                      );
-                      setState(() {});
-                    },
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
                   ),
                 ),
                 Divider(color: theme.border, height: 1),

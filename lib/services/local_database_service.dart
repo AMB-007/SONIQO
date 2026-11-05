@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
-import '../models/demo_data.dart';
 import '../models/playlist.dart';
 import '../models/song.dart';
 
@@ -70,6 +69,7 @@ class LocalDatabaseService {
             excluded_at INTEGER NOT NULL
           );
         ''');
+        await _purgeDemoRecords(db);
       },
     );
   }
@@ -185,30 +185,19 @@ class LocalDatabaseService {
       );
     ''');
 
-    // Seed initial demo songs atomically in the same batch
-    final now = DateTime.now().millisecondsSinceEpoch;
-
-    for (final s in DemoData.initialSongs) {
-      batch.insert('songs', {
-        'id': s.id,
-        'title': s.title,
-        'artist': s.artist,
-        'album': s.album,
-        'file_path': s.filePath ?? '',
-        'normalized_path': s.filePath?.toLowerCase() ?? s.id,
-        'file_name': '${s.title}.mp3',
-        'file_format': s.fileFormat,
-        'duration_ms': s.duration.inMilliseconds,
-        'track_number': s.trackNumber,
-        'date_added': now,
-        'is_favorite': s.id == 'demo_1' || s.id == 'demo_3' ? 1 : 0,
-        'is_available': 1,
-        'language': s.language,
-        'source_type': 'DEMO',
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
-    }
-
     await batch.commit(noResult: true);
+  }
+
+  /// Purges sample/demo records from songs, playback history, and playlists.
+  static Future<void> _purgeDemoRecords(Database db) async {
+    try {
+      await db.delete('songs', where: "source_type = 'DEMO' OR id LIKE 'demo_%'");
+      await db.delete('playback_history', where: "song_id LIKE 'demo_%'");
+      await db.delete('playlist_songs', where: "song_id LIKE 'demo_%'");
+      await db.delete('app_settings', where: "key = 'last_played_song_id' AND value LIKE 'demo_%'");
+    } catch (e) {
+      debugPrint('[LocalDB] _purgeDemoRecords notice: $e');
+    }
   }
 
   // ===========================================================================
