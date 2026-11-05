@@ -155,15 +155,12 @@ class _EqualizerViewState extends State<EqualizerView>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // 1. Output Profile Selector & Status Row + Mode Toggle
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(child: _buildOutputProfileRow(theme)),
-                          const SizedBox(width: 8),
-                          _buildBandModePill(theme),
-                        ],
-                      ),
+                      // 1. Output Profile Selector & Status Row
+                      _buildOutputProfileRow(theme),
+                      const SizedBox(height: 6),
+
+                      // 2. 5/10-Band Sliding Pill Toggle
+                      _buildBandModePill(theme),
                       const SizedBox(height: 6),
 
                       // 2. Interactive Draggable Glowing Response Curve with 10 Horizons
