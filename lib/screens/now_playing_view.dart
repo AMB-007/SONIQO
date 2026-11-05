@@ -486,7 +486,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           inactiveTrackColor: theme.surfaceRaised,
                           trackHeight: 3.5,
                           thumbColor: theme.accent,
-                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6.5),
+                          thumbShape: ThemeManager.instance.activePack.id == 'sweetheart_romance'
+                              ? const HeartSliderThumbShape(radius: 7.5)
+                              : const RoundSliderThumbShape(enabledThumbRadius: 6.5),
                           overlayColor: theme.accent.withAlpha(30),
                           overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
                         ),
@@ -539,8 +541,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         icon: Stack(
                           alignment: Alignment.center,
                           children: [
-                            Icon(
-                              Icons.shuffle_rounded,
+                            ThemedIcon(
+                              icon: SoniqoIcon.shuffle,
                               color: controller.isShuffleEnabled ? theme.accent : theme.textDisabled,
                               size: 24,
                             ),
@@ -644,10 +646,10 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         icon: Stack(
                           alignment: Alignment.center,
                           children: [
-                            Icon(
-                              controller.repeatMode == PlaybackRepeatMode.one
-                                  ? Icons.repeat_one_rounded
-                                  : Icons.repeat_rounded,
+                            ThemedIcon(
+                              icon: controller.repeatMode == PlaybackRepeatMode.one
+                                  ? SoniqoIcon.repeatOne
+                                  : SoniqoIcon.repeat,
                               color: controller.repeatMode != PlaybackRepeatMode.off
                                   ? theme.accent
                                   : theme.textDisabled,
@@ -1124,4 +1126,42 @@ class _TonearmPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TonearmPainter oldDelegate) => false;
+}
+
+/// Procedural romantic heart slider thumb shape for Sweetheart Romance theme.
+class HeartSliderThumbShape extends SliderComponentShape {
+  final double radius;
+  const HeartSliderThumbShape({this.radius = 7.5});
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => Size.fromRadius(radius);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    final r = radius;
+    final path = Path();
+    path.moveTo(center.dx, center.dy + r * 0.82);
+    path.cubicTo(center.dx - r * 1.1, center.dy + r * 0.1, center.dx - r * 1.1, center.dy - r * 0.8, center.dx, center.dy - r * 0.3);
+    path.cubicTo(center.dx + r * 1.1, center.dy - r * 0.8, center.dx + r * 1.1, center.dy + r * 0.1, center.dx, center.dy + r * 0.82);
+    path.close();
+
+    final paint = Paint()
+      ..color = sliderTheme.thumbColor ?? AppColors.pureBlack
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(path, paint);
+  }
 }
