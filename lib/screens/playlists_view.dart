@@ -1,4 +1,5 @@
 import '../widgets/themed_surface.dart';
+import '../widgets/themed_liked_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
@@ -21,18 +22,31 @@ class PlaylistsView extends StatefulWidget {
 
 class _PlaylistsViewState extends State<PlaylistsView> {
   String? _selectedPlaylistId;
+  int _filterIndex = 0; // 0: All, 1: Liked, 2: Folders, 3: Mine
 
   @override
   Widget build(BuildContext context) {
     final controller = MusicPlayerScope.of(context);
-    final playlists = controller.playlists;
+    final userPlaylists = controller.playlists;
+    final liked = controller.likedSongsPlaylist;
+    final folderPlaylists = controller.folderPlaylists;
 
     // If a playlist is selected for detail view, show its detail view
     if (_selectedPlaylistId != null) {
-      final selected = playlists.firstWhere(
-        (p) => p.id == _selectedPlaylistId,
-        orElse: () => Playlist(id: '', name: '', songs: []),
-      );
+      Playlist? selected;
+      if (_selectedPlaylistId == 'system_liked_songs') {
+        selected = liked;
+      } else if (_selectedPlaylistId!.startsWith('folder_')) {
+        selected = folderPlaylists.firstWhere(
+          (p) => p.id == _selectedPlaylistId,
+          orElse: () => Playlist(id: '', name: '', songs: []),
+        );
+      } else {
+        selected = userPlaylists.firstWhere(
+          (p) => p.id == _selectedPlaylistId,
+          orElse: () => Playlist(id: '', name: '', songs: []),
+        );
+      }
       if (selected.id.isNotEmpty) {
         return PopScope(
           canPop: false,
@@ -46,12 +60,19 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     }
 
     final theme = context.soniqo;
+    final List<Playlist> displayedPlaylists = switch (_filterIndex) {
+      1 => [liked],
+      2 => folderPlaylists,
+      3 => userPlaylists,
+      _ => [liked, ...userPlaylists, ...folderPlaylists],
+    };
+
     return ThemedBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(
         title: 'Playlists',
-        subtitle: AppStrings.playlists(playlists.length),
+        subtitle: AppStrings.playlists(displayedPlaylists.length),
         actions: [
           IconButton(
             icon: Icon(Icons.file_download_outlined, color: theme.accent, size: 22),
@@ -71,90 +92,171 @@ class _PlaylistsViewState extends State<PlaylistsView> {
           const SizedBox(width: 4),
         ],
       ),
-      body: playlists.isEmpty
-          ? Center(
-              child: PremiumEmptyState(
-                icon: Icons.queue_music_rounded,
-                title: 'No Playlists Yet',
-                message: 'Create your first custom playlist to curate your favorite tracks.',
-                buttonText: 'Create Playlist',
-                onButtonPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (ctx) => const CreatePlaylistDialog(),
-                  );
-                },
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              physics: const BouncingScrollPhysics(),
-              itemCount: playlists.length,
-              itemBuilder: (context, idx) {
-                final pl = playlists[idx];
-                final totalDuration = pl.songs.fold(
-                  Duration.zero,
-                  (acc, s) => acc + s.duration,
-                );
-                final durationStr = _formatTotalDuration(totalDuration);
-                final firstSong = pl.songs.isNotEmpty ? pl.songs.first : null;
-                final firstArtwork = firstSong?.artworkPath;
-                final firstBytes = firstSong?.artworkBytes;
+      body: Column(
+        children: [
+          // Filter chips: All, Liked, Folders, Mine
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                _buildFilterChip('All', 0, 1 + userPlaylists.length + folderPlaylists.length, theme),
+                _buildFilterChip('Liked', 1, liked.songs.length, theme),
+                _buildFilterChip('Folders', 2, folderPlaylists.length, theme),
+                _buildFilterChip('Mine', 3, userPlaylists.length, theme),
+              ],
+            ),
+          ),
+          Expanded(
+            child: displayedPlaylists.isEmpty
+                ? Center(
+                    child: PremiumEmptyState(
+                      icon: Icons.queue_music_rounded,
+                      title: 'No Playlists Found',
+                      message: _filterIndex == 2
+                          ? 'No audio folders discovered in local storage.'
+                          : _filterIndex == 3
+                              ? 'Create your first custom playlist to curate your tracks.'
+                              : 'No playlists available.',
+                      buttonText: _filterIndex == 3 ? 'Create Playlist' : null,
+                      onButtonPressed: _filterIndex == 3
+                          ? () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => const CreatePlaylistDialog(),
+                              );
+                            }
+                          : null,
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: displayedPlaylists.length,
+                    itemBuilder: (context, idx) {
+                      final pl = displayedPlaylists[idx];
+                      final totalDuration = pl.songs.fold(
+                        Duration.zero,
+                        (acc, s) => acc + s.duration,
+                      );
+                      final durationStr = _formatTotalDuration(totalDuration);
+                      final firstSong = pl.songs.isNotEmpty ? pl.songs.first : null;
+                      final firstArtwork = firstSong?.artworkPath;
+                      final firstBytes = firstSong?.artworkBytes;
 
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  color: theme.surfaceRaised,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: theme.border, width: 0.8),
-                  ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    leading: PremiumArtwork(
-                      artworkPath: firstArtwork,
-                      artworkBytes: firstBytes,
-                      size: 50,
-                      borderRadius: 8,
-                      fallbackIcon: Icons.queue_music_rounded,
-                    ),
-                    title: Text(
-                      pl.name,
-                      style: TextStyle(
-                        color: theme.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      '${AppStrings.songs(pl.songs.length)}${durationStr.isNotEmpty ? ' • $durationStr' : ''}',
-                      style: TextStyle(color: theme.textSecondary, fontSize: 12),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (pl.songs.isNotEmpty)
-                          IconButton(
-                            icon: Icon(Icons.play_circle_filled_rounded, color: theme.accent, size: 28),
-                            tooltip: 'Play Playlist',
-                            onPressed: () => controller.playAll(pl.songs),
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        color: theme.surfaceRaised,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: pl.isPinned ? theme.accent.withAlpha(90) : theme.border,
+                            width: pl.isPinned ? 1.0 : 0.8,
                           ),
-                        IconButton(
-                          icon: Icon(Icons.more_vert_rounded, color: theme.textSecondary, size: 20),
-                          tooltip: 'Options',
-                          onPressed: () => _showPlaylistOptions(context, controller, pl),
                         ),
-                      ],
-                    ),
-                    onTap: () {
-                      setState(() => _selectedPlaylistId = pl.id);
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          leading: pl.isSystem
+                              ? const ThemedLikedCover(size: 50, borderRadius: 8)
+                              : PremiumArtwork(
+                                  artworkPath: firstArtwork,
+                                  artworkBytes: firstBytes,
+                                  size: 50,
+                                  borderRadius: 8,
+                                  fallbackIcon: pl.isFolder ? Icons.folder_rounded : Icons.queue_music_rounded,
+                                ),
+                          title: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  pl.name,
+                                  style: TextStyle(
+                                    color: theme.textPrimary,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (pl.isPinned) ...[
+                                const SizedBox(width: 6),
+                                Icon(Icons.push_pin_rounded, color: theme.accent, size: 14),
+                              ],
+                              if (pl.isFolder) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: theme.accent.withAlpha(25),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: theme.accent.withAlpha(60), width: 0.6),
+                                  ),
+                                  child: Text(
+                                    'Folder',
+                                    style: TextStyle(color: theme.accent, fontSize: 10, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          subtitle: Text(
+                            '${AppStrings.songs(pl.songs.length)}${durationStr.isNotEmpty ? ' • $durationStr' : ''}',
+                            style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (pl.songs.isNotEmpty)
+                                IconButton(
+                                  icon: Icon(Icons.play_circle_filled_rounded, color: theme.accent, size: 28),
+                                  tooltip: 'Play Playlist',
+                                  onPressed: () {
+                                    controller.setPlaybackSourceDescription('Playing from ${pl.name}');
+                                    controller.playAll(pl.songs);
+                                  },
+                                ),
+                              IconButton(
+                                icon: Icon(Icons.more_vert_rounded, color: theme.textSecondary, size: 20),
+                                tooltip: 'Options',
+                                onPressed: () => _showPlaylistOptions(context, controller, pl),
+                              ),
+                            ],
+                          ),
+                          onTap: () {
+                            setState(() => _selectedPlaylistId = pl.id);
+                          },
+                        ),
+                      );
                     },
                   ),
-                );
-              },
-              ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+  Widget _buildFilterChip(String label, int index, int count, SoniqoTheme theme) {
+    final isSelected = _filterIndex == index;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text('$label ($count)'),
+        selected: isSelected,
+        onSelected: (_) => setState(() => _filterIndex = index),
+        selectedColor: theme.accent.withAlpha(40),
+        backgroundColor: theme.surfaceRaised,
+        side: BorderSide(
+          color: isSelected ? theme.accent : theme.border,
+          width: 0.8,
+        ),
+        labelStyle: TextStyle(
+          color: isSelected ? theme.accent : theme.textSecondary,
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontSize: 12.5,
+        ),
       ),
     );
   }
@@ -219,13 +321,16 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                   color: theme.surface,
                   child: Row(
                     children: [
-                      PremiumArtwork(
-                        artworkPath: firstArtwork,
-                        artworkBytes: firstBytes,
-                        size: 72,
-                        borderRadius: 12,
-                        fallbackIcon: Icons.queue_music_rounded,
-                      ),
+                      if (playlist.isSystem)
+                        const ThemedLikedCover(size: 72, borderRadius: 12)
+                      else
+                        PremiumArtwork(
+                          artworkPath: firstArtwork,
+                          artworkBytes: firstBytes,
+                          size: 72,
+                          borderRadius: 12,
+                          fallbackIcon: playlist.isFolder ? Icons.folder_rounded : Icons.queue_music_rounded,
+                        ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
@@ -247,7 +352,9 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                               style: TextStyle(color: theme.textSecondary, fontSize: 12),
                             ),
                             const SizedBox(height: 10),
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
                               children: [
                                 ElevatedButton.icon(
                                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
@@ -264,7 +371,6 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                     controller.playAll(playlist.songs);
                                   },
                                 ),
-                                const SizedBox(width: 8),
                                 OutlinedButton.icon(
                                   icon: Icon(Icons.shuffle_rounded, size: 16, color: theme.accent),
                                   label: Text('Shuffle', style: TextStyle(color: theme.accent, fontSize: 13)),
@@ -277,6 +383,21 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                     controller.shufflePlay(playlist.songs);
                                   },
                                 ),
+                                if (playlist.isFolder)
+                                  OutlinedButton.icon(
+                                    icon: Icon(Icons.copy_rounded, size: 15, color: theme.textPrimary),
+                                    label: Text('Save as Playlist', style: TextStyle(color: theme.textPrimary, fontSize: 12)),
+                                    style: OutlinedButton.styleFrom(
+                                      side: BorderSide(color: theme.border),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    ),
+                                    onPressed: () {
+                                      controller.duplicateFolderAsPlaylist(playlist);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Created custom playlist "${playlist.name} (Custom)"')),
+                                      );
+                                    },
+                                  ),
                               ],
                             ),
                           ],
@@ -293,7 +414,9 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                     physics: const BouncingScrollPhysics(),
                     itemCount: playlist.songs.length,
                     onReorderItem: (oldIndex, newIndex) {
-                      controller.reorderPlaylistSongs(playlist.id, oldIndex, newIndex);
+                      if (!playlist.isSystem && !playlist.isFolder) {
+                        controller.reorderPlaylistSongs(playlist.id, oldIndex, newIndex);
+                      }
                     },
                     itemBuilder: (context, idx) {
                       final song = playlist.songs[idx];
@@ -311,13 +434,25 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                           sourceContext: 'Playing from ${playlist.name}',
                         ),
                         onFavoriteToggle: () => controller.toggleFavorite(song.id),
-                        trailing: IconButton(
-                          icon: Icon(Icons.remove_circle_outline_rounded, color: theme.textDisabled, size: 20),
-                          tooltip: 'Remove from playlist',
-                          onPressed: () {
-                            controller.removeSongFromPlaylist(playlist.id, song.id);
-                          },
-                        ),
+                        trailing: playlist.isSystem
+                            ? IconButton(
+                                icon: Icon(
+                                  isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                  color: isFav ? theme.accent : theme.textDisabled,
+                                  size: 22,
+                                ),
+                                tooltip: 'Remove from Liked Songs',
+                                onPressed: () => controller.toggleFavorite(song.id),
+                              )
+                            : playlist.isFolder
+                                ? const SizedBox.shrink()
+                                : IconButton(
+                                    icon: Icon(Icons.remove_circle_outline_rounded, color: theme.textDisabled, size: 20),
+                                    tooltip: 'Remove from playlist',
+                                    onPressed: () {
+                                      controller.removeSongFromPlaylist(playlist.id, song.id);
+                                    },
+                                  ),
                       );
                     },
                   ),
@@ -342,7 +477,9 @@ class _PlaylistsViewState extends State<PlaylistsView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(Icons.queue_music_rounded, color: theme.accent),
+              leading: playlist.isSystem
+                  ? const ThemedLikedCover(size: 40, borderRadius: 6)
+                  : Icon(playlist.isFolder ? Icons.folder_rounded : Icons.queue_music_rounded, color: theme.accent),
               title: Text(playlist.name, style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700)),
               subtitle: Text(AppStrings.tracks(playlist.songs.length), style: TextStyle(color: theme.textSecondary)),
             ),
@@ -376,30 +513,45 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 );
               },
             ),
-            ListTile(
-              leading: Icon(Icons.edit_rounded, color: theme.accent),
-              title: Text('Rename Playlist', style: TextStyle(color: theme.textPrimary)),
-              onTap: () {
-                Navigator.of(context).pop();
-                _showRenamePlaylistDialog(context, controller, playlist);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.file_upload_outlined, color: theme.accent),
-              title: Text('Export as M3U', style: TextStyle(color: theme.textPrimary)),
-              onTap: () {
-                Navigator.of(context).pop();
-                _showExportM3uDialog(context, controller, playlist);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: theme.accentDeep),
-              title: Text('Delete Playlist', style: TextStyle(color: theme.accentDeep)),
-              onTap: () {
-                Navigator.of(context).pop();
-                _showDeletePlaylistDialog(context, controller, playlist);
-              },
-            ),
+            if (playlist.isFolder)
+              ListTile(
+                leading: Icon(Icons.copy_rounded, color: theme.accent),
+                title: Text('Convert to my playlist', style: TextStyle(color: theme.textPrimary)),
+                subtitle: Text('Duplicate as an editable custom playlist', style: TextStyle(color: theme.textSecondary, fontSize: 11)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  controller.duplicateFolderAsPlaylist(playlist);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Created custom playlist "${playlist.name} (Custom)"')),
+                  );
+                },
+              ),
+            if (!playlist.isSystem && !playlist.isFolder) ...[
+              ListTile(
+                leading: Icon(Icons.edit_rounded, color: theme.accent),
+                title: Text('Rename Playlist', style: TextStyle(color: theme.textPrimary)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showRenamePlaylistDialog(context, controller, playlist);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.file_upload_outlined, color: theme.accent),
+                title: Text('Export as M3U', style: TextStyle(color: theme.textPrimary)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showExportM3uDialog(context, controller, playlist);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: theme.accentDeep),
+                title: Text('Delete Playlist', style: TextStyle(color: theme.accentDeep)),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showDeletePlaylistDialog(context, controller, playlist);
+                },
+              ),
+            ],
             const SizedBox(height: 12),
           ],
         ),

@@ -593,6 +593,51 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     return _songs.where((s) => _favoriteIds.contains(s.id)).toList();
   }
 
+  /// Pinned system playlist for Liked Songs / Favourites.
+  Playlist get likedSongsPlaylist => Playlist(
+    id: 'system_liked_songs',
+    name: 'Liked Songs',
+    description: 'Favorite tracks (${favoriteSongs.length})',
+    songs: favoriteSongs,
+    isPinned: true,
+    isSystem: true,
+  );
+
+  /// Auto-generated playlists derived dynamically from storage folders containing audio.
+  List<Playlist> get folderPlaylists {
+    final list = <Playlist>[];
+    folderMap.forEach((folderPath, songs) {
+      if (songs.isNotEmpty) {
+        final folderName = folderPath.split(RegExp(r'[\\/]')).lastWhere(
+          (s) => s.isNotEmpty,
+          orElse: () => folderPath,
+        );
+        list.add(
+          Playlist(
+            id: 'folder_${folderPath.hashCode}',
+            name: folderName,
+            description: folderPath,
+            songs: songs,
+            isFolder: true,
+          ),
+        );
+      }
+    });
+    return list;
+  }
+
+  /// Converts an auto-generated folder playlist into an editable user playlist.
+  void duplicateFolderAsPlaylist(Playlist folderPlaylist) {
+    final customName = '${folderPlaylist.name} (Custom)';
+    createPlaylist(customName);
+    final created = _playlists.lastWhere((p) => p.name == customName, orElse: () => Playlist(id: '', name: ''));
+    if (created.id.isNotEmpty) {
+      for (final s in folderPlaylist.songs) {
+        addSongToPlaylist(created.id, s);
+      }
+    }
+  }
+
   Map<String, List<Song>> get folderMap {
     final map = <String, List<Song>>{};
     for (final song in _songs) {

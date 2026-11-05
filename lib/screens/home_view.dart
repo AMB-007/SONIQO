@@ -1,6 +1,7 @@
 import '../widgets/themed_surface.dart';
 import '../widgets/themed_icon.dart';
 import '../widgets/themed_hero_scene.dart';
+import '../widgets/themed_liked_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
@@ -253,109 +254,51 @@ class HomeView extends StatelessWidget {
                   const SizedBox(height: 20),
                 ],
 
-                // 4. Playlists Carousel / Empty Prompt
+                // 4. Playlists Carousel (Liked Songs + User Playlists + Folder Playlists)
                 Builder(
                   builder: (context) {
-                    final nonEmptyPlaylists = playlists.where((p) => p.songs.isNotEmpty).toList();
-                    if (nonEmptyPlaylists.isNotEmpty) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          PremiumSectionHeader(
-                            title: 'Playlists',
-                            actionText: 'Browse',
-                            onAction: () => controller.setNavIndex(2),
-                          ),
-                          SizedBox(
-                            height: 185,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: nonEmptyPlaylists.length,
-                              itemBuilder: (context, idx) {
-                                final pl = nonEmptyPlaylists[idx];
-                                final firstCover = pl.songs.first.artworkPath;
+                    final allDisplayPlaylists = [
+                      controller.likedSongsPlaylist,
+                      ...playlists,
+                      ...controller.folderPlaylists,
+                    ];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PremiumSectionHeader(
+                          title: 'Playlists',
+                          actionText: 'Browse',
+                          onAction: () => controller.setNavIndex(2),
+                        ),
+                        SizedBox(
+                          height: 185,
+                          child: ListView.builder(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            itemCount: allDisplayPlaylists.length,
+                            itemBuilder: (context, idx) {
+                              final pl = allDisplayPlaylists[idx];
+                              if (pl.isSystem) {
                                 return PremiumPlaylistCard(
                                   title: pl.name,
                                   songCount: pl.songs.length,
-                                  artworkPath: firstCover,
+                                  customArtwork: const ThemedLikedCover(size: 124, borderRadius: 10),
                                   onTap: () => controller.setNavIndex(2),
                                 );
-                              },
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                        ],
-                      );
-                    } else if (allSongs.isNotEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            PremiumSectionHeader(
-                              title: 'Playlists',
-                              actionText: 'Create',
-                              onAction: () => controller.setNavIndex(2),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
+                              }
+                              final firstCover = pl.songs.isNotEmpty ? pl.songs.first.artworkPath : null;
+                              return PremiumPlaylistCard(
+                                title: pl.name,
+                                songCount: pl.songs.length,
+                                artworkPath: firstCover,
                                 onTap: () => controller.setNavIndex(2),
-                                child: Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: theme.surfaceRaised,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: theme.border, width: 0.8),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          color: theme.surface,
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: Icon(Icons.playlist_add_rounded, color: theme.accent, size: 24),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Create your first playlist',
-                                              style: TextStyle(
-                                                color: theme.textPrimary,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              'Organize your favorite music into custom mixes',
-                                              style: TextStyle(
-                                                color: theme.textSecondary,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
-                      );
-                    }
-                    return const SizedBox.shrink();
+                        const SizedBox(height: 20),
+                      ],
+                    );
                   },
                 ),
 

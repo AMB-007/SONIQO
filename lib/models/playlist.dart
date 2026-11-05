@@ -8,6 +8,9 @@ class Playlist {
   final String? description;
   final List<Song> songs;
   final DateTime createdAt;
+  final bool isPinned;
+  final bool isSystem;
+  final bool isFolder;
 
   Playlist({
     required this.id,
@@ -16,6 +19,9 @@ class Playlist {
     this.description,
     List<Song>? songs,
     DateTime? createdAt,
+    this.isPinned = false,
+    this.isSystem = false,
+    this.isFolder = false,
   })  : songs = songs ?? [],
         createdAt = createdAt ?? DateTime.now();
 
@@ -57,6 +63,9 @@ class Playlist {
     String? description,
     List<Song>? songs,
     DateTime? createdAt,
+    bool? isPinned,
+    bool? isSystem,
+    bool? isFolder,
   }) {
     return Playlist(
       id: id ?? this.id,
@@ -65,6 +74,9 @@ class Playlist {
       description: description ?? this.description,
       songs: songs != null ? List<Song>.from(songs) : List<Song>.from(this.songs),
       createdAt: createdAt ?? this.createdAt,
+      isPinned: isPinned ?? this.isPinned,
+      isSystem: isSystem ?? this.isSystem,
+      isFolder: isFolder ?? this.isFolder,
     );
   }
 }

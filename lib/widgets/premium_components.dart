@@ -841,6 +841,7 @@ class PremiumPlaylistCard extends StatelessWidget {
   final int songCount;
   final String? artworkPath;
   final Uint8List? artworkBytes;
+  final Widget? customArtwork;
   final VoidCallback onTap;
 
   const PremiumPlaylistCard({
@@ -849,6 +850,7 @@ class PremiumPlaylistCard extends StatelessWidget {
     this.songCount = 0,
     this.artworkPath,
     this.artworkBytes,
+    this.customArtwork,
     required this.onTap,
   });
 
@@ -865,13 +867,20 @@ class PremiumPlaylistCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            PremiumArtwork(
-              artworkPath: artworkPath,
-              artworkBytes: artworkBytes,
-              size: 124,
-              borderRadius: 10,
-              fallbackIcon: Icons.queue_music_rounded,
-            ),
+            if (customArtwork != null)
+              SizedBox(
+                width: 124,
+                height: 124,
+                child: customArtwork!,
+              )
+            else
+              PremiumArtwork(
+                artworkPath: artworkPath,
+                artworkBytes: artworkBytes,
+                size: 124,
+                borderRadius: 10,
+                fallbackIcon: Icons.queue_music_rounded,
+              ),
             const SizedBox(height: 8),
             Text(
               title,
