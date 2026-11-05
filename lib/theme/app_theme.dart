@@ -378,6 +378,43 @@ class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.bottomSheet)),
         ),
       ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: pack.surfaceRaised,
+        contentTextStyle: TextStyle(color: pack.textPrimary, fontFamily: pack.bodyFontFamily),
+        actionTextColor: pack.accent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: pack.border, width: 1.0),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: pack.surfaceRaised,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: pack.border, width: 1.0),
+        ),
+        textStyle: TextStyle(color: pack.textPrimary, fontSize: 12, fontFamily: pack.bodyFontFamily),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: pack.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: pack.border, width: 1.0),
+        ),
+        textStyle: TextStyle(color: pack.textPrimary, fontFamily: pack.bodyFontFamily),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStateProperty.all(pack.accent.withAlpha(120)),
+        radius: const Radius.circular(8),
+        thickness: WidgetStateProperty.all(4),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: pack.accent,
+        selectionColor: pack.accent.withAlpha(80),
+        selectionHandleColor: pack.accent,
+      ),
     );
   }
 

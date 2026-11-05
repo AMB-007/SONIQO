@@ -812,7 +812,7 @@ class AudioPlayerService {
       if (_queue.isNotEmpty) {
         final current = currentSong;
         final rest = _originalQueue.where((s) => s.id != current?.id).toList()..shuffle();
-        _queue = [if (current != null) current, ...rest];
+        _queue = [?current, ...rest];
         _queueIndex = 0;
       }
     } else {

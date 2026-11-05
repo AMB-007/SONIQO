@@ -1,4 +1,5 @@
- import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'controllers/music_player_controller.dart';
 import 'screens/music_main_shell.dart';
 import 'screens/splash_screen.dart';
@@ -67,6 +68,28 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
         final themeManager = ThemeManager.instance;
         final activePack = themeManager.activePack;
         final activeThemeData = AppTheme.themeForPack(activePack, themeManager.skinLevel);
+
+        // Apply edge-to-edge transparent system bars with brightness matching active theme
+        final isDark = activePack.isDark;
+        SystemChrome.setSystemUIOverlayStyle(
+          SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarDividerColor: Colors.transparent,
+            systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+            systemNavigationBarContrastEnforced: false,
+          ),
+        );
+
+        // Update Recents / App Switcher label & primary color live
+        SystemChrome.setApplicationSwitcherDescription(
+          ApplicationSwitcherDescription(
+            label: 'SONIQO • ${activePack.displayName}',
+            primaryColor: activePack.accent.toARGB32(),
+          ),
+        );
 
         return ThemedWorldScope(
           world: themeManager.activeWorld,
