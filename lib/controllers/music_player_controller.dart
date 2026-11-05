@@ -575,6 +575,17 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void toggleShuffle() {
     _audioService.toggleShuffle();
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    savePlaybackStateImmediate();
+    notifyListeners();
+  }
+
+  void setShuffle(bool enable) {
+    _audioService.setShuffle(enable);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
