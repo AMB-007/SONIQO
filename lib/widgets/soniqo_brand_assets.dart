@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_pack.dart';
 
 /// The authoritative SONIQO Brand Emblem Painter.
 /// "Sound, reduced to its purest form."
@@ -150,26 +151,27 @@ class SoniqoEmblemPainter extends CustomPainter {
 /// Standalone scalable SONIQO brand mark widget.
 class SoniqoEmblem extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
   final double progress;
   final bool showOrbitalRing;
 
   const SoniqoEmblem({
     super.key,
     this.size = 48.0,
-    this.color = AppColors.primaryText,
+    this.color,
     this.progress = 1.0,
     this.showOrbitalRing = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    Color effectiveColor = color ?? context.soniqo.textPrimary;
     return SizedBox(
       width: size,
       height: size,
       child: CustomPaint(
         painter: SoniqoEmblemPainter(
-          color: color,
+          color: effectiveColor,
           progress: progress,
           showOrbitalRing: showOrbitalRing,
         ),
@@ -181,20 +183,21 @@ class SoniqoEmblem extends StatelessWidget {
 /// Scalable SONIQO wordmark in porcelain typography.
 class SoniqoWordmark extends StatelessWidget {
   final double fontSize;
-  final Color color;
+  final Color? color;
   final double letterSpacing;
   final FontWeight fontWeight;
 
   const SoniqoWordmark({
     super.key,
     this.fontSize = 20.0,
-    this.color = AppColors.primaryText,
+    this.color,
     this.letterSpacing = 4.5,
     this.fontWeight = FontWeight.w700,
   });
 
   @override
   Widget build(BuildContext context) {
+    Color effectiveColor = color ?? context.soniqo.textPrimary;
     return Text(
       'SONIQO',
       style: TextStyle(
@@ -202,7 +205,7 @@ class SoniqoWordmark extends StatelessWidget {
         fontSize: fontSize,
         fontWeight: fontWeight,
         letterSpacing: letterSpacing,
-        color: color,
+        color: effectiveColor,
       ),
     );
   }

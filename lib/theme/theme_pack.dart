@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'theme_manager.dart';
 import 'themed_worlds.dart';
+import 'world_kit.dart';
 
 /// Haptic tactile feedback personality per theme.
 enum HapticPersonality {
@@ -202,6 +203,7 @@ class ThemePack {
   bool get isDark => brightness == Brightness.dark;
   bool get isLight => brightness == Brightness.light;
   Color get accentContainer => secondaryAccent?.withAlpha(45) ?? accent.withAlpha(45);
+  WorldKit get kit => WorldKit.forPack(this);
 
   /// Returns the appropriate greeting string based on current skin level and time of day.
   String resolveGreeting(SkinLevel skinLevel, [DateTime? time]) {
@@ -336,6 +338,7 @@ class SoniqoTheme extends ThemeExtension<SoniqoTheme> {
       skinLevel == SkinLevel.minimal ? AmbientEffectType.none : pack.ambientEffect;
   HapticPersonality get haptic => pack.hapticPersonality;
   SignatureMicroInteraction get microInteraction => pack.microInteraction;
+  WorldKit get kit => WorldKit.forPack(pack);
 
   @override
   SoniqoTheme copyWith({

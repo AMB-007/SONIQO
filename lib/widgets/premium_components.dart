@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/song.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
+import '../theme/theme_pack.dart';
 import 'soniqo_brand_assets.dart';
 import 'song_actions_bottom_sheet.dart';
 
@@ -161,69 +162,10 @@ class PremiumBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ThemedSurface(
-      variant: ThemedSurfaceVariant.bottomNav,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 58,
-          child: Row(
-            children: [
-              _buildNavItem(context, 0, SoniqoIcon.home, 'Home'),
-              _buildNavItem(context, 1, SoniqoIcon.library, 'Library'),
-              _buildNavItem(context, 2, SoniqoIcon.playlist, 'Playlists'),
-              _buildNavItem(context, 3, SoniqoIcon.equalizer, 'Equalizer'),
-              _buildNavItem(context, 4, SoniqoIcon.artist, 'Profile'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(BuildContext context, int index, SoniqoIcon icon, String label) {
-    final theme = context.soniqo;
-    final isSelected = currentIndex == index;
-    return Expanded(
-      child: InkResponse(
-        onTap: () => onTap(index),
-        containedInkWell: true,
-        highlightShape: BoxShape.rectangle,
-        splashColor: theme.accent.withAlpha(30),
-        highlightColor: Colors.transparent,
-        child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-            decoration: BoxDecoration(
-              color: isSelected ? theme.accentContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ThemedIcon(
-                  icon: icon,
-                  size: 20,
-                  color: isSelected ? theme.accent : theme.textDisabled,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                    color: isSelected ? theme.accent : theme.textDisabled,
-                    letterSpacing: 0.1,
-                  ),
-                  maxLines: 1,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return context.soniqo.kit.buildBottomNavigation(
+      context,
+      currentIndex: currentIndex,
+      onTap: onTap,
     );
   }
 }
@@ -938,128 +880,18 @@ class PremiumMiniPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (song == null) return const SizedBox.shrink();
-
-    final theme = context.soniqo;
-    final progress = duration.inMilliseconds > 0
-        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
-        : 0.0;
-
-    return Semantics(
-      label: 'Now Playing: ${song!.title} by ${song!.artist}. Tap to open player.',
-      button: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: ThemedSurface(
-          variant: ThemedSurfaceVariant.miniPlayer,
-          height: 64,
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Column(
-            children: [
-              // Hairline accent progress track with isolated RepaintBoundary
-              RepaintBoundary(
-                child: positionListenable != null
-                    ? ValueListenableBuilder<Duration>(
-                        valueListenable: positionListenable!,
-                        builder: (context, livePos, _) {
-                          final currentProgress = duration.inMilliseconds > 0
-                              ? (livePos.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
-                              : 0.0;
-                          return LinearProgressIndicator(
-                            value: currentProgress,
-                            minHeight: 2.5,
-                            backgroundColor: theme.surface,
-                            valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
-                          );
-                        },
-                      )
-                    : LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 2.5,
-                        backgroundColor: theme.surface,
-                        valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
-                      ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      // Square Artwork with Hero transition
-                      Hero(
-                        tag: 'now_playing_art_${song!.id}',
-                        child: PremiumArtwork(
-                          artworkPath: song!.artworkPath,
-                          artworkBytes: song!.artworkBytes,
-                          size: 42,
-                          borderRadius: 8,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-
-                      // Title & Artist
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              song!.title,
-                              style: TextStyle(
-                                color: theme.textPrimary,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.2,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              song!.artist,
-                              style: TextStyle(
-                                color: theme.textSecondary,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w400,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Controls
-                      if (onShuffleToggle != null)
-                        ThemedIconButton(
-                          icon: SoniqoIcon.shuffle,
-                          color: isShuffle ? theme.accent : theme.textDisabled,
-                          size: 20,
-                          tooltip: isShuffle ? 'Shuffle: On' : 'Shuffle: Off',
-                          onPressed: onShuffleToggle,
-                        ),
-                      ThemedIconButton(
-                        icon: isPlaying ? SoniqoIcon.pauseCircle : SoniqoIcon.playCircle,
-                        color: theme.accent,
-                        size: 34,
-                        tooltip: isPlaying ? 'Pause' : 'Play',
-                        onPressed: onPlayPause,
-                      ),
-                      ThemedIconButton(
-                        icon: SoniqoIcon.next,
-                        color: theme.textPrimary,
-                        size: 24,
-                        tooltip: 'Next Track',
-                        onPressed: onNext,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return context.soniqo.kit.buildMiniPlayer(
+      context,
+      song: song!,
+      isPlaying: isPlaying,
+      position: position,
+      duration: duration,
+      positionListenable: positionListenable,
+      isShuffle: isShuffle,
+      onPlayPause: onPlayPause,
+      onNext: onNext,
+      onTap: onTap,
+      onShuffleToggle: onShuffleToggle,
     );
   }
 }
@@ -1120,59 +952,11 @@ class PremiumSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.soniqo;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Container(
-                  width: 3,
-                  height: 15,
-                  decoration: BoxDecoration(
-                    color: theme.accent,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: theme.headingFont,
-                      color: theme.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (actionText != null && onAction != null)
-            InkWell(
-              onTap: onAction,
-              borderRadius: BorderRadius.circular(6),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Text(
-                  actionText!,
-                  style: TextStyle(
-                    color: theme.accent,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return context.soniqo.kit.buildSectionHeader(
+      context,
+      title: title,
+      actionText: actionText,
+      onAction: onAction,
     );
   }
 }
