@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import 'ambient_particle_layer.dart';
+import 'music_player_scope.dart';
 
 /// Themed surface styling variants.
 enum ThemedSurfaceVariant {
@@ -509,6 +510,12 @@ class ThemedBackground extends StatelessWidget {
     final theme = context.soniqo;
     final isMinimal = theme.skinLevel.isMinimal;
 
+    bool reduceEffects = false;
+    try {
+      final controller = MusicPlayerScope.read(context);
+      reduceEffects = controller.reduceMotion || controller.isEffectiveLiteQuality;
+    } catch (_) {}
+
     return Container(
       color: theme.background,
       child: Stack(
@@ -519,7 +526,7 @@ class ThemedBackground extends StatelessWidget {
                 world: theme.pack.id == ThemePacks.obsidianGold.id
                     ? ThemedWorlds.obsidianGold
                     : ThemedWorlds.byId(theme.pack.id),
-                reduceEffects: false,
+                reduceEffects: reduceEffects,
               ),
             ),
           child,

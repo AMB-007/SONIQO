@@ -63,7 +63,7 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_controller, ThemeManager.instance]),
+      listenable: Listenable.merge([ThemeManager.instance, _controller.performanceOverlayNotifier]),
       builder: (context, _) {
         final themeManager = ThemeManager.instance;
         final activePack = themeManager.activePack;
@@ -98,6 +98,7 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
             child: MaterialApp(
               title: 'SONIQO',
               debugShowCheckedModeBanner: false,
+              showPerformanceOverlay: _controller.showPerformanceOverlay,
               theme: activeThemeData,
               darkTheme: activeThemeData,
               themeMode: activePack.isDark ? ThemeMode.dark : ThemeMode.light,

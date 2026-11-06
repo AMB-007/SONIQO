@@ -914,6 +914,7 @@ class PremiumMiniPlayer extends StatelessWidget {
   final bool isPlaying;
   final Duration position;
   final Duration duration;
+  final ValueNotifier<Duration>? positionListenable;
   final VoidCallback onPlayPause;
   final VoidCallback onNext;
   final VoidCallback onTap;
@@ -924,6 +925,7 @@ class PremiumMiniPlayer extends StatelessWidget {
     required this.isPlaying,
     required this.position,
     required this.duration,
+    this.positionListenable,
     required this.onPlayPause,
     required this.onNext,
     required this.onTap,
@@ -950,12 +952,29 @@ class PremiumMiniPlayer extends StatelessWidget {
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Column(
             children: [
-              // Hairline accent progress track
-              LinearProgressIndicator(
-                value: progress,
-                minHeight: 2.5,
-                backgroundColor: theme.surface,
-                valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
+              // Hairline accent progress track with isolated RepaintBoundary
+              RepaintBoundary(
+                child: positionListenable != null
+                    ? ValueListenableBuilder<Duration>(
+                        valueListenable: positionListenable!,
+                        builder: (context, livePos, _) {
+                          final currentProgress = duration.inMilliseconds > 0
+                              ? (livePos.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+                              : 0.0;
+                          return LinearProgressIndicator(
+                            value: currentProgress,
+                            minHeight: 2.5,
+                            backgroundColor: theme.surface,
+                            valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
+                          );
+                        },
+                      )
+                    : LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 2.5,
+                        backgroundColor: theme.surface,
+                        valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
+                      ),
               ),
               Expanded(
                 child: Padding(

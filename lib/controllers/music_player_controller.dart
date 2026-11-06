@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:ui' show FrameTiming;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/editable_audio_tags.dart';
 import '../models/playlist.dart';
@@ -17,6 +18,13 @@ import '../services/permission_service.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import '../services/playback_diagnostics_service.dart';
 import '../services/widget_service.dart';
+
+/// Adaptive graphics and visual effects quality setting.
+enum EffectsQuality {
+  auto,
+  high,
+  lite,
+}
 
 /// Available sorting modes for library views.
 enum SongSortOption {
@@ -76,6 +84,48 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   bool _reduceEffects = false;
   bool get reduceEffects => _reduceEffects;
+
+  EffectsQuality _effectsQuality = EffectsQuality.auto;
+  EffectsQuality get effectsQuality => _effectsQuality;
+  bool _isAutoDowngradedToLite = false;
+  bool get isEffectiveLiteQuality =>
+      _effectsQuality == EffectsQuality.lite ||
+      (_effectsQuality == EffectsQuality.auto && (_isAutoDowngradedToLite || _reduceEffects));
+
+  final List<FrameTiming> _rollingTimings = [];
+  DateTime? _lastJankCheck;
+  bool _hasPromptedAdaptiveQuality = false;
+  String? _adaptiveQualityNotice;
+  String? get adaptiveQualityNotice => _adaptiveQualityNotice;
+  void clearAdaptiveQualityNotice() {
+    _adaptiveQualityNotice = null;
+    notifyListeners();
+  }
+
+  Future<void> setEffectsQuality(EffectsQuality quality) async {
+    _effectsQuality = quality;
+    if (quality == EffectsQuality.high) {
+      _isAutoDowngradedToLite = false;
+    } else if (quality == EffectsQuality.lite) {
+      _isAutoDowngradedToLite = true;
+    }
+    await _localDb.setSetting('effects_quality', quality.name);
+    notifyListeners();
+  }
+
+  bool _showPerformanceOverlay = false;
+  bool get showPerformanceOverlay => _showPerformanceOverlay;
+  final ValueNotifier<bool> performanceOverlayNotifier = ValueNotifier<bool>(false);
+  void setShowPerformanceOverlay(bool value) {
+    _showPerformanceOverlay = value;
+    performanceOverlayNotifier.value = value;
+    _localDb.setSetting('dev_performance_overlay', value.toString());
+    notifyListeners();
+  }
+
+  // Fine-grained position notifier for 60fps sliders without whole-screen rebuilds
+  final ValueNotifier<Duration> positionNotifier = ValueNotifier<Duration>(Duration.zero);
+  int _lastUiPositionNotifyMs = 0;
 
   String _onRecentsCleared = 'pauseAndRemember';
   String get onRecentsCleared => _onRecentsCleared;
@@ -156,6 +206,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _initAudioListeners();
     _initLocalDatabase();
     _initPermissions();
+    _initAdaptiveQualityMonitor();
     initBackendSync();
   }
 
@@ -298,6 +349,19 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       if (onRecentsStr != null && onRecentsStr.isNotEmpty) {
         _onRecentsCleared = onRecentsStr;
       }
+
+      final effectsQualityStr = await _localDb.getSetting('effects_quality');
+      if (effectsQualityStr != null) {
+        _effectsQuality = EffectsQuality.values.cast<EffectsQuality?>().firstWhere(
+              (e) => e?.name == effectsQualityStr,
+              orElse: () => EffectsQuality.auto,
+            ) ??
+            EffectsQuality.auto;
+      }
+
+      final perfOverlayStr = await _localDb.getSetting('dev_performance_overlay');
+      _showPerformanceOverlay = perfOverlayStr == 'true';
+      performanceOverlayNotifier.value = _showPerformanceOverlay;
 
       if (!_autoResume) return;
 
@@ -507,11 +571,16 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
     _audioService.onPositionChanged = (pos) {
       _currentPosition = pos;
+      positionNotifier.value = pos;
       if ((pos.inSeconds - _lastSavedPositionSec).abs() >= 5) {
         _lastSavedPositionSec = pos.inSeconds;
         savePlaybackStateImmediate();
       }
-      notifyListeners();
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      if (nowMs - _lastUiPositionNotifyMs >= 80) {
+        _lastUiPositionNotifyMs = nowMs;
+        notifyListeners();
+      }
     };
 
     _audioService.onDurationChanged = (dur) {
@@ -2310,10 +2379,49 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  void _initAdaptiveQualityMonitor() {
+    if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    try {
+      WidgetsBinding.instance.addTimingsCallback((timings) {
+        if (_isDisposed) return;
+        if (_effectsQuality != EffectsQuality.auto) return;
+        _rollingTimings.addAll(timings);
+        final now = DateTime.now();
+        _lastJankCheck ??= now;
+        if (now.difference(_lastJankCheck!).inMilliseconds >= 5000) {
+          if (_rollingTimings.isNotEmpty) {
+            int jankCount = 0;
+            for (final t in _rollingTimings) {
+              if (t.totalSpan.inMilliseconds > 16) {
+                jankCount++;
+              }
+            }
+            final jankRate = jankCount / _rollingTimings.length;
+            if (jankRate > 0.10 && !_isAutoDowngradedToLite) {
+              _isAutoDowngradedToLite = true;
+              if (!_hasPromptedAdaptiveQuality) {
+                _hasPromptedAdaptiveQuality = true;
+                _adaptiveQualityNotice =
+                    'Effects quality automatically set to Lite to preserve smooth playback.';
+              }
+              notifyListeners();
+            } else if (jankRate < 0.03 && _isAutoDowngradedToLite) {
+              _isAutoDowngradedToLite = false;
+              notifyListeners();
+            }
+          }
+          _rollingTimings.clear();
+          _lastJankCheck = now;
+        }
+      });
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    positionNotifier.dispose();
     _listeningTrackerTimer?.cancel();
     _listeningTrackerTimer = null;
     _sleepTimer?.cancel();

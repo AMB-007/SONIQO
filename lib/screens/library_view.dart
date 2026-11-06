@@ -330,6 +330,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
       child: ListView.builder(
         controller: _songsScrollController,
         physics: const BouncingScrollPhysics(),
+        itemExtent: 72.0,
         padding: const EdgeInsets.symmetric(vertical: 6),
         itemCount: songs.length,
         itemBuilder: (context, idx) {
@@ -460,6 +461,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
       itemExtent: 64.0,
       child: ListView.builder(
         controller: _artistsScrollController,
+        itemExtent: 72.0,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         physics: const BouncingScrollPhysics(),
         itemCount: artistNames.length,

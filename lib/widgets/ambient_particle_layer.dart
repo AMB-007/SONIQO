@@ -175,12 +175,14 @@ class _AmbientParticleLayerState extends State<AmbientParticleLayer>
     return Stack(
       children: [
         Positioned.fill(
-          child: CustomPaint(
-            painter: _AmbientPainter(
-              world: widget.world,
-              particles: _particles,
-              progress: shouldPause ? 0.0 : _animController.value,
-              reduceEffects: shouldPause,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              painter: _AmbientPainter(
+                world: widget.world,
+                particles: _particles,
+                progress: shouldPause ? 0.0 : _animController.value,
+                reduceEffects: shouldPause,
+              ),
             ),
           ),
         ),

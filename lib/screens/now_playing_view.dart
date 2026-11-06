@@ -41,6 +41,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   String? _lastSongId;
   bool _isVinylMode = false;
   double _lastScrubHapticTick = 0.0;
+  bool _isSeeking = false;
+  double? _seekPositionMs;
 
   @override
   void initState() {
@@ -189,12 +191,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     _syncPlayPauseAnimation(controller.isPlaying, isReducedMotion);
 
     final isFav = controller.isFavorite(song.id);
-    final pos = controller.currentPosition;
     final dur = controller.currentDuration;
-    final posMs = pos.inMilliseconds.toDouble();
     final durMs = dur.inMilliseconds.toDouble();
-    final sliderVal = durMs > 0 ? posMs.clamp(0.0, durMs) : 0.0;
-    final sliderMax = durMs > 0 ? durMs : 1.0;
 
     return Scaffold(
       backgroundColor: theme.background,
@@ -211,9 +209,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
             // Procedural Hero Scene behind Now Playing (Full World only)
             if (theme.skinLevel.isFullWorld)
               Positioned.fill(
-                child: ThemedHeroScene(
-                  height: double.infinity,
-                  opacity: 0.45,
+                child: RepaintBoundary(
+                  child: ThemedHeroScene(
+                    height: double.infinity,
+                    opacity: 0.45,
+                  ),
                 ),
               ),
             Positioned.fill(
@@ -475,57 +475,86 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                   ),
                 ),
 
-                // 4. Seekbar and Tabular Timestamps
+                // 4. Seekbar and Tabular Timestamps (Isolated RepaintBoundary to eliminate 60fps full-tree rebuilds)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    children: [
-                      SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: theme.accent,
-                          inactiveTrackColor: theme.surfaceRaised,
-                          trackHeight: 3.5,
-                          thumbColor: theme.accent,
-                          thumbShape: ThemeManager.instance.activePack.id == 'sweetheart_romance'
-                              ? const HeartSliderThumbShape(radius: 7.5)
-                              : const RoundSliderThumbShape(enabledThumbRadius: 6.5),
-                          overlayColor: theme.accent.withAlpha(30),
-                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                        ),
-                        child: Slider(
-                          value: sliderVal,
-                          min: 0.0,
-                          max: sliderMax,
-                          onChanged: (val) {
-                            controller.seekTo(Duration(milliseconds: val.toInt()));
-                          },
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder<Duration>(
+                      valueListenable: controller.positionNotifier,
+                      builder: (context, livePos, _) {
+                        final effectivePos = _isSeeking && _seekPositionMs != null
+                            ? Duration(milliseconds: _seekPositionMs!.round())
+                            : livePos;
+                        final currentPosMs = effectivePos.inMilliseconds.toDouble();
+                        final currentSliderVal = durMs > 0 ? currentPosMs.clamp(0.0, durMs) : 0.0;
+                        final currentSliderMax = durMs > 0 ? durMs : 1.0;
+
+                        return Column(
                           children: [
-                            Text(
-                              _formatDuration(pos),
-                              style: TextStyle(
-                                color: theme.textSecondary,
-                                fontSize: 12,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                            SliderTheme(
+                              data: SliderTheme.of(context).copyWith(
+                                activeTrackColor: theme.accent,
+                                inactiveTrackColor: theme.surfaceRaised,
+                                trackHeight: 3.5,
+                                thumbColor: theme.accent,
+                                thumbShape: ThemeManager.instance.activePack.id == 'sweetheart_romance'
+                                    ? const HeartSliderThumbShape(radius: 7.5)
+                                    : const RoundSliderThumbShape(enabledThumbRadius: 6.5),
+                                overlayColor: theme.accent.withAlpha(30),
+                                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                              ),
+                              child: Slider(
+                                value: currentSliderVal,
+                                min: 0.0,
+                                max: currentSliderMax,
+                                onChangeStart: (val) {
+                                  setState(() {
+                                    _isSeeking = true;
+                                    _seekPositionMs = val;
+                                  });
+                                },
+                                onChanged: (val) {
+                                  setState(() {
+                                    _seekPositionMs = val;
+                                  });
+                                },
+                                onChangeEnd: (val) {
+                                  setState(() {
+                                    _isSeeking = false;
+                                    _seekPositionMs = null;
+                                  });
+                                  controller.seekTo(Duration(milliseconds: val.toInt()));
+                                },
                               ),
                             ),
-                            Text(
-                              _formatDuration(dur),
-                              style: TextStyle(
-                                color: theme.textSecondary,
-                                fontSize: 12,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    _formatDuration(effectivePos),
+                                    style: TextStyle(
+                                      color: theme.textSecondary,
+                                      fontSize: 12,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                  Text(
+                                    _formatDuration(dur),
+                                    style: TextStyle(
+                                      color: theme.textSecondary,
+                                      fontSize: 12,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ],
+                        );
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

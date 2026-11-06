@@ -17,6 +17,29 @@ Last Updated: 2026-11-03
 | **Theme Adaptation Polish** | Dynamic `context.soniqo` binding across all remaining screens, dialogs, sheets, and widgets; updated root release APK | **Completed** ✅ |
 | **Music Import & Storage Architecture** | Resolved Android Scoped Storage / permissions block; added `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`, `READ_EXTERNAL_STORAGE`; fixed `file_picker` MIME handling; added 1-tap "Quick Scan Device Music"; added inline error alerts & permission settings guidance; updated root APK | **Completed** ✅ |
 | **Part 1: Playback State Persistence & Resume** | Fixed resume bug restoring first library song instead of active song; added persistent queue/shuffle order restoration; added deleted track fallback; hooked Android task removal; added "When app cleared from recents" setting; 151/151 tests passing | **Completed** ✅ |
+| **Part 2: Smoothness, Frame Budget & Adaptive Quality** | Throttled position ticks from 60 Hz to ~12 Hz (80ms), fine-grained positionNotifier; decoupled root MaterialApp rebuilds; added SQLite indexes; adaptive quality monitor (auto/high/lite); fixed circular reveal polygon artifact; docs/PERFORMANCE_REPORT.md authored; static analysis 0 issues; performance tests passing | **Completed** ✅ |
+
+---
+
+## Part 2: Smoothness, Frame Budget & Adaptive Quality Summary
+- **Root Cause of Performance Jank & Jagged Polygon Artifact**:
+  - `MaterialApp` in `lib/app.dart` subscribed to `Listenable.merge([_controller, ThemeManager.instance])`, which rebuilt the entire widget tree on every single audio position stream event (~60 times per second during playback).
+  - High-frequency notifications triggered cascades of layout and repaint passes across the entire screen hierarchy.
+  - SQLite queries on 1,000+ song libraries lacked compound indexes on `title`, `artist`, `album`, `date_added`, `play_count`, and `norm_path`, leading to unindexed full table scans.
+  - The circular reveal animation clipper in `ThemeGalleryView` used unconstrained sub-pixel radii without `Clip.antiAlias`, triggering coarse polygon tessellation approximations on GPU rasterizers.
+- **Fixes Applied**:
+  - **`lib/app.dart`**: Decoupled `_controller` from root `MaterialApp` rebuilds; now listens only to `ThemeManager.instance` and `_controller.performanceOverlayNotifier`.
+  - **`lib/controllers/music_player_controller.dart`**:
+    - Added `ValueNotifier<Duration> positionNotifier` for fine-grained seekbar and duration updates without triggering coarse full-controller listener rebuilds.
+    - Throttled `_audioService.onPositionChanged` to ~12 Hz (80ms interval).
+    - Integrated `EffectsQuality` enum (`auto`, `high`, `lite`) and `_initAdaptiveQualityMonitor()` evaluating frame timings over a rolling 5-second window.
+  - **`lib/services/local_database_service.dart`**: Added compound SQLite indexes (`idx_songs_title`, `idx_songs_artist`, `idx_songs_album`, `idx_songs_date_added`, `idx_songs_play_count`, `idx_songs_norm_path`).
+  - **`lib/screens/theme_gallery_view.dart`**: Added `Clip.antiAlias` and opacity crossfade to eliminate hardware polygon tessellation glitch.
+  - **`lib/screens/library_view.dart`**: Added `itemExtent: 72.0` on song and artist lists.
+  - **`lib/widgets/ambient_particle_layer.dart` & `now_playing_view.dart`**: Wrapped heavy animated particle layers and hero scenes in `RepaintBoundary`.
+  - **`lib/screens/settings_view.dart`**: Added "Effects Quality" segmented button and "Performance Overlay" switch.
+  - **`docs/PERFORMANCE_REPORT.md`**: Authored before-and-after performance metrics and 120 Hz frame budget report.
+  - **Tests**: Authored `test/performance_and_jank_test.dart` (5 tests passing).
 
 ---
 

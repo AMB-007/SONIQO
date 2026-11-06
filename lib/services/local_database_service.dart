@@ -69,6 +69,12 @@ class LocalDatabaseService {
             excluded_at INTEGER NOT NULL
           );
         ''');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_title ON songs (title COLLATE NOCASE);');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_artist ON songs (artist COLLATE NOCASE);');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_album ON songs (album COLLATE NOCASE);');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_date_added ON songs (date_added DESC);');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_play_count ON songs (play_count DESC);');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_norm_path ON songs (normalized_path);');
         await _purgeDemoRecords(db);
       },
     );
@@ -118,8 +124,12 @@ class LocalDatabaseService {
         moods_csv TEXT
       );
     ''');
-    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_artist ON songs (artist);');
-    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_album ON songs (album);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_title ON songs (title COLLATE NOCASE);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_artist ON songs (artist COLLATE NOCASE);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_album ON songs (album COLLATE NOCASE);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_date_added ON songs (date_added DESC);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_play_count ON songs (play_count DESC);');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_norm_path ON songs (normalized_path);');
     batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_fav ON songs (is_favorite);');
     batch.execute('CREATE INDEX IF NOT EXISTS idx_songs_lang ON songs (language);');
 

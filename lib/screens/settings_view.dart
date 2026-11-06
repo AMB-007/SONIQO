@@ -197,6 +197,81 @@ class _SettingsViewState extends State<SettingsView> {
                   ),
                 ),
                 Divider(color: theme.border, height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Effects Quality',
+                              style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: theme.accentContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              controller.effectsQuality == EffectsQuality.auto
+                                  ? (controller.isEffectiveLiteQuality ? 'Auto (Lite)' : 'Auto (60fps)')
+                                  : controller.effectsQuality.name.toUpperCase(),
+                              style: TextStyle(color: theme.accent, fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Automatically scales particles, blur, and shaders based on real-time frame rates.',
+                        style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<EffectsQuality>(
+                          segments: const [
+                            ButtonSegment<EffectsQuality>(
+                              value: EffectsQuality.auto,
+                              label: Text('Auto', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                            ButtonSegment<EffectsQuality>(
+                              value: EffectsQuality.high,
+                              label: Text('High', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                            ButtonSegment<EffectsQuality>(
+                              value: EffectsQuality.lite,
+                              label: Text('Lite', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                          ],
+                          selected: {controller.effectsQuality},
+                          onSelectionChanged: (Set<EffectsQuality> newSelection) {
+                            controller.setEffectsQuality(newSelection.first);
+                            setState(() {});
+                          },
+                          style: ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            backgroundColor: WidgetStateProperty.resolveWith((states) {
+                              if (states.contains(WidgetState.selected)) return theme.accent;
+                              return theme.surface;
+                            }),
+                            foregroundColor: WidgetStateProperty.resolveWith((states) {
+                              if (states.contains(WidgetState.selected)) return theme.onAccent;
+                              return theme.textSecondary;
+                            }),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(color: theme.border, height: 1),
                 SwitchListTile.adaptive(
                   value: ThemeManager.instance.autoNightSwitchEnabled,
                   activeThumbColor: theme.onAccent,
@@ -695,7 +770,46 @@ class _SettingsViewState extends State<SettingsView> {
           ),
           const SizedBox(height: 18),
 
-          // 4. About SONIQO
+          // 4. Developer Diagnostics
+          const PremiumSectionHeader(title: 'Developer Diagnostics'),
+          Container(
+            decoration: BoxDecoration(
+              color: theme.surfaceRaised,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: theme.border, width: 0.8),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  SwitchListTile.adaptive(
+                    value: controller.showPerformanceOverlay,
+                    activeThumbColor: theme.onAccent,
+                    activeTrackColor: theme.accent.withAlpha(120),
+                    inactiveThumbColor: theme.textDisabled,
+                    inactiveTrackColor: theme.surface,
+                    title: Text(
+                      'Performance Overlay',
+                      style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      'Display real-time GPU rasterizer & UI thread frame timing graphs (target <16ms)',
+                      style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                    ),
+                    onChanged: (val) {
+                      controller.setShowPerformanceOverlay(val);
+                      setState(() {});
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+
+          // 5. About SONIQO
           const PremiumSectionHeader(title: 'About'),
           Container(
             padding: const EdgeInsets.all(16),

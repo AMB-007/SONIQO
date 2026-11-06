@@ -306,27 +306,34 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with TickerProvider
             ),
           ),
 
-          // Circular reveal transition overlay
+          // Smooth anti-aliased circular reveal transition overlay (no jagged polygon artifact)
           if (_revealingWorld != null)
             Positioned.fill(
               child: AnimatedBuilder(
                 animation: _revealController,
                 builder: (context, _) {
-                  return ClipPath(
-                    clipper: _CircularRevealClipper(
-                      fraction: Curves.easeOutCubic.transform(_revealController.value),
-                      center: _revealCenter,
-                    ),
-                    child: Container(
-                      color: _revealingWorld!.background,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: AmbientParticleLayer(
-                              world: _revealingWorld!,
-                              reduceEffects: controller.reduceMotion,
+                  final val = _revealController.value;
+                  if (val <= 0.002) return const SizedBox.shrink();
+                  final easedFraction = Curves.easeOutCubic.transform(val);
+
+                  return Opacity(
+                    opacity: (val * 1.5).clamp(0.0, 1.0),
+                    child: ClipPath(
+                      clipBehavior: Clip.antiAlias,
+                      clipper: _CircularRevealClipper(
+                        fraction: easedFraction,
+                        center: _revealCenter,
+                      ),
+                      child: Container(
+                        color: _revealingWorld!.background,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: AmbientParticleLayer(
+                                world: _revealingWorld!,
+                                reduceEffects: controller.reduceMotion || controller.isEffectiveLiteQuality,
+                              ),
                             ),
-                          ),
                           Center(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -354,10 +361,11 @@ class _ThemeGalleryViewState extends State<ThemeGalleryView> with TickerProvider
                         ],
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
+          ),
         ],
       ),
     );
@@ -685,7 +693,7 @@ class _CircularRevealClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
     final path = Path();
-    if (fraction <= 0.0) return path;
+    if (fraction <= 0.002) return path;
 
     final dx1 = center.dx;
     final dx2 = size.width - center.dx;
@@ -697,9 +705,9 @@ class _CircularRevealClipper extends CustomClipper<Path> {
     final maxD3 = math.sqrt(dx1 * dx1 + dy2 * dy2);
     final maxD4 = math.sqrt(dx2 * dx2 + dy2 * dy2);
 
-    final maxRadius = math.max(math.max(maxD1, maxD2), math.max(maxD3, maxD4));
+    final maxRadius = math.max(math.max(maxD1, maxD2), math.max(maxD3, maxD4)).clamp(1.0, 4000.0);
 
-    path.addOval(Rect.fromCircle(center: center, radius: maxRadius * fraction));
+    path.addOval(Rect.fromCircle(center: center, radius: math.max(1.0, maxRadius * fraction)));
     return path;
   }
 

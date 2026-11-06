@@ -75,6 +75,7 @@ class _MusicMainShellState extends State<MusicMainShell> {
                     song: currentSong,
                     isPlaying: controller.isPlaying,
                     position: controller.currentPosition,
+                    positionListenable: controller.positionNotifier,
                     duration: controller.currentDuration,
                     onPlayPause: () => controller.togglePlayPause(),
                     onNext: () => controller.nextSong(),
