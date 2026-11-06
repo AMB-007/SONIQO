@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
 import '../services/music_import_service.dart';
 import '../services/permission_service.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/themed_icon.dart';
 import '../widgets/themed_surface.dart';
@@ -192,13 +193,13 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withAlpha(25),
+                      color: AppColors.error.withAlpha(25),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.withAlpha(80), width: 1),
+                      border: Border.all(color: AppColors.error.withAlpha(80), width: 1),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 20),
+                        Icon(Icons.error_outline_rounded, color: AppColors.error, size: 20),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(

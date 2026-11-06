@@ -4,6 +4,56 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [2.4.0] - 2026-11-06
+
+### 🔄 Part 1: Playback State Persistence & Resume Bug Fix
+- **Root Cause**: On app cold-start, `_currentSong = _songs.first` was executed prior to `_restorePlaybackState()`, causing an obsolete sanity check `if (_currentSong != null && _currentSong!.id != 'demo_1') return;` to abort immediately and permanently strand playback on the first alphabetical song in the library.
+- **Queue Restoration**: Enhanced `SavedPlaybackState` to persist `originalQueueTrackIds`, `sourceType`, and `sourceId` in SQLite, ensuring true user queue and shuffle order are restored exactly as they were left.
+- **Graceful Fallback**: Added deleted-track tolerance falling back to the nearest adjacent song in queue rather than resetting to the top of the library.
+- **Android Task Removal Hook**: Implemented `onTaskRemoved` in `SoniqoAudioHandler` to save an atomic state snapshot and respect the "When app is cleared from recents" preference (`pauseAndRemember` vs `keepPlaying`).
+
+### ⚡ Part 2: Smoothness, Frame Budget (120 Hz) & Adaptive Quality
+- **Root Cause**: Root `MaterialApp` in `lib/app.dart` subscribed to the central `MusicPlayerController` ChangeNotifier, triggering full-tree rebuild cascades on every audio position stream event (~60 Hz).
+- **Fine-Grained Position Stream**: Added `ValueNotifier<Duration> positionNotifier` for seekbars and mini-players; throttled `onPositionChanged` ticks from 60 Hz to ~12 Hz (80ms).
+- **Decoupled Root Scope**: `MaterialApp` now rebuilds exclusively on theme changes and performance overlay toggles.
+- **SQLite Performance**: Added compound indexes on `songs` table (`title`, `artist`, `album`, `date_added`, `play_count`, `norm_path`), eliminating full-table scans across 1,000+ song libraries.
+- **Eliminated Polygon Jitter**: Added `Clip.antiAlias` and smooth opacity crossfades to circular reveal clipper in `ThemeGalleryView`, eradicating GPU hardware tessellation artifacts.
+- **Adaptive Quality Monitor**: Added rolling 5-second frame timing evaluator (`auto`, `high`, `lite`) with user control in Settings.
+
+### 🔀 Part 3: Shuffle Hardening & Rework
+- **Notification & MediaSession Sync**: Wired `onSetShuffle` and `onSetRepeatMode` in `SoniqoAudioHandler` and published `MediaAction.setShuffleMode` and `setRepeatMode` into `systemActions`, syncing lock screens, widgets, and Bluetooth head units.
+- **Visible Shuffle Controls**: Added shuffle toggle with feedback toast to `PremiumMiniPlayer` and routed folder playback through `controller.shufflePlay()`.
+- **Matrix Glyph Modernization**: Replaced cryptic ASCII characters (`><`, `[]`, `~`) with clean procedural vector symbol silhouettes in Full skin level.
+- **Dynamic Theme Synchronization**: Connected `SoniqoTheme.fallback` and `context.soniqo` directly to `ThemeManager.instance.activePack`, resolving theme leakage in bottom navigation and mini player.
+
+### 📥 Part 4: Themed Import Experience & Single-Source Profile Stats
+- **Theme-Integrated Import Dialog**: Redesigned `ImportMusicDialog` with `ThemedSurface` and `context.soniqo` tokens, eliminating hardcoded dark grey and white buttons. Fixed top header padding to eliminate text clipping.
+- **Scan Guidance & Action Card**: Added permission guidance banner, live scan statistics, and an import completion card offering instant "Play All" and "Shuffle".
+- **Single Source of Truth Profile Stats**: Created unified getters in `MusicPlayerController` (`totalSongsCount`, `totalFavoritesCount`, `totalUserPlaylistsCount`, `totalFolderPlaylistsCount`, `totalPlaylistsCount`, `totalArtistsCount`, `totalAlbumsCount`) and wired `ProfileView` to them with interactive tap navigation.
+
+### 🏛️ Part 5: WorldKit Architecture for 10 Structurally Distinct Worlds
+- **WorldKit Strategy**: Introduced `WorldKit` architecture (`lib/theme/world_kit.dart`) defining bespoke bottom navigation bars, mini players, card frames, headers, and section ornaments for all 10 worlds:
+  - *Obsidian Gold*: Art Deco beveled gold frame with diamond facet active indicators.
+  - *Midnight Jazz*: Espresso leather bar with brass rivets and warm amber backglow.
+  - *Nordic Frost*: Crystalline ice bar with 60-degree cutouts and glacial cyan highlights.
+  - *Deep Ocean*: Submerged hydrodynamic curved glass bar with bioluminescent wave indicators.
+  - *80s Synthwave*: Angled neon tabs with glowing perspective grid lines.
+  - *Vintage Lo-Fi*: Analog cassette deck buttons with tape-label stickers and paper grain.
+  - *Bloodmoon Horror*: Gothic arched spires with crimson moonlight glow and thorn accents.
+  - *Matrix Hacker*: CRT green phosphor CLI tabs `[01:SYS]` with blinking cursor `_`.
+  - *Sweetheart Romance*: True Light Mode `#FFF1F4` blush ribbon with heart-stamp buttons, dark rose text with full WCAG AA contrast.
+  - *Platinum Aurora*: Floating brushed-titanium pill with tilt-reactive sheen and mint-to-blue gradient edge.
+- **Theme-Adaptive Brand Assets**: Updated `SoniqoWordmark` and `SoniqoEmblem` to resolve text color dynamically against the active theme rather than hardcoding white.
+
+### 🎛️ Part 6: Equalizer V2 Redesign & Sound Canvas
+- **Unified Sound Canvas**: Replaced the separate curve strip and 165dp graphic sliders card with ONE large Sound Canvas (occupying 44-50% screen height) where handles sit directly on the glowing Catmull-Rom response curve.
+- **Zero Scroll Conflict & Touch Safety**: Handles engage strictly when touch originates within 28dp of the handle; vertical swipes elsewhere never alter gains.
+- **Frequency Labels & Live dB Bubble**: Painted clear frequency labels along the canvas bottom and live dB tooltip bubble directly over dragged handles.
+- **Gesture Shortcuts**: Double-tap on handle resets individual band to 0 dB flat; double-tap on canvas resets all bands flat. Edit Lock toggle in header blocks accidental edits.
+- **Snap-Safe Lower Deck**: Swipeable TabBar deck (`Tone`, `Space`, `Presets`, `Meters`) with bottom padding ensuring the mini-player never covers or squeezes controls.
+
+---
+
 ## [2.3.0] - 2026-11-05
 
 ### 🧹 Part 0: Complete Demo Data & Mood Purge + Shell Synchronization
