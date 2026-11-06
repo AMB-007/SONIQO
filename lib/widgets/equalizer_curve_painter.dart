@@ -45,6 +45,7 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
     with SingleTickerProviderStateMixin {
   late final AnimationController _spectrumAnimController;
   int? _activeDraggedBandIndex;
+  Offset? _initialPointerDownPos;
 
   @override
   void initState() {
@@ -79,43 +80,62 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
     super.dispose();
   }
 
-  void _handlePanUpdate(Offset localPos, Size size) {
+  double _gainToY(double gainDb, Size size) {
+    final clamped = gainDb.clamp(-15.0, 15.0);
+    final norm = (15.0 - clamped) / 30.0;
+    return 24.0 + (norm * (size.height - 60.0));
+  }
+
+  void _handlePanStart(Offset localPos, Size size) {
     if (!widget.isEnabled || widget.bands.isEmpty || widget.isLocked) return;
 
     final count = widget.bands.length;
     final stepX = size.width / (count + 1);
+    final touchOrigin = _initialPointerDownPos ?? localPos;
 
-    // Find closest band horizontally
-    int closestIndex = 0;
+    int? closestIndex;
     double minDistance = double.infinity;
 
     for (int i = 0; i < count; i++) {
       final bandX = (i + 1) * stepX;
-      final dist = (localPos.dx - bandX).abs();
+      final bandY = _gainToY(widget.bands[i].gainDb, size);
+      final dist = math.sqrt(
+        math.pow(touchOrigin.dx - bandX, 2) + math.pow(touchOrigin.dy - bandY, 2),
+      );
       if (dist < minDistance) {
         minDistance = dist;
         closestIndex = i;
       }
     }
 
-    // Touch capture threshold: wider touch tolerance (36dp)
-    if (minDistance < 36.0) {
+    // Scroll safety: only engage if touch started within 28 dp of the handle
+    if (closestIndex != null && minDistance <= 28.0) {
+      HapticFeedback.selectionClick();
       setState(() {
         _activeDraggedBandIndex = closestIndex;
       });
-
-      // Map vertical position to gain (-15 dB to +15 dB)
-      final normY = (localPos.dy / size.height).clamp(0.0, 1.0);
-      final gain = ((0.5 - normY) * 30.0).clamp(-15.0, 15.0);
-
-      // Light haptic feedback on zero crossing
-      final previousGain = widget.bands[closestIndex].gainDb;
-      if ((previousGain > 0 && gain <= 0) || (previousGain < 0 && gain >= 0)) {
-        HapticFeedback.selectionClick();
-      }
-
-      widget.onBandChanged?.call((index: closestIndex, gainDb: gain));
+      _applyGain(closestIndex, localPos.dy, size);
+    } else {
+      _activeDraggedBandIndex = null;
     }
+  }
+
+  void _handlePanUpdate(Offset localPos, Size size) {
+    if (_activeDraggedBandIndex == null || !widget.isEnabled || widget.isLocked) return;
+    _applyGain(_activeDraggedBandIndex!, localPos.dy, size);
+  }
+
+  void _applyGain(int index, double localY, Size size) {
+    final usableHeight = size.height - 60.0;
+    final norm = ((localY - 24.0) / usableHeight).clamp(0.0, 1.0);
+    final gain = 15.0 - (norm * 30.0);
+
+    final previousGain = widget.bands[index].gainDb;
+    if ((previousGain > 0 && gain <= 0) || (previousGain < 0 && gain >= 0)) {
+      HapticFeedback.selectionClick();
+    }
+
+    widget.onBandChanged?.call((index: index, gainDb: gain));
   }
 
   void _handlePanEnd() {
@@ -126,6 +146,31 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
     }
   }
 
+  void _handleDoubleTapDown(TapDownDetails details, Size size) {
+    if (!widget.isEnabled || widget.isLocked) return;
+    final localPos = details.localPosition;
+    final count = widget.bands.length;
+    final stepX = size.width / (count + 1);
+
+    for (int i = 0; i < count; i++) {
+      final bandX = (i + 1) * stepX;
+      final bandY = _gainToY(widget.bands[i].gainDb, size);
+      final dist = math.sqrt(
+        math.pow(localPos.dx - bandX, 2) + math.pow(localPos.dy - bandY, 2),
+      );
+      if (dist <= 28.0) {
+        // Reset single band to 0 dB
+        HapticFeedback.mediumImpact();
+        widget.onBandChanged?.call((index: i, gainDb: 0.0));
+        return;
+      }
+    }
+
+    // Double tap canvas resets all bands flat
+    HapticFeedback.mediumImpact();
+    widget.onResetAll?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -134,14 +179,19 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onDoubleTap: () {
+          onDoubleTapDown: (details) => _handleDoubleTapDown(details, size),
+          onDoubleTap: () {},
+          onLongPress: () {
             if (!widget.isLocked) {
-              HapticFeedback.mediumImpact();
+              HapticFeedback.heavyImpact();
               widget.onResetAll?.call();
             }
           },
+          onPanDown: (details) {
+            _initialPointerDownPos = details.localPosition;
+          },
           onPanStart: (details) {
-            _handlePanUpdate(details.localPosition, size);
+            _handlePanStart(details.localPosition, size);
           },
           onPanUpdate: (details) {
             _handlePanUpdate(details.localPosition, size);
@@ -412,6 +462,29 @@ class _EqCurvePainter extends CustomPainter {
         );
         tp.paint(canvas, Offset(bubbleX + 6, bubbleY + 3));
       }
+    }
+
+    // 9. Draw Clear Bottom Frequency Labels
+    final freqLabels = bands.length == 5
+        ? ['60Hz', '250Hz', '1kHz', '4kHz', '16kHz']
+        : ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+
+    for (int i = 0; i < bands.length; i++) {
+      final x = (i + 1) * stepX;
+      final label = i < freqLabels.length ? freqLabels[i] : '${bands[i].centerFreqHz}';
+      final tp = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(
+            color: borderColor.withValues(alpha: 0.8),
+            fontSize: bands.length == 5 ? 11.5 : 9.5,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'monospace',
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(x - tp.width / 2, size.height - 22));
     }
   }
 
@@ -806,9 +879,8 @@ class _EqCurvePainter extends CustomPainter {
 
   double _gainToY(double gainDb, Size size) {
     final clamped = gainDb.clamp(-15.0, 15.0);
-    // +15 dB is at y = 16, -15 dB is at y = size.height - 16
     final norm = (15.0 - clamped) / 30.0;
-    return 16.0 + (norm * (size.height - 32.0));
+    return 24.0 + (norm * (size.height - 60.0));
   }
 
   @override

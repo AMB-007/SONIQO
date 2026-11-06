@@ -148,14 +148,12 @@ class _EqualizerViewState extends State<EqualizerView>
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final isCompact = constraints.maxHeight < 680;
-                final curveHeight = isCompact ? 100.0 : 130.0;
-                final slidersHeight = isCompact ? 135.0 : 165.0;
+                final soundCanvasHeight = (constraints.maxHeight * 0.44).clamp(180.0, 320.0);
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Upper Deck (Sound Canvas): Non-scrolling for zero slider drag conflicts!
+                    // Upper Deck (Sound Canvas): Non-scrolling with handles on the curve!
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       child: Column(
@@ -169,9 +167,9 @@ class _EqualizerViewState extends State<EqualizerView>
                           _buildBandModePill(theme),
                           const SizedBox(height: 6),
 
-                          // 2. Interactive Draggable Glowing Response Curve with 10 Horizons
+                          // 3. One Large Sound Canvas with Handles on the Curve
                           InteractiveEqCurveView(
-                            height: curveHeight,
+                            height: soundCanvasHeight,
                             bands: activeBands,
                             isEnabled: _eq.isEnabled,
                             accentColor: theme.accent,
@@ -191,15 +189,11 @@ class _EqualizerViewState extends State<EqualizerView>
                               }
                             },
                           ),
-                          const SizedBox(height: 6),
-
-                          // 3. Zero-Scroll Adaptive Graphic Equalizer Sliders
-                          _buildGraphicSlidersCard(activeBands, theme, slidersHeight),
                         ],
                       ),
                     ),
 
-                    // Lower Deck: Swipeable TabBar & TabBarView
+                    // Lower Deck: Swipeable TabBar & TabBarView with snap-safe padding
                     TabBar(
                       controller: _tabController,
                       indicatorColor: theme.accent,
@@ -222,25 +216,25 @@ class _EqualizerViewState extends State<EqualizerView>
                           // Tab 0: Space (3D Soundstage & Reverb)
                           SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 76),
                             child: _buildSpatialCard(theme),
                           ),
                           // Tab 1: Tone (Rotary Knobs)
                           SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 76),
                             child: _buildRotaryKnobsCard(theme),
                           ),
                           // Tab 2: Presets (Acoustic Presets)
                           SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 76),
                             child: _buildPresetsSection(presets, activePreset, theme),
                           ),
                           // Tab 3: Meters (VU needle meter)
                           SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 76),
                             child: DualVuMeter(
                               isPlaying: isPlaying,
                               reduceEffects: reduceEffects,
@@ -419,182 +413,6 @@ class _EqualizerViewState extends State<EqualizerView>
         ),
       ),
     );
-  }
-
-  /// Adaptive Graphic Sliders fitting all bands on screen simultaneously without horizontal scrolling
-  Widget _buildGraphicSlidersCard(List<EqBand> bands, SoniqoTheme theme, [double height = 165.0]) {
-    return ThemedSurface(
-      variant: ThemedSurfaceVariant.card,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '+15 dB',
-                style: TextStyle(
-                  color: theme.textDisabled,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  _eq.isEnabled
-                      ? 'Gain Spectrum (${bands.length} Bands)'
-                      : 'Equalizer Bypassed',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _eq.isEnabled ? theme.accent : theme.textDisabled,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-
-              Text(
-                '-15 dB',
-                style: TextStyle(
-                  color: theme.textDisabled,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-
-          // All bands laid out in a single zero-scroll Row
-          SizedBox(
-            height: height,
-            child: Stack(
-              children: [
-                // Zero-gain horizontal guideline
-                Positioned(
-                  top: height / 2,
-                  left: 0,
-                  right: 0,
-                  child: Container(
-                    height: 1,
-                    color: theme.border.withValues(alpha: 0.6),
-                  ),
-                ),
-                Row(
-                  children: bands.asMap().entries.map((entry) {
-                    final idx = entry.key;
-                    final band = entry.value;
-                    return Expanded(
-                      child: _buildAdaptiveBandColumn(idx, band, theme),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAdaptiveBandColumn(int displayIndex, EqBand band, SoniqoTheme theme) {
-    final isEnabled = _eq.isEnabled;
-    final is5Band = _eq.bandMode == EqBandMode.five;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onDoubleTap: () {
-        if (!_isLocked && isEnabled) {
-          HapticFeedback.selectionClick();
-          if (is5Band) {
-            _eq.setFiveBandGain(displayIndex, 0.0);
-          } else {
-            _eq.setBandGain(displayIndex, 0.0);
-          }
-        }
-      },
-      child: Column(
-      children: [
-        // dB readout
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1.5),
-          decoration: BoxDecoration(
-            color: isEnabled && band.gainDb != 0
-                ? theme.accent.withValues(alpha: 0.15)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            '${band.gainDb > 0 ? '+' : ''}${band.gainDb.toStringAsFixed(0)}',
-            style: TextStyle(
-              color: isEnabled
-                  ? (band.gainDb != 0 ? theme.accent : theme.textSecondary)
-                  : theme.textDisabled,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-
-        // Vertical Slider
-        Expanded(
-          child: RotatedBox(
-            quarterTurns: 3,
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                activeTrackColor: isEnabled ? theme.accent : theme.textDisabled,
-                inactiveTrackColor: theme.surfaceRaised,
-                trackHeight: is5Band ? 3.5 : 2.5,
-                thumbColor: isEnabled ? theme.accent : theme.textDisabled,
-                thumbShape: RoundSliderThumbShape(enabledThumbRadius: is5Band ? 6.0 : 4.5),
-                overlayColor: theme.accent.withValues(alpha: 0.15),
-                overlayShape: RoundSliderOverlayShape(overlayRadius: is5Band ? 12 : 9),
-              ),
-              child: Slider(
-                value: band.gainDb.clamp(-15.0, 15.0),
-                min: -15.0,
-                max: 15.0,
-                onChanged: (isEnabled && !_isLocked)
-                    ? (val) {
-                        if (is5Band) {
-                          _eq.setFiveBandGain(displayIndex, val);
-                        } else {
-                          _eq.setBandGain(displayIndex, val);
-                        }
-                      }
-                    : null,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-
-        // Frequency Label
-        Text(
-          _formatCompactFreq(band.centerFreqHz),
-          style: TextStyle(
-            color: theme.textSecondary,
-            fontSize: is5Band ? 10 : 8.5,
-            fontWeight: FontWeight.w600,
-          ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ],
-    ),
-  );
-  }
-
-  String _formatCompactFreq(int hz) {
-    if (hz >= 1000) {
-      final k = hz / 1000;
-      return k == k.roundToDouble() ? '${k.toInt()}k' : '${k.toStringAsFixed(1)}k';
-    }
-    return '$hz';
   }
 
   /// Rotary Knobs Section for Bass Boost and Loudness / Preamp
