@@ -19,6 +19,19 @@ Last Updated: 2026-11-03
 | **Part 1: Playback State Persistence & Resume** | Fixed resume bug restoring first library song instead of active song; added persistent queue/shuffle order restoration; added deleted track fallback; hooked Android task removal; added "When app cleared from recents" setting; 151/151 tests passing | **Completed** ✅ |
 | **Part 2: Smoothness, Frame Budget & Adaptive Quality** | Throttled position ticks from 60 Hz to ~12 Hz (80ms), fine-grained positionNotifier; decoupled root MaterialApp rebuilds; added SQLite indexes; adaptive quality monitor (auto/high/lite); fixed circular reveal polygon artifact; docs/PERFORMANCE_REPORT.md authored; static analysis 0 issues; performance tests passing | **Completed** ✅ |
 | **Part 3: Shuffle Rework, Unshuffle Restoration & Visible Controls** | True Fisher-Yates permutation with active track pinned; zero-blip unshuffle queue restoration; synchronized notification/MediaSession shuffle actions; added shuffle buttons to Now Playing, Mini Player, Home, Playlists, Albums, Artists, and Folders; replaced cryptic Matrix glyphs with clean procedural vector iconography | **Completed** ✅ |
+| **Part 4: Themed Import Experience & Single-Source Profile Stats** | Complete theme-reactive redesign of import dialog with unclipped headers and completion action card (Play All & Shuffle); unified Profile stats single source of truth across tracks, liked songs, user playlists, folder playlists, artists, albums, and listened hours | **Completed** ✅ |
+
+---
+
+## Part 4: Themed Import Experience & Single-Source Profile Stats Summary
+- **Root Cause of Import Styling Leak & Profile Stats Inaccuracy**:
+  - `ImportMusicDialog` used hardcoded dark grey (`AppColors.grey1A`) and white buttons (`AppColors.pureWhite`) regardless of active theme, and header line was squeezed against the dialog top.
+  - Profile statistics computed favorites by reading `favoriteIds.length` (missing songs with boolean flags) and only counted user playlists while completely ignoring folder playlists, showing 0 Playlists despite active folders.
+- **Fixes Applied**:
+  - **`lib/widgets/import_music_dialog.dart`**: Redesigned import interface using `ThemedSurface` and `context.soniqo`; added permission guidance banner; fixed header padding preventing text clipping; added live scan statistics and an import completion card with instant "Play All" and "Shuffle" actions.
+  - **`lib/controllers/music_player_controller.dart`**: Added unified single-source getters (`totalSongsCount`, `totalFavoritesCount`, `totalUserPlaylistsCount`, `totalFolderPlaylistsCount`, `totalPlaylistsCount`, `totalArtistsCount`, `totalAlbumsCount`).
+  - **`lib/screens/profile_view.dart`**: Wired stats cells directly to controller single-source-of-truth getters with interactive navigation on tap (Tracks -> Library, Liked -> Playlists, Playlists -> Playlists, Artists/Albums -> Library).
+  - **Tests**: Authored `test/profile_stats_test.dart` (100% passing), `flutter analyze` 0 issues.
 
 ---
 

@@ -66,12 +66,11 @@ class _ProfileViewState extends State<ProfileView> {
   Widget build(BuildContext context) {
     final controller = MusicPlayerScope.of(context);
 
-    // If local database had fewer songs than controller in-memory, update counts from controller
-    final totalSongs = _stats['totalSongs'] > 0 ? _stats['totalSongs'] : controller.allSongs.length;
-    final totalFavs = controller.favoriteIds.length;
-    final totalPlaylists = controller.playlists.length;
-    final totalArtists = controller.artistMap.keys.length;
-    final totalAlbums = controller.albumMap.keys.length;
+    final totalSongs = controller.totalSongsCount;
+    final totalFavs = controller.totalFavoritesCount;
+    final totalPlaylists = controller.totalPlaylistsCount;
+    final totalArtists = controller.totalArtistsCount;
+    final totalAlbums = controller.totalAlbumsCount;
     final listeningMins = _stats['listeningTimeMinutes'] ?? 0;
 
     final theme = context.soniqo;
@@ -174,11 +173,11 @@ class _ProfileViewState extends State<ProfileView> {
                       IntrinsicHeight(
                         child: Row(
                           children: [
-                            Expanded(child: _buildStatCell(theme, 'Tracks', '$totalSongs', Icons.music_note_rounded)),
+                            Expanded(child: _buildStatCell(theme, 'Tracks', '$totalSongs', Icons.music_note_rounded, onTap: () => controller.setNavIndex(1))),
                             VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
-                            Expanded(child: _buildStatCell(theme, 'Favorites', '$totalFavs', Icons.favorite_rounded)),
+                            Expanded(child: _buildStatCell(theme, 'Liked Songs', '$totalFavs', Icons.favorite_rounded, onTap: () => controller.setNavIndex(2))),
                             VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
-                            Expanded(child: _buildStatCell(theme, 'Playlists', '$totalPlaylists', Icons.queue_music_rounded)),
+                            Expanded(child: _buildStatCell(theme, 'Playlists', '$totalPlaylists', Icons.queue_music_rounded, onTap: () => controller.setNavIndex(2))),
                           ],
                         ),
                       ),
@@ -186,15 +185,15 @@ class _ProfileViewState extends State<ProfileView> {
                       IntrinsicHeight(
                         child: Row(
                           children: [
-                            Expanded(child: _buildStatCell(theme, 'Artists', '$totalArtists', Icons.person_rounded)),
+                            Expanded(child: _buildStatCell(theme, 'Artists', '$totalArtists', Icons.person_rounded, onTap: () => controller.setNavIndex(1))),
                             VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
-                            Expanded(child: _buildStatCell(theme, 'Albums', '$totalAlbums', Icons.album_rounded)),
+                            Expanded(child: _buildStatCell(theme, 'Albums', '$totalAlbums', Icons.album_rounded, onTap: () => controller.setNavIndex(1))),
                             VerticalDivider(color: theme.border, width: 1, thickness: 0.8),
                             Expanded(
                               child: _buildStatCell(
                                 theme,
                                 'Listened',
-                                listeningMins > 60 ? '${(listeningMins / 60).toStringAsFixed(1)}h' : '${listeningMins}m',
+                                listeningMins >= 60 ? '${(listeningMins / 60).toStringAsFixed(1)}h' : '${listeningMins}m',
                                 Icons.timer_rounded,
                               ),
                             ),
@@ -439,37 +438,41 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
-  Widget _buildStatCell(SoniqoTheme theme, String label, String value, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 20, color: theme.accent),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              color: theme.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
+  Widget _buildStatCell(SoniqoTheme theme, String label, String value, IconData icon, {VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: theme.accent),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: TextStyle(
+                color: theme.textPrimary,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              color: theme.textSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.2,
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: theme.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.2,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -741,6 +741,13 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     return _songs.where((s) => _favoriteIds.contains(s.id)).toList();
   }
 
+  int get totalFavoritesCount => favoriteSongs.length;
+  int get totalUserPlaylistsCount => _playlists.length;
+  int get totalFolderPlaylistsCount => folderPlaylists.length;
+  int get totalPlaylistsCount => _playlists.length + folderPlaylists.length;
+  int get totalArtistsCount => artistMap.length;
+  int get totalAlbumsCount => albumMap.length;
+
   /// Pinned system playlist for Liked Songs / Favourites.
   Playlist get likedSongsPlaylist => Playlist(
     id: 'system_liked_songs',
