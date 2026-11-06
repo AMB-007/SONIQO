@@ -89,30 +89,8 @@ class ThemedIcon extends StatelessWidget {
 
     Widget iconWidget;
 
-    // 1. Matrix Hacker pixelated terminal typography
-    if (iconConfig.isPixelated) {
-      final pixelText = _resolvePixelGlyph(icon);
-      if (pixelText != null) {
-        iconWidget = Text(
-          pixelText,
-          style: TextStyle(
-            fontFamily: 'JetBrains Mono',
-            color: resolvedColor,
-            fontSize: size * 0.82,
-            fontWeight: FontWeight.w700,
-            height: 1.0,
-          ),
-        );
-      } else {
-        iconWidget = Icon(
-          _resolveIconData(icon, iconConfig.cornerRounding),
-          size: size,
-          color: resolvedColor,
-        );
-      }
-    }
-    // 2. Full Skin Level: Bespoke procedural vector symbol silhouette pack per theme
-    else if (skinLevel == SkinLevel.fullWorld && _hasCustomVectorSymbol(icon)) {
+    // 1. Full Skin Level: Bespoke procedural vector symbol silhouette pack per theme
+    if (skinLevel == SkinLevel.fullWorld && _hasCustomVectorSymbol(icon)) {
       iconWidget = SizedBox(
         width: size,
         height: size,
@@ -123,6 +101,20 @@ class ThemedIcon extends StatelessWidget {
             themeId: pack.id,
             color: resolvedColor,
           ),
+        ),
+      );
+    }
+    // 2. Matrix Hacker pixelated terminal typography
+    else if (iconConfig.isPixelated && _resolvePixelGlyph(icon) != null) {
+      final pixelText = _resolvePixelGlyph(icon)!;
+      iconWidget = Text(
+        pixelText,
+        style: TextStyle(
+          fontFamily: 'JetBrains Mono',
+          color: resolvedColor,
+          fontSize: size * 0.82,
+          fontWeight: FontWeight.w700,
+          height: 1.0,
         ),
       );
     }
@@ -174,43 +166,10 @@ class ThemedIcon extends StatelessWidget {
 
   String? _resolvePixelGlyph(SoniqoIcon icon) {
     switch (icon) {
-      case SoniqoIcon.play:
-      case SoniqoIcon.playCircle:
-        return '>';
-      case SoniqoIcon.pause:
-      case SoniqoIcon.pauseCircle:
-        return '||';
-      case SoniqoIcon.next:
-        return '>>';
-      case SoniqoIcon.previous:
-        return '<<';
-      case SoniqoIcon.shuffle:
-        return '><';
-      case SoniqoIcon.repeat:
-        return '[]';
-      case SoniqoIcon.repeatOne:
-        return '[1]';
-      case SoniqoIcon.favorite:
-      case SoniqoIcon.favoriteFilled:
-        return '<3';
-      case SoniqoIcon.home:
-        return '~';
-      case SoniqoIcon.library:
-        return '[]';
-      case SoniqoIcon.playlist:
-        return '::';
-      case SoniqoIcon.equalizer:
-        return '|||';
-      case SoniqoIcon.artist:
-        return '@';
-      case SoniqoIcon.search:
-        return '/';
-      case SoniqoIcon.settings:
-        return '#';
       case SoniqoIcon.close:
-        return 'X';
+        return '✕';
       case SoniqoIcon.check:
-        return 'OK';
+        return '✓';
       default:
         return null;
     }

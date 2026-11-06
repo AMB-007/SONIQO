@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'theme_manager.dart';
 import 'themed_worlds.dart';
 
 /// Haptic tactile feedback personality per theme.
@@ -317,7 +318,13 @@ class SoniqoTheme extends ThemeExtension<SoniqoTheme> {
     );
   }
 
-  static SoniqoTheme get fallback => SoniqoTheme.fromPack(ThemePacks.obsidianGold);
+  static SoniqoTheme get fallback {
+    try {
+      return SoniqoTheme.fromPack(ThemeManager.instance.activePack, ThemeManager.instance.skinLevel);
+    } catch (_) {
+      return SoniqoTheme.fromPack(ThemePacks.obsidianGold);
+    }
+  }
 
   bool get isDark => pack.isDark;
   bool get isLight => pack.isLight;
@@ -389,7 +396,14 @@ class SoniqoTheme extends ThemeExtension<SoniqoTheme> {
 
 /// Convenience extension allowing any widget to read `context.soniqo.accent`, etc.
 extension SoniqoThemeX on BuildContext {
-  SoniqoTheme get soniqo => Theme.of(this).extension<SoniqoTheme>() ?? SoniqoTheme.fallback;
+  SoniqoTheme get soniqo {
+    final ext = Theme.of(this).extension<SoniqoTheme>();
+    final activePack = ThemeManager.instance.activePack;
+    if (ext != null && ext.pack.id == activePack.id) {
+      return ext;
+    }
+    return SoniqoTheme.fromPack(activePack, ThemeManager.instance.skinLevel);
+  }
 }
 
 /// Curated registry of all 10 Themed Worlds in SONIQO 2.0.

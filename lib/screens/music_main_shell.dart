@@ -77,6 +77,22 @@ class _MusicMainShellState extends State<MusicMainShell> {
                     position: controller.currentPosition,
                     positionListenable: controller.positionNotifier,
                     duration: controller.currentDuration,
+                    isShuffle: controller.isShuffleEnabled,
+                    onShuffleToggle: () {
+                      controller.toggleShuffle();
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 1),
+                          backgroundColor: theme.surfaceRaised,
+                          content: Text(
+                            controller.isShuffleEnabled ? 'Shuffle on' : 'Shuffle off',
+                            style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                        ),
+                      );
+                    },
                     onPlayPause: () => controller.togglePlayPause(),
                     onNext: () => controller.nextSong(),
                     onTap: () {

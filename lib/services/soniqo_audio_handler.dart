@@ -18,6 +18,8 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   Future<void> Function(Duration position)? onSeek;
   Future<void> Function()? onSkipToNext;
   Future<void> Function()? onSkipToPrevious;
+  Future<void> Function(bool enabled)? onSetShuffle;
+  Future<void> Function(AudioServiceRepeatMode mode)? onSetRepeatMode;
   Future<void> Function({required bool keepPlaying})? onTaskRemovedCallback;
 
   SoniqoAudioHandler() {
@@ -64,6 +66,8 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     double speed = 1.0,
     bool hasPrevious = true,
     bool hasNext = true,
+    bool isShuffle = false,
+    AudioServiceRepeatMode repeatMode = AudioServiceRepeatMode.none,
   }) {
     final audioProcessingState = switch (processingState) {
       ProcessingState.idle => AudioProcessingState.idle,
@@ -91,6 +95,8 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
           MediaAction.skipToNext,
           MediaAction.skipToPrevious,
           MediaAction.stop,
+          MediaAction.setShuffleMode,
+          MediaAction.setRepeatMode,
         },
         androidCompactActionIndices: const [0, 1, 2],
         processingState: audioProcessingState,
@@ -98,6 +104,8 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
         updatePosition: position,
         bufferedPosition: bufferedPosition,
         speed: speed,
+        shuffleMode: isShuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+        repeatMode: repeatMode,
         updateTime: DateTime.now(),
       ),
     );
@@ -218,6 +226,21 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   Future<void> skipToPrevious() async {
     if (onSkipToPrevious != null) {
       await onSkipToPrevious!();
+    }
+  }
+
+  @override
+  Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
+    final enabled = shuffleMode != AudioServiceShuffleMode.none;
+    if (onSetShuffle != null) {
+      await onSetShuffle!(enabled);
+    }
+  }
+
+  @override
+  Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
+    if (onSetRepeatMode != null) {
+      await onSetRepeatMode!(repeatMode);
     }
   }
 

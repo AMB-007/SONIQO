@@ -915,9 +915,11 @@ class PremiumMiniPlayer extends StatelessWidget {
   final Duration position;
   final Duration duration;
   final ValueNotifier<Duration>? positionListenable;
+  final bool isShuffle;
   final VoidCallback onPlayPause;
   final VoidCallback onNext;
   final VoidCallback onTap;
+  final VoidCallback? onShuffleToggle;
 
   const PremiumMiniPlayer({
     super.key,
@@ -926,9 +928,11 @@ class PremiumMiniPlayer extends StatelessWidget {
     required this.position,
     required this.duration,
     this.positionListenable,
+    this.isShuffle = false,
     required this.onPlayPause,
     required this.onNext,
     required this.onTap,
+    this.onShuffleToggle,
   });
 
   @override
@@ -1026,6 +1030,14 @@ class PremiumMiniPlayer extends StatelessWidget {
                       ),
 
                       // Controls
+                      if (onShuffleToggle != null)
+                        ThemedIconButton(
+                          icon: SoniqoIcon.shuffle,
+                          color: isShuffle ? theme.accent : theme.textDisabled,
+                          size: 20,
+                          tooltip: isShuffle ? 'Shuffle: On' : 'Shuffle: Off',
+                          onPressed: onShuffleToggle,
+                        ),
                       ThemedIconButton(
                         icon: isPlaying ? SoniqoIcon.pauseCircle : SoniqoIcon.playCircle,
                         color: theme.accent,

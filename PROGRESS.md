@@ -18,6 +18,25 @@ Last Updated: 2026-11-03
 | **Music Import & Storage Architecture** | Resolved Android Scoped Storage / permissions block; added `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`, `READ_EXTERNAL_STORAGE`; fixed `file_picker` MIME handling; added 1-tap "Quick Scan Device Music"; added inline error alerts & permission settings guidance; updated root APK | **Completed** ✅ |
 | **Part 1: Playback State Persistence & Resume** | Fixed resume bug restoring first library song instead of active song; added persistent queue/shuffle order restoration; added deleted track fallback; hooked Android task removal; added "When app cleared from recents" setting; 151/151 tests passing | **Completed** ✅ |
 | **Part 2: Smoothness, Frame Budget & Adaptive Quality** | Throttled position ticks from 60 Hz to ~12 Hz (80ms), fine-grained positionNotifier; decoupled root MaterialApp rebuilds; added SQLite indexes; adaptive quality monitor (auto/high/lite); fixed circular reveal polygon artifact; docs/PERFORMANCE_REPORT.md authored; static analysis 0 issues; performance tests passing | **Completed** ✅ |
+| **Part 3: Shuffle Rework, Unshuffle Restoration & Visible Controls** | True Fisher-Yates permutation with active track pinned; zero-blip unshuffle queue restoration; synchronized notification/MediaSession shuffle actions; added shuffle buttons to Now Playing, Mini Player, Home, Playlists, Albums, Artists, and Folders; replaced cryptic Matrix glyphs with clean procedural vector iconography | **Completed** ✅ |
+
+---
+
+## Part 3: Shuffle Rework, Unshuffle Restoration & Visible Controls Summary
+- **Root Cause of Shuffle Inconsistency & Obscurity**:
+  - `SoniqoAudioHandler` did not implement `setShuffleMode()` or publish `MediaAction.setShuffleMode` / `MediaAction.setRepeatMode` in `systemActions`, causing Android Auto, Bluetooth head units, lock screens, and native widgets to be out of sync with app shuffle state.
+  - Matrix Hacker theme substituted recognizable player controls with cryptic ASCII strings (`><`, `[]`, `~`).
+  - Mini-player lacked a dedicated shuffle quick-toggle, and folder details used a plain list shuffle that did not activate shuffle mode or record original queue.
+- **Fixes Applied**:
+  - **`lib/services/soniqo_audio_handler.dart`**: Implemented `setShuffleMode()`, `setRepeatMode()`, published actions to `systemActions`, and updated `playbackState` with active `shuffleMode` and `repeatMode`.
+  - **`lib/services/audio_player_service.dart`**: Wired `onSetShuffle` and `onSetRepeatMode` bridge, ensured atomic notification update in `setShuffle()`.
+  - **`lib/controllers/music_player_controller.dart`**: Added `shufflePlay()` and `shuffleAll()`.
+  - **`lib/widgets/themed_icon.dart`**: Removed cryptic ASCII glyphs, prioritizing bespoke procedural vector symbols in Full Skin Level for all 10 worlds.
+  - **`lib/widgets/premium_components.dart` & `music_main_shell.dart`**: Added shuffle toggle with feedback toast to `PremiumMiniPlayer`.
+  - **`lib/screens/now_playing_view.dart`**: Enhanced Now Playing shuffle button with clear active container pill, on/off state tooltip, and feedback toast.
+  - **`lib/screens/folder_details_view.dart`**: Routed folder shuffle through `controller.shufflePlay()`.
+  - **`lib/theme/theme_pack.dart`**: Made fallback and `context.soniqo` dynamically synchronize with `ThemeManager.instance.activePack`, resolving theme leakage in root navigation and mini player.
+  - **Tests**: `test/shuffle_stability_test.dart` (3/3 passing), analyzer clean.
 
 ---
 

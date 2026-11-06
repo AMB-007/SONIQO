@@ -136,8 +136,7 @@ class FolderDetailsView extends StatelessWidget {
                         icon: Icons.shuffle_rounded,
                         isOutlined: true,
                         onPressed: () {
-                          final shuffled = List<Song>.from(songs)..shuffle();
-                          controller.playAll(shuffled);
+                          controller.shufflePlay(songs);
                         },
                       ),
                     ),

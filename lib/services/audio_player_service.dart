@@ -80,6 +80,16 @@ class AudioPlayerService {
       handler.onSeek = seek;
       handler.onSkipToNext = () => playNext(caller: 'notification_media_action');
       handler.onSkipToPrevious = () => playPrevious(caller: 'notification_media_action');
+      handler.onSetShuffle = (enable) async => setShuffle(enable);
+      handler.onSetRepeatMode = (audioMode) async {
+        final mode = switch (audioMode) {
+          AudioServiceRepeatMode.none => PlaybackRepeatMode.off,
+          AudioServiceRepeatMode.all => PlaybackRepeatMode.all,
+          AudioServiceRepeatMode.one => PlaybackRepeatMode.one,
+          _ => PlaybackRepeatMode.off,
+        };
+        setRepeatMode(mode);
+      };
       handler.onTaskRemovedCallback = ({required bool keepPlaying}) async =>
           onTaskRemoved?.call(keepPlaying: keepPlaying);
     }
@@ -94,6 +104,12 @@ class AudioPlayerService {
     final handler = _getAudioHandler();
     if (handler == null) return;
 
+    final audioRepeatMode = switch (_repeatMode) {
+      PlaybackRepeatMode.off => AudioServiceRepeatMode.none,
+      PlaybackRepeatMode.all => AudioServiceRepeatMode.all,
+      PlaybackRepeatMode.one => AudioServiceRepeatMode.one,
+    };
+
     handler.updatePlaybackState(
       isPlaying: _isPlaying,
       position: _position,
@@ -103,6 +119,8 @@ class AudioPlayerService {
       speed: _speed,
       hasPrevious: _queue.length > 1,
       hasNext: _queue.length > 1,
+      isShuffle: _isShuffleEnabled,
+      repeatMode: audioRepeatMode,
     );
   }
 
@@ -837,6 +855,7 @@ class AudioPlayerService {
         }
       }
     }
+    _syncNotificationState();
   }
 
   void toggleShuffle() {

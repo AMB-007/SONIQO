@@ -565,35 +565,41 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      // Shuffle button with active indicator
+                      // Shuffle button with active indicator and toast
                       IconButton(
-                        icon: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            ThemedIcon(
-                              icon: SoniqoIcon.shuffle,
-                              color: controller.isShuffleEnabled ? theme.accent : theme.textDisabled,
-                              size: 24,
-                            ),
-                            if (controller.isShuffleEnabled)
-                              Positioned(
-                                bottom: 0,
-                                child: Container(
-                                  width: 4,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: theme.accent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        icon: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: controller.isShuffleEnabled ? theme.accentContainer : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            border: controller.isShuffleEnabled
+                                ? Border.all(color: theme.accent.withAlpha(80), width: 1.0)
+                                : null,
+                          ),
+                          child: ThemedIcon(
+                            icon: SoniqoIcon.shuffle,
+                            color: controller.isShuffleEnabled ? theme.accent : theme.textDisabled,
+                            size: 22,
+                          ),
                         ),
-                        tooltip: 'Shuffle',
+                        tooltip: controller.isShuffleEnabled ? 'Shuffle: On' : 'Shuffle: Off',
                         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                         onPressed: () {
                           _safeHaptic();
                           controller.toggleShuffle();
+                          final isOn = controller.isShuffleEnabled;
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 1),
+                              backgroundColor: theme.surfaceRaised,
+                              content: Text(
+                                isOn ? 'Shuffle on' : 'Shuffle off',
+                                style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                            ),
+                          );
                         },
                       ),
 
