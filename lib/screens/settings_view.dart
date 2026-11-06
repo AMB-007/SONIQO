@@ -311,6 +311,51 @@ class _SettingsViewState extends State<SettingsView> {
                   },
                 ),
                 Divider(color: theme.border, height: 1),
+                ListTile(
+                  title: Text(
+                    'When App Cleared from Recents',
+                    style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    controller.onRecentsCleared == 'keepPlaying'
+                        ? 'Keep playing (system memory permitting)'
+                        : 'Pause and remember position (Recommended)',
+                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: theme.border, width: 0.8),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: controller.onRecentsCleared,
+                        dropdownColor: theme.surfaceRaised,
+                        icon: Icon(Icons.arrow_drop_down_rounded, color: theme.accent),
+                        style: TextStyle(color: theme.textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'pauseAndRemember',
+                            child: Text('Pause & Remember'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'keepPlaying',
+                            child: Text('Keep Playing'),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            controller.setOnRecentsCleared(val);
+                            setState(() {});
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                Divider(color: theme.border, height: 1),
                 SwitchListTile.adaptive(
                   value: controller.gaplessPlayback,
                   activeThumbColor: theme.onAccent,

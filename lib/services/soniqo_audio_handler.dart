@@ -3,6 +3,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import 'artwork_cache_service.dart';
+import 'local_database_service.dart';
 
 /// Dedicated background audio and system media notification handler for SONIQO.
 /// Connects Android MediaSessionCompat, ExoPlayer, and Bluetooth/Headset buttons
@@ -17,6 +18,7 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   Future<void> Function(Duration position)? onSeek;
   Future<void> Function()? onSkipToNext;
   Future<void> Function()? onSkipToPrevious;
+  Future<void> Function({required bool keepPlaying})? onTaskRemovedCallback;
 
   SoniqoAudioHandler() {
     instance = this;
@@ -217,6 +219,30 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     if (onSkipToPrevious != null) {
       await onSkipToPrevious!();
     }
+  }
+
+  @override
+  Future<void> onTaskRemoved() async {
+    String onRecents = 'pauseAndRemember';
+    try {
+      final val = await LocalDatabaseService.instance.getSetting('on_recents_cleared');
+      if (val != null && val.isNotEmpty) {
+        onRecents = val;
+      }
+    } catch (_) {}
+
+    final keepPlaying = onRecents == 'keepPlaying';
+
+    if (onTaskRemovedCallback != null) {
+      await onTaskRemovedCallback!(keepPlaying: keepPlaying);
+    }
+
+    if (!keepPlaying) {
+      await pause();
+      await stop();
+    }
+
+    await super.onTaskRemoved();
   }
 
   @override

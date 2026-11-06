@@ -77,6 +77,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   bool _reduceEffects = false;
   bool get reduceEffects => _reduceEffects;
 
+  String _onRecentsCleared = 'pauseAndRemember';
+  String get onRecentsCleared => _onRecentsCleared;
+  Future<void> setOnRecentsCleared(String value) async {
+    _onRecentsCleared = value;
+    await _localDb.setSetting('on_recents_cleared', value);
+    notifyListeners();
+  }
+
   Timer? _listeningTrackerTimer;
   int _unflushedListeningMs = 0;
   int _lastSavedPositionSec = 0;
@@ -139,10 +147,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         _localDb = localDb ?? LocalDatabaseService.instance {
     if (initialSongs != null && initialSongs.isNotEmpty) {
       _songs.addAll(initialSongs);
-    }
-    _currentSong = _songs.isNotEmpty ? _songs.first : null;
-    _queue = List<Song>.from(_songs);
-    if (_queue.isNotEmpty) {
+      _currentSong = _songs.first;
+      _queue = List<Song>.from(_songs);
       _audioService.setQueue(_queue, initialIndex: 0);
     }
     WidgetsBinding.instance.addObserver(this);
@@ -243,8 +249,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     if (!_autoResume) return;
     if (_currentSong == null && _queue.isEmpty) return;
 
+    final origQueue = _audioService.originalQueue;
+    final originalIds = origQueue.isNotEmpty
+        ? origQueue.map((s) => s.id).toList()
+        : _queue.map((s) => s.id).toList();
+
     final state = SavedPlaybackState(
       queueTrackIds: _queue.map((s) => s.id).toList(),
+      originalQueueTrackIds: originalIds,
       queueIndex: _queueIndex,
       currentTrackId: _currentSong?.id,
       positionMs: _currentPosition.inMilliseconds,
@@ -253,6 +265,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       repeatMode: _audioService.repeatMode.name,
       playbackSpeed: _audioService.speed,
       sourceDescription: _playbackSourceDescription,
+      sourceType: 'library',
       timestamp: DateTime.now(),
     );
 
@@ -281,10 +294,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         _audioService.setCrossfadeSeconds(_crossfadeSeconds);
       }
 
+      final onRecentsStr = await _localDb.getSetting('on_recents_cleared');
+      if (onRecentsStr != null && onRecentsStr.isNotEmpty) {
+        _onRecentsCleared = onRecentsStr;
+      }
+
       if (!_autoResume) return;
 
       // Do not overwrite if playback has already been actively engaged
-      if (_isPlaying || (_currentSong != null && _currentSong!.id != 'demo_1')) return;
+      if (_isPlaying) return;
 
       final saved = await _localDb.loadPlaybackState();
       if (saved == null || saved.queueTrackIds.isEmpty) return;
@@ -309,19 +327,63 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
       if (restoredQueue.isEmpty) return;
 
+      final restoredOriginalQueue = <Song>[];
+      for (final id in saved.originalQueueTrackIds) {
+        final s = songMap[id];
+        if (s != null) {
+          if (s.filePath != null && s.filePath!.isNotEmpty && !s.isDemo) {
+            try {
+              if (!File(s.filePath!).existsSync()) continue;
+            } catch (_) {}
+          }
+          restoredOriginalQueue.add(s);
+        }
+      }
+
       int targetIdx = 0;
+      Song? targetSong;
+
       if (saved.currentTrackId != null) {
         final found = restoredQueue.indexWhere((s) => s.id == saved.currentTrackId);
         if (found >= 0) {
           targetIdx = found;
-        } else if (saved.queueIndex >= 0 && saved.queueIndex < restoredQueue.length) {
-          targetIdx = saved.queueIndex;
+          targetSong = restoredQueue[found];
+        } else {
+          // Track deleted or moved from storage; fallback to next valid track in queue
+          final origIdx = saved.queueTrackIds.indexOf(saved.currentTrackId!);
+          if (origIdx >= 0) {
+            for (int i = origIdx + 1; i < saved.queueTrackIds.length; i++) {
+              final nextS = restoredQueue.cast<Song?>().firstWhere(
+                (s) => s?.id == saved.queueTrackIds[i],
+                orElse: () => null,
+              );
+              if (nextS != null) {
+                targetSong = nextS;
+                targetIdx = restoredQueue.indexOf(nextS);
+                break;
+              }
+            }
+            if (targetSong == null) {
+              for (int i = origIdx - 1; i >= 0; i--) {
+                final prevS = restoredQueue.cast<Song?>().firstWhere(
+                  (s) => s?.id == saved.queueTrackIds[i],
+                  orElse: () => null,
+                );
+                if (prevS != null) {
+                  targetSong = prevS;
+                  targetIdx = restoredQueue.indexOf(prevS);
+                  break;
+                }
+              }
+            }
+          }
         }
-      } else if (saved.queueIndex >= 0 && saved.queueIndex < restoredQueue.length) {
-        targetIdx = saved.queueIndex;
       }
 
-      final targetSong = restoredQueue[targetIdx];
+      if (targetSong == null) {
+        targetIdx = saved.queueIndex.clamp(0, restoredQueue.length - 1);
+        targetSong = restoredQueue[targetIdx];
+      }
 
       // Restore repeat mode
       final repeatMode = switch (saved.repeatMode) {
@@ -352,7 +414,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           : (savedPos < Duration.zero ? Duration.zero : savedPos);
 
       // Final re-check: if playback started while async query was running, do not clobber
-      if (_isPlaying || (_currentSong != null && _currentSong!.id != 'demo_1')) return;
+      if (_isPlaying) return;
 
       _queue = restoredQueue;
       _queueIndex = targetIdx;
@@ -362,11 +424,24 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _playbackSourceDescription = saved.sourceDescription;
       _isPlaying = false;
 
+      final origQueueFinal = restoredOriginalQueue.isNotEmpty
+          ? restoredOriginalQueue
+          : restoredQueue;
+
+      _audioService.restoreQueue(
+        queue: restoredQueue,
+        activeIndex: targetIdx,
+        originalQueue: origQueueFinal,
+        isShuffle: saved.isShuffleEnabled,
+      );
+
       // Prepare audio engine in paused state and pre-seek to saved position
       await _audioService.prepareSong(
         targetSong,
         queueContext: restoredQueue,
+        originalQueueContext: origQueueFinal,
         initialPosition: safePos,
+        preserveQueueOrder: true,
       );
     } catch (e) {
       debugPrint('[Controller] _restorePlaybackState notice: $e');
@@ -395,10 +470,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           if (s.contentHash != null && s.contentHash!.isNotEmpty) {
             _existingContentHashes.add(s.contentHash!);
           }
-        }
-        if (_songs.isNotEmpty && _currentSong == null && !_isPlaying) {
-          _currentSong = _songs.first;
-          _queue = List<Song>.from(_songs);
         }
       }
 
@@ -475,6 +546,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _playbackErrorMessage = err;
       _isPlaying = false;
       notifyListeners();
+    };
+
+    _audioService.onTaskRemoved = ({required bool keepPlaying}) async {
+      _flushListeningTime();
+      await savePlaybackStateImmediate();
+      if (!keepPlaying) {
+        await pause();
+      }
     };
   }
 

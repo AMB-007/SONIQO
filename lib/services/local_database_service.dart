@@ -667,6 +667,7 @@ class LocalDatabaseService {
 /// for seamless persistent resume across app restarts, swipe-away, or device reboots.
 class SavedPlaybackState {
   final List<String> queueTrackIds;
+  final List<String> originalQueueTrackIds;
   final int queueIndex;
   final String? currentTrackId;
   final int positionMs;
@@ -675,10 +676,13 @@ class SavedPlaybackState {
   final String repeatMode;
   final double playbackSpeed;
   final String sourceDescription;
+  final String sourceType;
+  final String? sourceId;
   final DateTime timestamp;
 
   const SavedPlaybackState({
     required this.queueTrackIds,
+    this.originalQueueTrackIds = const [],
     required this.queueIndex,
     this.currentTrackId,
     required this.positionMs,
@@ -687,11 +691,14 @@ class SavedPlaybackState {
     required this.repeatMode,
     required this.playbackSpeed,
     required this.sourceDescription,
+    this.sourceType = 'library',
+    this.sourceId,
     required this.timestamp,
   });
 
   Map<String, dynamic> toMap() => {
     'queueTrackIds': queueTrackIds,
+    'originalQueueTrackIds': originalQueueTrackIds,
     'queueIndex': queueIndex,
     'currentTrackId': currentTrackId,
     'positionMs': positionMs,
@@ -700,12 +707,15 @@ class SavedPlaybackState {
     'repeatMode': repeatMode,
     'playbackSpeed': playbackSpeed,
     'sourceDescription': sourceDescription,
+    'sourceType': sourceType,
+    'sourceId': sourceId,
     'timestamp': timestamp.millisecondsSinceEpoch,
   };
 
   factory SavedPlaybackState.fromMap(Map<String, dynamic> map) {
     return SavedPlaybackState(
       queueTrackIds: (map['queueTrackIds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      originalQueueTrackIds: (map['originalQueueTrackIds'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       queueIndex: map['queueIndex'] as int? ?? 0,
       currentTrackId: map['currentTrackId'] as String?,
       positionMs: map['positionMs'] as int? ?? 0,
@@ -714,6 +724,8 @@ class SavedPlaybackState {
       repeatMode: map['repeatMode'] as String? ?? 'off',
       playbackSpeed: (map['playbackSpeed'] as num?)?.toDouble() ?? 1.0,
       sourceDescription: map['sourceDescription'] as String? ?? 'Playing from Library',
+      sourceType: map['sourceType'] as String? ?? 'library',
+      sourceId: map['sourceId'] as String?,
       timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp'] as int? ?? 0),
     );
   }

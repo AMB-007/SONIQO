@@ -63,6 +63,7 @@ class AudioPlayerService {
   void Function(Song currentSong)? onCurrentSongChanged;
   void Function()? onTrackCompleted;
   void Function(String error)? onError;
+  Future<void> Function({required bool keepPlaying})? onTaskRemoved;
 
   AudioPlayerService() {
     _initAudioSession();
@@ -79,6 +80,8 @@ class AudioPlayerService {
       handler.onSeek = seek;
       handler.onSkipToNext = () => playNext(caller: 'notification_media_action');
       handler.onSkipToPrevious = () => playPrevious(caller: 'notification_media_action');
+      handler.onTaskRemovedCallback = ({required bool keepPlaying}) async =>
+          onTaskRemoved?.call(keepPlaying: keepPlaying);
     }
     return handler;
   }
@@ -311,6 +314,7 @@ class AudioPlayerService {
   bool get isShuffleEnabled => _isShuffleEnabled;
   double get speed => _speed;
   List<Song> get queue => List.unmodifiable(_queue);
+  List<Song> get originalQueue => List.unmodifiable(_originalQueue.isNotEmpty ? _originalQueue : _queue);
   int get queueIndex => _queueIndex;
   bool get isGapless => _isGapless;
   void setGapless(bool value) {
@@ -340,13 +344,17 @@ class AudioPlayerService {
   Future<bool> prepareSong(
     Song song, {
     List<Song>? queueContext,
+    List<Song>? originalQueueContext,
     Duration? initialPosition,
+    bool preserveQueueOrder = false,
   }) async {
     return playSong(
       song,
       queueContext: queueContext,
+      originalQueueContext: originalQueueContext,
       autoPlay: false,
       initialPosition: initialPosition,
+      preserveQueueOrder: preserveQueueOrder,
     );
   }
 
@@ -355,8 +363,10 @@ class AudioPlayerService {
   Future<bool> playSong(
     Song song, {
     List<Song>? queueContext,
+    List<Song>? originalQueueContext,
     bool autoPlay = true,
     Duration? initialPosition,
+    bool preserveQueueOrder = false,
   }) async {
     final opId = PlaybackDiagnosticsService.instance.nextOperationId();
     final requestId = ++_currentPlayRequestId;
@@ -375,8 +385,10 @@ class AudioPlayerService {
     try {
       // 1. Update queue context safely
       if (queueContext != null && queueContext.isNotEmpty) {
-        _originalQueue = List<Song>.from(queueContext);
-        if (_isShuffleEnabled) {
+        _originalQueue = originalQueueContext != null && originalQueueContext.isNotEmpty
+            ? List<Song>.from(originalQueueContext)
+            : List<Song>.from(queueContext);
+        if (_isShuffleEnabled && !preserveQueueOrder) {
           final rest = queueContext.where((s) => s.id != song.id).toList()..shuffle();
           _queue = [song, ...rest];
           _queueIndex = 0;
@@ -550,10 +562,10 @@ class AudioPlayerService {
       // On real devices and production runtimes (Android, Windows desktop), this is NEVER
       // invoked, guaranteeing strict, honest native playback state reporting.
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
-        _isPlaying = true;
+        _isPlaying = autoPlay;
         _duration = song.duration > Duration.zero ? song.duration : const Duration(seconds: 120);
         _consecutiveErrorCount = 0;
-        onStateChanged?.call(true);
+        onStateChanged?.call(autoPlay);
         return true;
       }
 
@@ -966,6 +978,27 @@ class AudioPlayerService {
     }
     if (_queue.isNotEmpty) {
       onCurrentSongChanged?.call(_queue[_queueIndex]);
+    }
+  }
+
+  /// Explicitly restores a saved queue, preserving the exact active and original orders
+  /// without re-shuffling.
+  void restoreQueue({
+    required List<Song> queue,
+    required int activeIndex,
+    List<Song>? originalQueue,
+    bool isShuffle = false,
+  }) {
+    _queue = List<Song>.from(queue);
+    _originalQueue = originalQueue != null && originalQueue.isNotEmpty
+        ? List<Song>.from(originalQueue)
+        : List<Song>.from(queue);
+    _queueIndex = activeIndex.clamp(0, (_queue.length - 1).clamp(0, 999999));
+    _isShuffleEnabled = isShuffle;
+    if (_queue.isNotEmpty && _queueIndex >= 0 && _queueIndex < _queue.length) {
+      onCurrentSongChanged?.call(_queue[_queueIndex]);
+      _syncNotificationMediaItem(_queue[_queueIndex]);
+      _syncNotificationState();
     }
   }
 

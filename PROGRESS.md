@@ -16,6 +16,27 @@ Last Updated: 2026-11-03
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Completed** ✅ |
 | **Theme Adaptation Polish** | Dynamic `context.soniqo` binding across all remaining screens, dialogs, sheets, and widgets; updated root release APK | **Completed** ✅ |
 | **Music Import & Storage Architecture** | Resolved Android Scoped Storage / permissions block; added `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`, `READ_EXTERNAL_STORAGE`; fixed `file_picker` MIME handling; added 1-tap "Quick Scan Device Music"; added inline error alerts & permission settings guidance; updated root APK | **Completed** ✅ |
+| **Part 1: Playback State Persistence & Resume** | Fixed resume bug restoring first library song instead of active song; added persistent queue/shuffle order restoration; added deleted track fallback; hooked Android task removal; added "When app cleared from recents" setting; 151/151 tests passing | **Completed** ✅ |
+
+---
+
+## Part 1: Playback State Persistence & Resume Summary
+- **Root Cause of Resume Bug**:
+  - In `MusicPlayerController._initLocalDatabase()`, `_currentSong = _songs.first` was executed prior to `_restorePlaybackState()`.
+  - In `_restorePlaybackState()`, an outdated check `if (_isPlaying || (_currentSong != null && _currentSong!.id != 'demo_1')) return;` aborted restoration immediately because `_currentSong` was already assigned `_songs.first`!
+  - `SavedPlaybackState` lacked original queue tracking, leading to re-shuffling on cold restart.
+  - On task swipe-away, `onTaskRemoved` in `SoniqoAudioHandler` was unhandled, missing the chance to persist the final state.
+- **Fixes Applied**:
+  - **`lib/services/local_database_service.dart`**: Enhanced `SavedPlaybackState` to store `originalQueueTrackIds`, `sourceType`, and `sourceId`.
+  - **`lib/services/soniqo_audio_handler.dart`**: Implemented `onTaskRemoved()` respecting `on_recents_cleared` setting (`pauseAndRemember` vs `keepPlaying`).
+  - **`lib/services/audio_player_service.dart`**: Added `restoreQueue` to preserve queue orders, added `originalQueue` getter, corrected `playSong` unit test runner mock fallback for `autoPlay: false`.
+  - **`lib/controllers/music_player_controller.dart`**:
+    - Removed startup override to `_songs.first`.
+    - Rewrote `_restorePlaybackState()` to restore exact track and position, with fallback to nearest valid track if a file was deleted.
+    - Wired `_audioService.onTaskRemoved` to flush listening time and save immediate snapshot.
+    - Added `onRecentsCleared` getter/setter.
+  - **`lib/screens/settings_view.dart`**: Added "When App Cleared from Recents" dropdown in Audio Playback section.
+  - **Tests**: Authored `test/playback_resume_test.dart` (8 tests); 151/151 tests passing project-wide.
 
 ---
 

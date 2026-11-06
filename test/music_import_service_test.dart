@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/services/music_import_service.dart';
-import 'package:music_player/services/permission_service.dart';
 
 void main() {
   group('MusicImportService & Permission Tests', () {
@@ -44,13 +43,13 @@ void main() {
     test('5. scanFolder accurately filters audio files and skips unsupported files', () async {
       // Create temporary folder structure
       final tempDir = Directory.systemTemp.createTempSync('soniqo_test_scan_');
-      final audioFile1 = File('${tempDir.path}/test1.mp3')..writeAsStringSync('dummy audio content');
-      final audioFile2 = File('${tempDir.path}/test2.wav')..writeAsStringSync('dummy audio content 2');
-      final textFile = File('${tempDir.path}/notes.txt')..writeAsStringSync('not an audio file');
+      File('${tempDir.path}/test1.mp3').writeAsStringSync('dummy audio content');
+      File('${tempDir.path}/test2.wav').writeAsStringSync('dummy audio content 2');
+      File('${tempDir.path}/notes.txt').writeAsStringSync('not an audio file');
 
       // Subfolder with another audio file
       final subDir = Directory('${tempDir.path}/sub')..createSync();
-      final audioFile3 = File('${subDir.path}/test3.flac')..writeAsStringSync('dummy audio content 3');
+      File('${subDir.path}/test3.flac').writeAsStringSync('dummy audio content 3');
 
       try {
         final existingPaths = <String>{};
@@ -128,3 +127,4 @@ void main() {
     });
   });
 }
+
