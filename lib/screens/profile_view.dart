@@ -75,7 +75,7 @@ class _ProfileViewState extends State<ProfileView> {
 
     final theme = context.soniqo;
     return ThemedBackground(
-      showAmbient: false,
+      showAmbient: true,
       child: Scaffold(
         backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(

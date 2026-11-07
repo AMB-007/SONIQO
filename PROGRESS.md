@@ -1,6 +1,6 @@
 # SONIQO 2.0 Progress Tracker
 
-Last Updated: 2026-11-03
+Last Updated: 2026-11-07
 
 ## Phase Overview
 
@@ -24,6 +24,37 @@ Last Updated: 2026-11-03
 | **Part 6: Equalizer V2 Redesign & Sound Canvas** | Unified Sound Canvas (44-50% height) where handles sit directly on the curve with themed horizons and motifs; eliminated redundant 165dp slider panel; touch safety (28dp origin); frequency labels & live dB bubble; snap-safe lower tabs deck (`Tone`, `Space`, `Presets`, `Meters`) | **Completed** ✅ |
 | **Part 7: QA, Documentation & Root Release APK** | Static analysis 0 issues (`flutter analyze`); full test suite passing; production release APK built and deployed to `./SONIQO.apk` in workspace root | **Completed** ✅ |
 | **Part 8: Lag Elimination, Measurement Harness & Theme Purity** | Added 7-tap Developer Diagnostics; built `PerformanceMonitorService` & `PerformanceLogView`; decoupled position ticks from whole-screen rebuilds; memoized 1,172-song `filteredSongs` O(1); bounded in-memory image decode sizes; eliminated duplicate ambient particle layers; fixed repeat mode 3-state icon; achieved 100% theme purity and test suite pass; published production release APK | **Completed** ✅ |
+| **Part 9: Bug Fixes, 25 Presets, Ambience & VU Meter Removal, and Deep Theme Redesign** | Fixed Notification drawer pause icon sync (`speed: 0.0`), ExoPlayer manual skip race condition (double skips), cover art texture linger via atomic keying, rapid Previous tap responsiveness, Android Scoped Storage file delete fallback, expanded Equalizer with 25 calibrated presets & descriptions, removed simulated VU meters and Ambience mixer, and enriched procedural vector hero scenes and themed surface card borders across all 10 worlds; updated root APK | **Completed** ✅ |
+
+---
+
+## Part 9: Bug Fixes, 25 Presets, Ambience & VU Meter Removal, and Deep Theme Redesign Summary
+- **Notification Bar Sync**:
+  - Android 13/14 MediaSessionCompat checks both `playing` and `speed`. In `lib/services/soniqo_audio_handler.dart`, ensured `speed: isPlaying ? speed : 0.0`. When paused, speed is strictly 0.0 and `systemActions` reflects paused state, eliminating the bug where notification drawer showed `||` (Pause) when playback was paused.
+  - Added eager `_isPlaying = false` in `AudioPlayerService.pause()`.
+- **Next Track Skipping Bug**:
+  - In `lib/services/audio_player_service.dart`, added `_isManualSkipInProgress` lock in `skipToTrackIndex()`, preventing native `just_audio` ExoPlayer lookahead index streams from advancing `_queueIndex` a second time during manual skips.
+- **Previous/Next Responsive Transport Controls**:
+  - Added 1500ms rapid double-tap detection in `playPrevious()`, bypassing the `_position.inSeconds > 3` restart rule if the user taps Previous repeatedly.
+  - Added 1500ms watchdog auto-unlock on `_isSkipInProgress` so transport buttons can never get permanently locked.
+- **Cover Art Desync Fix**:
+  - Attached unique `ValueKey('art_mem_${song?.id}')` and `ValueKey('art_file_${song?.id}')` with `gaplessPlayback: false` to `PremiumArtwork`, forcing immediate eviction of previous song textures upon track changes.
+- **Song Deletion & Scoped Storage Fallback**:
+  - In `MusicPlayerController` and `SongActionsBottomSheet`, wrapped disk `deleteSync()` in try-catch to handle Android 10+ Scoped Storage POSIX restrictions. Songs are cleanly purged from SQLite, queue, playlists, and added to `excluded_songs`.
+- **25 Equalizer Presets with Calibrated Curves & Descriptions**:
+  - Added all 25 presets (Flat, Pop, Rock, Jazz, Classical, Acoustic, Vocal, Vocal Clarity, Vocal Presence, Speech & Podcast, Audiobook, Bass Boost, Deep Bass, Electronic, Dance, Hip-Hop, R&B, Warm, Bright, Soft, Treble Boost, Loudness, Night Mode, Gaming, Movie) in `EqualizerService.builtInPresets`.
+  - Replaced the old slider panel in `EqualizerView` Presets tab with a 2-column card grid showing preset titles, calibrated purpose descriptions, and active theme borders.
+- **VU Meter & Ambience Feature Removal**:
+  - Completely removed the simulated VU meters and "Meters" tab, reducing Equalizer tabs to: Space, Tone, Presets.
+  - Completely removed Ambience mixer button and imports from `NowPlayingView`.
+- **Deep Thematic Redesign Across 10 Worlds**:
+  - Integrated procedural vector `ThemedHeroScene` into `ThemedBackground` (height: 240, opacity: 0.60) across core views (`showAmbient: true`).
+  - Added rich thematic elements: acoustic fretboard strings in Midnight Jazz, crystalline ice shards in Nordic Frost, abyssal current contours in Deep Ocean, 3D perspective grid lines in Synthwave, dual cassette spools & tape bridge in Lo-Fi, gothic thorny branches in Bloodmoon Horror, telemetry ticks in Matrix Hacker, and Celestial Cosmic Violet (`#B57AFF`) secondary accent in Platinum Aurora.
+  - Distinct card borders, ambient drop shadows, and vinyl disc skins across all 10 worlds.
+- **Verification**:
+  - `flutter analyze --no-pub`: 0 issues found.
+  - `flutter test -j 1`: All 178 tests passed.
+  - Production release APK: `SONIQO.apk` in workspace root (64.4 MB).
 
 ---
 

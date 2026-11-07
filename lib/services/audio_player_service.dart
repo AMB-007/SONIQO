@@ -43,7 +43,9 @@ class AudioPlayerService {
   int _queueIndex = -1;
   bool _isGapless = true;
   bool _isSkipInProgress = false;
+  bool _isManualSkipInProgress = false;
   DateTime? _lastSkipTime;
+  DateTime? _lastPreviousTapTime;
   String? _lastSkipDirection;
   int _consecutiveErrorCount = 0;
   int? _lastProcessedNativeIndex;
@@ -277,6 +279,7 @@ class AudioPlayerService {
     // Gapless track advance listener: strictly de-duplicated to prevent recursive skip loops
     _currentIndexSub = _player.currentIndexStream.listen((index) async {
       if (index == null || !_isGapless) return;
+      if (_isManualSkipInProgress || _isSkipInProgress) return;
 
       // De-duplicate identical or earlier index emissions (e.g. from playlist modifications)
       if (_lastProcessedNativeIndex != null && index <= _lastProcessedNativeIndex!) {
@@ -722,6 +725,9 @@ class AudioPlayerService {
 
   Future<void> pause() async {
     try {
+      _isPlaying = false;
+      onStateChanged?.call(false);
+      _syncNotificationState();
       await _player.pause();
       _isPlaying = false;
       _syncNotificationState();
@@ -873,6 +879,12 @@ class AudioPlayerService {
     if (_queue.isEmpty) return false;
 
     final now = DateTime.now();
+    // Watchdog: If a previous skip operation hung for > 1500ms, unlock transport pipeline
+    if (_isSkipInProgress && _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds > 1500) {
+      _isSkipInProgress = false;
+      _isManualSkipInProgress = false;
+    }
+
     final isSameCaller = _lastSkipDirection == caller;
     final isDebounced = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
 
@@ -895,6 +907,7 @@ class AudioPlayerService {
     }
 
     _isSkipInProgress = true;
+    _isManualSkipInProgress = true;
     _lastSkipTime = now;
     _lastSkipDirection = caller;
 
@@ -910,6 +923,9 @@ class AudioPlayerService {
       return await playSong(targetSong, autoPlay: autoPlay);
     } finally {
       _isSkipInProgress = false;
+      Future.delayed(const Duration(milliseconds: 350), () {
+        _isManualSkipInProgress = false;
+      });
     }
   }
 
@@ -936,8 +952,13 @@ class AudioPlayerService {
   Future<void> playPrevious({String caller = 'unknown'}) async {
     if (_queue.isEmpty) return;
 
-    // If more than 3 seconds into song, restart track instead
-    if (_position.inSeconds > 3) {
+    final now = DateTime.now();
+    final isQuickDoubleTap = _lastPreviousTapTime != null &&
+        now.difference(_lastPreviousTapTime!).inMilliseconds < 1500;
+    _lastPreviousTapTime = now;
+
+    // If more than 3 seconds into song and not a quick double-tap, restart track
+    if (_position.inSeconds > 3 && !isQuickDoubleTap) {
       PlaybackDiagnosticsService.instance.logAuditAction(caller, 'restart_current_track_pos_gt_3s');
       await seek(Duration.zero);
       return;

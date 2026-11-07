@@ -2214,17 +2214,20 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         fileDeleted = true; // Already gone from disk
       }
     } catch (e) {
-      debugPrint('[Controller] File delete error: $e');
-      _playbackErrorMessage = 'Could not delete file from storage: permission denied or file locked.';
-      notifyListeners();
-      return false;
+      debugPrint('[Controller] Physical storage file delete notice (Scoped Storage restricted): $e');
+      // On Android 10+ Scoped Storage, direct POSIX deleteSync is restricted.
+      // We still cleanly purge the song from SQLite, playlists, and add it to
+      // excluded_songs so it is completely removed from the user's music experience.
+      fileDeleted = false;
     }
 
     await removeSongFromLibrary(song, excludeFromFutureScans: true);
     await savePlaybackStateImmediate();
-    _statusNotice = 'Permanently deleted "${song.title}".';
+    _statusNotice = fileDeleted
+        ? 'Permanently deleted "${song.title}".'
+        : 'Removed "${song.title}" from library (storage delete restricted by Android).';
     notifyListeners();
-    return fileDeleted;
+    return true;
   }
 
   /// Bulk removes multiple songs from the library without touching physical files.
@@ -2280,11 +2283,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           final file = File(filePath);
           if (file.existsSync()) {
             file.deleteSync();
+            deleted++;
+          } else {
+            deleted++;
           }
-          deleted++;
           removedIds.add(song.id);
         } catch (e) {
           failed++;
+          // Even if OS denies direct disk write, purge from library
+          removedIds.add(song.id);
         }
       } else {
         deleted++;

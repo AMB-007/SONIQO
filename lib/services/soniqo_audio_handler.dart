@@ -86,12 +86,11 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     playbackState.add(
       PlaybackState(
         controls: controls,
-        systemActions: const {
+        systemActions: {
           MediaAction.seek,
           MediaAction.seekForward,
           MediaAction.seekBackward,
-          MediaAction.play,
-          MediaAction.pause,
+          if (isPlaying) MediaAction.pause else MediaAction.play,
           MediaAction.skipToNext,
           MediaAction.skipToPrevious,
           MediaAction.stop,
@@ -103,7 +102,7 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
         playing: isPlaying,
         updatePosition: position,
         bufferedPosition: bufferedPosition,
-        speed: speed,
+        speed: isPlaying ? speed : 0.0,
         shuffleMode: isShuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
         repeatMode: repeatMode,
         updateTime: DateTime.now(),

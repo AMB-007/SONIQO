@@ -337,12 +337,13 @@ class PremiumArtwork extends StatelessWidget {
         borderRadius: clipRadius,
         child: Image.memory(
           effectiveBytes,
+          key: ValueKey('art_mem_${song?.id ?? effectiveBytes.hashCode}'),
           width: effectiveSize,
           height: effectiveSize,
           cacheWidth: cacheDim,
           cacheHeight: cacheDim,
           fit: BoxFit.cover,
-          gaplessPlayback: true,
+          gaplessPlayback: false,
           errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
         ),
       );
@@ -359,12 +360,13 @@ class PremiumArtwork extends StatelessWidget {
             borderRadius: clipRadius,
             child: Image.file(
               file,
+              key: ValueKey('art_file_${song?.id ?? effectivePath}'),
               width: effectiveSize,
               height: effectiveSize,
               cacheWidth: cacheDim,
               cacheHeight: cacheDim,
               fit: BoxFit.cover,
-              gaplessPlayback: true,
+              gaplessPlayback: false,
               errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
             ),
           );

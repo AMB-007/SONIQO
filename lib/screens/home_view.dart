@@ -1,6 +1,5 @@
 import '../widgets/themed_surface.dart';
 import '../widgets/themed_icon.dart';
-import '../widgets/themed_hero_scene.dart';
 import '../widgets/themed_liked_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -38,11 +37,11 @@ class HomeView extends StatelessWidget {
     final theme = context.soniqo;
 
     return ThemedBackground(
-      showAmbient: false,
+      showAmbient: true,
       child: Scaffold(
         backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: theme.background,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 18,
@@ -163,16 +162,8 @@ class HomeView extends StatelessWidget {
             )
           : ListView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(top: 8, bottom: 24),
               children: [
-                // Top Hero Atmospheric Scene
-                if (theme.skinLevel.isFullWorld) ...[
-                  ThemedHeroScene(
-                    height: 120,
-                    opacity: 0.75,
-                  ),
-                  const SizedBox(height: 8),
-                ],
                 // 1. Continue Listening Hero Card
                 if (currentSong != null) ...[
                   Padding(

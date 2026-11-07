@@ -78,7 +78,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         }
       },
       child: ThemedBackground(
-        showAmbient: false,
+        showAmbient: true,
         child: Scaffold(
           backgroundColor: Colors.transparent,
         appBar: PreferredSize(

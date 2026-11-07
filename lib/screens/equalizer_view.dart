@@ -8,7 +8,6 @@ import '../widgets/equalizer_curve_painter.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/rotary_knob.dart';
-import '../widgets/vu_meter.dart';
 
 /// Production Equalizer View conforming to the SONIQO Obsidian Hi-Fi Design System.
 /// Features a 5/10-band sliding toggle, interactive draggable glowing curve,
@@ -30,7 +29,7 @@ class _EqualizerViewState extends State<EqualizerView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -58,7 +57,7 @@ class _EqualizerViewState extends State<EqualizerView>
         final activePreset = _eq.currentPreset;
 
         return ThemedBackground(
-          showAmbient: false,
+          showAmbient: true,
           child: Scaffold(
             backgroundColor: Colors.transparent,
           appBar: PremiumAppBar(
@@ -207,7 +206,6 @@ class _EqualizerViewState extends State<EqualizerView>
                         Tab(text: 'Space'),
                         Tab(text: 'Tone'),
                         Tab(text: 'Presets'),
-                        Tab(text: 'Meters'),
                       ],
                     ),
                     Expanded(
@@ -226,23 +224,11 @@ class _EqualizerViewState extends State<EqualizerView>
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 76),
                             child: _buildRotaryKnobsCard(theme),
                           ),
-                          // Tab 2: Presets (Acoustic Presets)
+                          // Tab 2: Presets (Acoustic Presets Gallery)
                           SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 76),
                             child: _buildPresetsSection(presets, activePreset, theme),
-                          ),
-                          // Tab 3: Meters (VU needle meter)
-                          SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 76),
-                            child: DualVuMeter(
-                              isPlaying: isPlaying,
-                              reduceEffects: reduceEffects,
-                              accentColor: theme.accent,
-                              surfaceColor: theme.surface,
-                              borderColor: theme.border,
-                            ),
                           ),
                         ],
                       ),
@@ -459,13 +445,13 @@ class _EqualizerViewState extends State<EqualizerView>
     );
   }
 
-  /// Presets Selection Carousel
+  /// Presets Selection Gallery
   Widget _buildPresetsSection(List<EqPreset> presets, EqPreset activePreset, SoniqoTheme theme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -483,7 +469,7 @@ class _EqualizerViewState extends State<EqualizerView>
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Acoustic Profile',
+                        'Acoustic Presets (${presets.length})',
                         style: TextStyle(
                           fontFamily: theme.headingFont,
                           color: theme.textPrimary,
@@ -502,60 +488,114 @@ class _EqualizerViewState extends State<EqualizerView>
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                if (!activePreset.isBuiltIn && activePreset.name != 'Custom')
+                  if (!activePreset.isBuiltIn && activePreset.name != 'Custom')
+                    IconButton(
+                      icon: Icon(Icons.delete_outline_rounded, color: theme.accentDeep, size: 20),
+                      tooltip: 'Delete custom preset',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                      onPressed: () => _showDeletePresetDialog(context, activePreset),
+                    ),
                   IconButton(
-                    icon: Icon(Icons.delete_outline_rounded, color: theme.accentDeep, size: 20),
-                    tooltip: 'Delete custom preset',
+                    icon: Icon(Icons.bookmark_add_rounded, color: theme.accent, size: 20),
+                    tooltip: 'Save custom preset',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                    onPressed: () => _showDeletePresetDialog(context, activePreset),
+                    onPressed: _eq.isEnabled ? () => _showSavePresetDialog(context) : null,
                   ),
-                IconButton(
-                  icon: Icon(Icons.bookmark_add_rounded, color: theme.accent, size: 20),
-                  tooltip: 'Save custom preset',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-                  onPressed: _eq.isEnabled ? () => _showSavePresetDialog(context) : null,
-                ),
-                TextButton(
-                  onPressed: _eq.isEnabled ? () => _eq.reset() : null,
-                  child: Text(
-                    'Reset',
-                    style: TextStyle(
-                      color: _eq.isEnabled ? theme.accent : theme.textDisabled,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                  TextButton(
+                    onPressed: _eq.isEnabled ? () => _eq.reset() : null,
+                    child: Text(
+                      'Reset',
+                      style: TextStyle(
+                        color: _eq.isEnabled ? theme.accent : theme.textDisabled,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        ),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 38,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: presets.length,
-            separatorBuilder: (ctx, i) => const SizedBox(width: 8),
-            itemBuilder: (context, idx) {
-              final p = presets[idx];
-              final isSelected = p.name.toLowerCase() == activePreset.name.toLowerCase();
-              return PremiumChip(
-                label: p.name,
-                isSelected: isSelected,
-                onTap: () {
-                  if (_eq.isEnabled) {
-                    HapticFeedback.selectionClick();
-                    _eq.applyPreset(p);
-                  }
-                },
-              );
-            },
+                ],
+              ),
+            ],
           ),
+        ),
+        const SizedBox(height: 8),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+            childAspectRatio: 2.2,
+          ),
+          itemCount: presets.length,
+          itemBuilder: (context, idx) {
+            final p = presets[idx];
+            final isSelected = p.name.toLowerCase() == activePreset.name.toLowerCase();
+            return InkWell(
+              onTap: () {
+                if (_eq.isEnabled) {
+                  HapticFeedback.selectionClick();
+                  _eq.applyPreset(p);
+                }
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? theme.accent.withValues(alpha: 0.14)
+                      : theme.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isSelected ? theme.accent : theme.border,
+                    width: isSelected ? 1.6 : 0.8,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            p.name,
+                            style: TextStyle(
+                              color: isSelected ? theme.accent : theme.textPrimary,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isSelected)
+                          Icon(Icons.check_circle_rounded, color: theme.accent, size: 14),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      p.description.isNotEmpty
+                          ? p.description
+                          : (p.isBuiltIn ? 'Studio calibrated' : 'Custom preset'),
+                      style: TextStyle(
+                        color: isSelected
+                            ? theme.accent.withValues(alpha: 0.9)
+                            : theme.textSecondary,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ],
     );

@@ -728,7 +728,7 @@ class ThemePacks {
     surfaceRaised: Color(0xFF161C24),
     accent: Color(0xFF7CF2D2),
     accentDeep: Color(0xFF2E9C86),
-    secondaryAccent: Color(0xFF6EC8FF),
+    secondaryAccent: Color(0xFFB57AFF),
     textPrimary: Color(0xFFEEF2F7),
     textSecondary: Color(0xFF98A3B3),
     textDisabled: Color(0xFF5D6B7D),

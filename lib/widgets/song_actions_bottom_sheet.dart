@@ -424,9 +424,7 @@ class SongActionsBottomSheet {
                       duration: const Duration(seconds: 3),
                       backgroundColor: theme.surfaceRaised,
                       content: Text(
-                        ok
-                            ? 'Permanently deleted "${song.title}".'
-                            : 'Failed to delete file from storage (Permission or SD card write restriction).',
+                        controller.statusNotice ?? (ok ? 'Removed "${song.title}" from SONIQO.' : 'Could not delete song.'),
                         style: TextStyle(color: theme.textPrimary),
                       ),
                     ),

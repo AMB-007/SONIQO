@@ -7,12 +7,10 @@ import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
-import '../services/ambient_sound_service.dart';
 import '../services/performance_monitor_service.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import '../utils/dominant_color.dart';
-import '../widgets/ambient_mixer_sheet.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -359,6 +357,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                           child: ClipRRect(
                                             borderRadius: BorderRadius.circular(20),
                                             child: PremiumArtwork(
+                                              key: ValueKey('now_playing_art_${song.id}'),
                                               artworkPath: song.artworkPath,
                                               artworkBytes: song.artworkBytes,
                                               size: side,
@@ -797,51 +796,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             ],
                           ),
                         ),
-                      ),
-
-                      // Ambience & Focus Soundscape Button
-                      AnimatedBuilder(
-                        animation: AmbientSoundService.instance,
-                        builder: (ctx, _) {
-                          final isAmbActive = AmbientSoundService.instance.isAnyAmbientActive;
-                          return InkWell(
-                            onTap: () {
-                              _safeHaptic();
-                              AmbientMixerSheet.show(context);
-                            },
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: isAmbActive ? theme.accentContainer : theme.surfaceRaised,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: isAmbActive ? theme.accent : theme.border,
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.waves_rounded,
-                                    size: 15,
-                                    color: isAmbActive ? theme.accent : theme.textSecondary,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    isAmbActive ? 'Ambience Active' : 'Ambience',
-                                    style: TextStyle(
-                                      color: isAmbActive ? theme.accent : theme.textSecondary,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
                       ),
                     ],
                   ),

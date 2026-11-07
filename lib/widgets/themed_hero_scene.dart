@@ -150,6 +150,15 @@ class _HeroScenePainter extends CustomPainter {
       false,
       arcPaint,
     );
+
+    // Acoustic guitar strings / frets
+    final stringPaint = Paint()
+      ..color = accent.withValues(alpha: 0.12 * opacity)
+      ..strokeWidth = 0.9;
+    for (int i = 0; i < 4; i++) {
+      final y = size.height * 0.35 + i * 16.0;
+      canvas.drawLine(Offset(size.width * 0.45, y), Offset(size.width, y), stringPaint);
+    }
   }
 
   void _paintNordicFrost(Canvas canvas, Size size, Color accent) {
@@ -168,18 +177,35 @@ class _HeroScenePainter extends CustomPainter {
       ..moveTo(size.width * 0.82, size.height * 0.5)
       ..lineTo(size.width, size.height * 0.85);
     canvas.drawPath(path, icePaint);
+
+    // Glacial crystalline shards
+    final shardPath = Path()
+      ..moveTo(size.width * 0.75, size.height * 0.20)
+      ..lineTo(size.width * 0.85, size.height * 0.10)
+      ..lineTo(size.width * 0.92, size.height * 0.28);
+    canvas.drawPath(shardPath, icePaint..color = accent.withValues(alpha: 0.15 * opacity));
   }
 
   void _paintDeepOcean(Canvas canvas, Size size, Color accent) {
     final causticPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
-      ..color = accent.withValues(alpha: 0.16 * opacity);
+      ..color = accent.withValues(alpha: 0.18 * opacity);
 
-    final center = Offset(size.width * 0.5, size.height * 0.2);
-    for (int i = 1; i <= 3; i++) {
-      canvas.drawCircle(center, i * 48.0, causticPaint);
+    final center = Offset(size.width * 0.75, size.height * 0.35);
+    for (int i = 1; i <= 4; i++) {
+      canvas.drawCircle(center, i * 36.0, causticPaint);
     }
+
+    // Abyssal deep-sea current flow
+    final flowPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = (world.secondaryAccent ?? accent).withValues(alpha: 0.14 * opacity);
+    final flowPath = Path()
+      ..moveTo(0, size.height * 0.70)
+      ..cubicTo(size.width * 0.30, size.height * 0.85, size.width * 0.70, size.height * 0.55, size.width, size.height * 0.80);
+    canvas.drawPath(flowPath, flowPaint);
   }
 
   void _paintSynthwave(Canvas canvas, Size size, Color accent, Color secAccent) {
@@ -202,24 +228,36 @@ class _HeroScenePainter extends CustomPainter {
       final y = horizonY + i * 14.0;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
     }
+
+    // Converging 3D perspective grid lines
+    for (double x = 0; x <= size.width; x += size.width / 5) {
+      canvas.drawLine(Offset(size.width * 0.80, horizonY), Offset(x, size.height), linePaint);
+    }
   }
 
   void _paintVintageLofi(Canvas canvas, Size size, Color accent) {
-    // Tape spool circle
+    // Tape spool circles
     final spoolPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..color = accent.withValues(alpha: 0.25 * opacity);
-    final spoolCenter = Offset(size.width * 0.82, size.height * 0.48);
-    canvas.drawCircle(spoolCenter, 44, spoolPaint);
-    canvas.drawCircle(spoolCenter, 14, spoolPaint..strokeWidth = 2.0);
+    final s1 = Offset(size.width * 0.68, size.height * 0.48);
+    final s2 = Offset(size.width * 0.88, size.height * 0.48);
 
-    for (int i = 0; i < 3; i++) {
-      final angle = i * (2 * math.pi / 3);
-      final p1 = spoolCenter + Offset(math.cos(angle) * 14, math.sin(angle) * 14);
-      final p2 = spoolCenter + Offset(math.cos(angle) * 44, math.sin(angle) * 44);
-      canvas.drawLine(p1, p2, spoolPaint..strokeWidth = 1.0);
+    for (final center in [s1, s2]) {
+      canvas.drawCircle(center, 34, spoolPaint);
+      canvas.drawCircle(center, 12, spoolPaint..strokeWidth = 2.0);
+
+      for (int i = 0; i < 3; i++) {
+        final angle = i * (2 * math.pi / 3);
+        final p1 = center + Offset(math.cos(angle) * 12, math.sin(angle) * 12);
+        final p2 = center + Offset(math.cos(angle) * 34, math.sin(angle) * 34);
+        canvas.drawLine(p1, p2, spoolPaint..strokeWidth = 1.0);
+      }
     }
+
+    // Magnetic tape bridge line
+    canvas.drawLine(s1 + const Offset(0, 20), s2 + const Offset(0, 20), spoolPaint..strokeWidth = 1.2);
   }
 
   void _paintBloodmoon(Canvas canvas, Size size, Color accent) {
@@ -238,6 +276,18 @@ class _HeroScenePainter extends CustomPainter {
     canvas.drawCircle(moonCenter, 28, moonSolid);
     final eclipse = Paint()..color = world.background;
     canvas.drawCircle(moonCenter + const Offset(-7, -7), 26, eclipse);
+
+    // Gothic thorny silhouette branch
+    final thornPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = accent.withValues(alpha: 0.40 * opacity);
+    final thornPath = Path()
+      ..moveTo(size.width * 0.58, size.height * 0.75)
+      ..quadraticBezierTo(size.width * 0.74, size.height * 0.55, moonCenter.dx - 22, moonCenter.dy + 14)
+      ..moveTo(size.width * 0.69, size.height * 0.62)
+      ..lineTo(size.width * 0.65, size.height * 0.56);
+    canvas.drawPath(thornPath, thornPaint);
   }
 
   void _paintMatrixHacker(Canvas canvas, Size size, Color accent) {
@@ -260,6 +310,17 @@ class _HeroScenePainter extends CustomPainter {
     hexPath.close();
     canvas.drawPath(hexPath, linePaint..style = PaintingStyle.stroke);
 
+    // Telemetry radar ticks
+    final tickPaint = Paint()
+      ..strokeWidth = 1.0
+      ..color = accent.withValues(alpha: 0.30 * opacity);
+    for (int i = 0; i < 6; i++) {
+      final a = i * (math.pi / 3);
+      final p1 = hexCenter + Offset(math.cos(a) * 42, math.sin(a) * 42);
+      final p2 = hexCenter + Offset(math.cos(a) * 48, math.sin(a) * 48);
+      canvas.drawLine(p1, p2, tickPaint);
+    }
+
     // Phosphor horizontal scanlines
     for (double y = 0; y < size.height; y += 8.0) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint..color = accent.withValues(alpha: 0.05 * opacity));
@@ -267,51 +328,107 @@ class _HeroScenePainter extends CustomPainter {
   }
 
   void _paintSweetheartRomance(Canvas canvas, Size size, Color accent, Color secAccent) {
-    // Stylized delicate heart curve
-    final heartCenter = Offset(size.width * 0.82, size.height * 0.46);
-    final heartPath = Path();
-    final s = 1.2;
-    heartPath.moveTo(heartCenter.dx, heartCenter.dy + 15 * s);
-    heartPath.cubicTo(
-      heartCenter.dx - 30 * s, heartCenter.dy - 18 * s,
-      heartCenter.dx - 12 * s, heartCenter.dy - 34 * s,
-      heartCenter.dx, heartCenter.dy - 14 * s,
-    );
-    heartPath.cubicTo(
-      heartCenter.dx + 12 * s, heartCenter.dy - 34 * s,
-      heartCenter.dx + 30 * s, heartCenter.dy - 18 * s,
-      heartCenter.dx, heartCenter.dy + 15 * s,
-    );
-    final heartPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [accent.withValues(alpha: 0.35 * opacity), secAccent.withValues(alpha: 0.15 * opacity)],
-      ).createShader(Rect.fromCircle(center: heartCenter, radius: 35));
-    canvas.drawPath(heartPath, heartPaint);
-  }
-
-  void _paintPlatinumAurora(Canvas canvas, Size size, Color accent, Color secAccent) {
-    // Flowing aurora ribbons
-    final auroraPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+    // 1. Warm romantic blush ambient glow
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0.75, -0.1),
+        radius: 0.85,
         colors: [
-          accent.withValues(alpha: 0.25 * opacity),
-          secAccent.withValues(alpha: 0.20 * opacity),
+          accent.withValues(alpha: 0.35 * opacity),
+          secAccent.withValues(alpha: 0.15 * opacity),
           Colors.transparent,
         ],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), glowPaint);
 
-    final path = Path()
-      ..moveTo(0, size.height * 0.2)
-      ..quadraticBezierTo(size.width * 0.4, size.height * 0.05, size.width * 0.75, size.height * 0.35)
-      ..quadraticBezierTo(size.width * 0.9, size.height * 0.45, size.width, size.height * 0.28)
+    // 2. Twin interlocking hearts
+    void drawHeart(Offset center, double s, double angleRad, Color color) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(angleRad);
+      final p = Path();
+      p.moveTo(0, 16 * s);
+      p.cubicTo(-28 * s, -16 * s, -12 * s, -34 * s, 0, -14 * s);
+      p.cubicTo(12 * s, -34 * s, 28 * s, -16 * s, 0, 16 * s);
+      final fill = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [color.withValues(alpha: 0.50 * opacity), color.withValues(alpha: 0.20 * opacity)],
+        ).createShader(Rect.fromCircle(center: Offset.zero, radius: 30 * s));
+      canvas.drawPath(p, fill);
+      final stroke = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = color.withValues(alpha: 0.65 * opacity);
+      canvas.drawPath(p, stroke);
+      canvas.restore();
+    }
+
+    final h1 = Offset(size.width * 0.80, size.height * 0.44);
+    final h2 = Offset(size.width * 0.86, size.height * 0.50);
+    drawHeart(h1, 1.25, -0.12, accent);
+    drawHeart(h2, 0.95, 0.18, secAccent);
+
+    // 3. Floating floral lace petals
+    final petalPaint = Paint()..color = accent.withValues(alpha: 0.28 * opacity);
+    final petalOffsets = [
+      Offset(size.width * 0.62, size.height * 0.30),
+      Offset(size.width * 0.72, size.height * 0.68),
+      Offset(size.width * 0.92, size.height * 0.22),
+    ];
+    for (final pt in petalOffsets) {
+      canvas.drawOval(Rect.fromCenter(center: pt, width: 12, height: 6), petalPaint);
+    }
+  }
+
+  void _paintPlatinumAurora(Canvas canvas, Size size, Color accent, Color secAccent) {
+    // 1. Deep space backdrop with aurora curtains
+    final celestialViolet = secAccent;
+
+    // Aurora Ribbon 1: Celestial Violet
+    final p1 = Path()
+      ..moveTo(0, size.height * 0.10)
+      ..cubicTo(size.width * 0.35, size.height * 0.32, size.width * 0.65, 0, size.width, size.height * 0.22)
       ..lineTo(size.width, 0)
       ..lineTo(0, 0)
       ..close();
-    canvas.drawPath(path, auroraPaint);
+    final violetPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [celestialViolet.withValues(alpha: 0.40 * opacity), Colors.transparent],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawPath(p1, violetPaint);
+
+    // Aurora Ribbon 2: Polar Emerald / Cyan (Accent)
+    final p2 = Path()
+      ..moveTo(0, size.height * 0.25)
+      ..cubicTo(size.width * 0.30, size.height * 0.05, size.width * 0.70, size.height * 0.45, size.width, size.height * 0.15)
+      ..lineTo(size.width, 0)
+      ..lineTo(0, 0)
+      ..close();
+    final emeraldPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [accent.withValues(alpha: 0.50 * opacity), secAccent.withValues(alpha: 0.25 * opacity), Colors.transparent],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawPath(p2, emeraldPaint);
+
+    // 3. Liquid Platinum Starlight Shimmer Stars
+    final starPaint = Paint()..color = world.textPrimary.withValues(alpha: 0.85 * opacity);
+    final stars = [
+      Offset(size.width * 0.78, size.height * 0.28),
+      Offset(size.width * 0.88, size.height * 0.42),
+      Offset(size.width * 0.68, size.height * 0.18),
+      Offset(size.width * 0.92, size.height * 0.12),
+    ];
+    for (final s in stars) {
+      canvas.drawCircle(s, 1.8, starPaint);
+      canvas.drawLine(s - const Offset(4, 0), s + const Offset(4, 0), starPaint..strokeWidth = 0.8);
+      canvas.drawLine(s - const Offset(0, 4), s + const Offset(0, 4), starPaint..strokeWidth = 0.8);
+    }
   }
 
   @override

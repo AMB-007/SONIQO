@@ -6,6 +6,7 @@ import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import 'ambient_particle_layer.dart';
 import 'music_player_scope.dart';
+import 'themed_hero_scene.dart';
 
 /// Themed surface styling variants.
 enum ThemedSurfaceVariant {
@@ -159,15 +160,24 @@ class ThemedSurface extends StatelessWidget {
     }
     switch (theme.pack.id) {
       case 'synthwave_80s':
-        return theme.accent.withAlpha(120);
+        return theme.accent.withAlpha(140);
       case 'matrix_hacker':
-        return theme.accent.withAlpha(90);
+        return theme.accent.withAlpha(120);
       case 'obsidian_gold':
-        return theme.accent.withAlpha(45);
-      case 'bloodmoon_horror':
         return theme.accent.withAlpha(60);
+      case 'bloodmoon_horror':
+        return theme.accent.withAlpha(100);
       case 'platinum_aurora':
-        return (theme.secondaryAccent ?? theme.accent).withAlpha(80);
+        return (theme.secondaryAccent ?? theme.accent).withAlpha(110);
+      case 'nordic_frost':
+        return theme.accent.withAlpha(85);
+      case 'deep_ocean':
+        return theme.accent.withAlpha(80);
+      case 'midnight_jazz':
+        return theme.accentDeep.withAlpha(110);
+      case 'vintage_lofi':
+        return theme.accentDeep.withAlpha(105);
+      case 'sweetheart_romance':
       default:
         return theme.border;
     }
@@ -177,6 +187,8 @@ class ThemedSurface extends StatelessWidget {
     if (variant == ThemedSurfaceVariant.bottomNav) return 0.8;
     if (pack.id == 'synthwave_80s') return 1.2;
     if (pack.id == 'matrix_hacker') return 1.0;
+    if (pack.id == 'bloodmoon_horror') return 1.0;
+    if (pack.id == 'platinum_aurora') return 1.0;
     return 0.8;
   }
 
@@ -198,42 +210,93 @@ class ThemedSurface extends StatelessWidget {
       case 'synthwave_80s':
         return [
           BoxShadow(
-            color: theme.accent.withAlpha(40),
-            blurRadius: 10,
-            spreadRadius: -2,
+            color: theme.accent.withAlpha(50),
+            blurRadius: 12,
+            spreadRadius: -1,
             offset: const Offset(0, 2),
+          ),
+          BoxShadow(
+            color: (theme.secondaryAccent ?? theme.accent).withAlpha(30),
+            blurRadius: 8,
+            offset: const Offset(0, -1),
           ),
         ];
       case 'matrix_hacker':
         return [
           BoxShadow(
-            color: theme.accent.withAlpha(25),
-            blurRadius: 8,
+            color: theme.accent.withAlpha(35),
+            blurRadius: 10,
             offset: const Offset(0, 0),
           ),
         ];
       case 'sweetheart_romance':
         return [
           BoxShadow(
-            color: theme.accent.withAlpha(20),
-            blurRadius: 12,
+            color: theme.accent.withAlpha(22),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ];
       case 'bloodmoon_horror':
         return [
           BoxShadow(
-            color: theme.accent.withAlpha(51),
-            blurRadius: 12,
+            color: theme.accent.withAlpha(55),
+            blurRadius: 14,
             offset: const Offset(0, 2),
           ),
         ];
+      case 'platinum_aurora':
+        return [
+          BoxShadow(
+            color: theme.accent.withAlpha(40),
+            blurRadius: 12,
+            offset: const Offset(0, 2),
+          ),
+          BoxShadow(
+            color: (theme.secondaryAccent ?? theme.accent).withAlpha(35),
+            blurRadius: 10,
+            offset: const Offset(0, -1),
+          ),
+        ];
+      case 'nordic_frost':
+        return [
+          BoxShadow(
+            color: theme.accent.withAlpha(35),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ];
+      case 'deep_ocean':
+        return [
+          BoxShadow(
+            color: theme.accent.withAlpha(32),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ];
+      case 'midnight_jazz':
+        return [
+          BoxShadow(
+            color: theme.accent.withAlpha(30),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ];
+      case 'vintage_lofi':
+        return [
+          BoxShadow(
+            color: theme.accent.withAlpha(28),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ];
+      case 'obsidian_gold':
       default:
         return [
           BoxShadow(
-            color: theme.background.withAlpha(60),
+            color: theme.accent.withAlpha(25),
             blurRadius: 10,
-            offset: const Offset(0, 3),
+            offset: const Offset(0, 2),
           ),
         ];
     }
@@ -522,19 +585,37 @@ class ThemedBackground extends StatelessWidget {
 
     final showParticles = showAmbient && !isMinimal && !PerformanceMonitorService.instance.isPerfSafeMode;
 
+    final world = theme.pack.id == ThemePacks.obsidianGold.id
+        ? ThemedWorlds.obsidianGold
+        : ThemedWorlds.byId(theme.pack.id);
+
     return Container(
       color: theme.background,
       child: Stack(
         children: [
-          if (showParticles)
-            Positioned.fill(
-              child: AmbientParticleLayer(
-                world: theme.pack.id == ThemePacks.obsidianGold.id
-                    ? ThemedWorlds.obsidianGold
-                    : ThemedWorlds.byId(theme.pack.id),
-                reduceEffects: reduceEffects,
+          if (showParticles) ...[
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 240,
+              child: IgnorePointer(
+                child: ThemedHeroScene(
+                  world: world,
+                  height: 240,
+                  opacity: 0.60,
+                ),
               ),
             ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AmbientParticleLayer(
+                  world: world,
+                  reduceEffects: reduceEffects,
+                ),
+              ),
+            ),
+          ],
           child,
         ],
       ),

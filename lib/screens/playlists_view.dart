@@ -68,7 +68,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     };
 
     return ThemedBackground(
-      showAmbient: false,
+      showAmbient: true,
       child: Scaffold(
         backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(
@@ -277,7 +277,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     );
 
     return ThemedBackground(
-      showAmbient: false,
+      showAmbient: true,
       child: Scaffold(
         backgroundColor: Colors.transparent,
       appBar: PremiumAppBar(
