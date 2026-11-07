@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/performance_monitor_service.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -30,6 +31,8 @@ class _MusicMainShellState extends State<MusicMainShell> {
         final theme = context.soniqo;
         final currentSong = controller.currentSong;
         final navIndex = controller.navIndex.clamp(0, 4);
+        const screenNames = ['Home', 'Library', 'Playlists', 'Equalizer', 'Profile'];
+        PerformanceMonitorService.instance.setCurrentScreen(screenNames[navIndex]);
 
         final destinations = [
           HomeView(key: ValueKey('home_${theme.pack.id}_${theme.skinLevel.name}')),

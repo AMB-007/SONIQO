@@ -330,12 +330,17 @@ class PremiumArtwork extends StatelessWidget {
     // 1. In-memory bytes
     final effectiveBytes = artworkBytes ?? song?.artworkBytes;
     if (effectiveBytes != null && effectiveBytes.isNotEmpty) {
+      final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
+      final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
+
       content = ClipRRect(
         borderRadius: clipRadius,
         child: Image.memory(
           effectiveBytes,
           width: effectiveSize,
           height: effectiveSize,
+          cacheWidth: cacheDim,
+          cacheHeight: cacheDim,
           fit: BoxFit.cover,
           gaplessPlayback: true,
           errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),

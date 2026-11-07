@@ -584,18 +584,36 @@ class _ThemedSymbolPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    final rect = Rect.fromCenter(center: Offset(w * 0.5, h * 0.5), width: w * 0.62, height: h * 0.56);
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(w * 0.18));
-    canvas.drawRRect(rrect, strokePaint);
+    // Authentic dual looping arrows (clockwise repeat track)
+    final topTrack = Path()
+      ..moveTo(w * 0.28, h * 0.52)
+      ..lineTo(w * 0.28, h * 0.36)
+      ..arcToPoint(Offset(w * 0.40, h * 0.24), radius: Radius.circular(w * 0.12))
+      ..lineTo(w * 0.70, h * 0.24);
+    canvas.drawPath(topTrack, strokePaint);
 
-    // Arrowhead top right
+    final bottomTrack = Path()
+      ..moveTo(w * 0.72, h * 0.48)
+      ..lineTo(w * 0.72, h * 0.64)
+      ..arcToPoint(Offset(w * 0.60, h * 0.76), radius: Radius.circular(w * 0.12))
+      ..lineTo(w * 0.30, h * 0.76);
+    canvas.drawPath(bottomTrack, strokePaint);
+
+    // Arrowheads
     final fill = Paint()..color = color..style = PaintingStyle.fill;
-    final arr = Path()
-      ..moveTo(w * 0.70, h * 0.14)
-      ..lineTo(w * 0.84, h * 0.24)
-      ..lineTo(w * 0.70, h * 0.34)
+    final topArrow = Path()
+      ..moveTo(w * 0.66, h * 0.14)
+      ..lineTo(w * 0.82, h * 0.24)
+      ..lineTo(w * 0.66, h * 0.34)
       ..close();
-    canvas.drawPath(arr, fill);
+    canvas.drawPath(topArrow, fill);
+
+    final bottomArrow = Path()
+      ..moveTo(w * 0.34, h * 0.66)
+      ..lineTo(w * 0.18, h * 0.76)
+      ..lineTo(w * 0.34, h * 0.86)
+      ..close();
+    canvas.drawPath(bottomArrow, fill);
 
     if (isOne) {
       final tp = TextPainter(
@@ -603,13 +621,13 @@ class _ThemedSymbolPainter extends CustomPainter {
           text: '1',
           style: TextStyle(
             color: color,
-            fontSize: w * 0.36,
-            fontWeight: FontWeight.w800,
+            fontSize: w * 0.34,
+            fontWeight: FontWeight.w900,
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(w * 0.5 - tp.width / 2, h * 0.5 - tp.height / 2));
+      tp.paint(canvas, Offset(w * 0.50 - tp.width / 2, h * 0.50 - tp.height / 2));
     }
   }
 

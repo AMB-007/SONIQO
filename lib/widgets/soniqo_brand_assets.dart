@@ -197,11 +197,12 @@ class SoniqoWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color effectiveColor = color ?? context.soniqo.textPrimary;
+    final theme = context.soniqo;
+    final effectiveColor = color ?? theme.textPrimary;
     return Text(
       'SONIQO',
       style: TextStyle(
-        fontFamily: 'sans-serif',
+        fontFamily: theme.headingFont,
         fontSize: fontSize,
         fontWeight: fontWeight,
         letterSpacing: letterSpacing,

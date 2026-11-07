@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../services/performance_monitor_service.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import 'ambient_particle_layer.dart';
@@ -76,8 +77,8 @@ class ThemedSurface extends StatelessWidget {
         clipBehavior: clipContent ? Clip.antiAlias : Clip.none,
         child: Stack(
           children: [
-            // Procedural Texture Layer (Full World only)
-            if (!isMinimal)
+            // Procedural Texture Layer (Full World only and not in Perf Safe Mode)
+            if (!isMinimal && !PerformanceMonitorService.instance.isPerfSafeMode)
               Positioned.fill(
                 child: RepaintBoundary(
                   child: CustomPaint(
@@ -515,12 +516,17 @@ class ThemedBackground extends StatelessWidget {
       final controller = MusicPlayerScope.read(context);
       reduceEffects = controller.reduceMotion || controller.isEffectiveLiteQuality;
     } catch (_) {}
+    if (PerformanceMonitorService.instance.isPerfSafeMode) {
+      reduceEffects = true;
+    }
+
+    final showParticles = showAmbient && !isMinimal && !PerformanceMonitorService.instance.isPerfSafeMode;
 
     return Container(
       color: theme.background,
       child: Stack(
         children: [
-          if (showAmbient && !isMinimal)
+          if (showParticles)
             Positioned.fill(
               child: AmbientParticleLayer(
                 world: theme.pack.id == ThemePacks.obsidianGold.id

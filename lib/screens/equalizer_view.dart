@@ -58,6 +58,7 @@ class _EqualizerViewState extends State<EqualizerView>
         final activePreset = _eq.currentPreset;
 
         return ThemedBackground(
+          showAmbient: false,
           child: Scaffold(
             backgroundColor: Colors.transparent,
           appBar: PremiumAppBar(

@@ -38,6 +38,7 @@ class HomeView extends StatelessWidget {
     final theme = context.soniqo;
 
     return ThemedBackground(
+      showAmbient: false,
       child: Scaffold(
         backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -58,10 +59,11 @@ class HomeView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SoniqoWordmark(
+                  SoniqoWordmark(
                     fontSize: 16,
                     letterSpacing: 3.5,
                     fontWeight: FontWeight.w800,
+                    color: theme.textPrimary,
                   ),
                   Text(
                     greeting,
@@ -507,10 +509,8 @@ class HomeView extends StatelessWidget {
     Song song,
   ) {
     final isPlaying = controller.isPlaying;
-    final pos = controller.currentPosition;
     final dur = controller.currentDuration > Duration.zero ? controller.currentDuration : song.duration;
     final theme = context.soniqo;
-    final progress = dur.inMilliseconds > 0 ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0) : 0.0;
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -543,13 +543,18 @@ class HomeView extends StatelessWidget {
                   ),
                 ),
                 if (dur > Duration.zero)
-                  Text(
-                    '${_formatDuration(pos)} / ${_formatDuration(dur)}',
-                    style: TextStyle(
-                      color: theme.textSecondary,
-                      fontSize: 11,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                  ValueListenableBuilder<Duration>(
+                    valueListenable: controller.positionNotifier,
+                    builder: (context, livePos, _) {
+                      return Text(
+                        '${_formatDuration(livePos)} / ${_formatDuration(dur)}',
+                        style: TextStyle(
+                          color: theme.textSecondary,
+                          fontSize: 11,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      );
+                    },
                   ),
               ],
             ),
@@ -601,14 +606,22 @@ class HomeView extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 2.5,
-                backgroundColor: theme.surface,
-                valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
-              ),
+            ValueListenableBuilder<Duration>(
+              valueListenable: controller.positionNotifier,
+              builder: (context, livePos, _) {
+                final liveProg = dur.inMilliseconds > 0
+                    ? (livePos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
+                    : 0.0;
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: liveProg,
+                    minHeight: 2.5,
+                    backgroundColor: theme.surface,
+                    valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
+                  ),
+                );
+              },
             ),
           ],
         ),

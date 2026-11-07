@@ -125,7 +125,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   // Fine-grained position notifier for 60fps sliders without whole-screen rebuilds
   final ValueNotifier<Duration> positionNotifier = ValueNotifier<Duration>(Duration.zero);
-  int _lastUiPositionNotifyMs = 0;
 
   String _onRecentsCleared = 'pauseAndRemember';
   String get onRecentsCleared => _onRecentsCleared;
@@ -576,11 +575,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         _lastSavedPositionSec = pos.inSeconds;
         savePlaybackStateImmediate();
       }
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
-      if (nowMs - _lastUiPositionNotifyMs >= 80) {
-        _lastUiPositionNotifyMs = nowMs;
-        notifyListeners();
-      }
     };
 
     _audioService.onDurationChanged = (dur) {
@@ -834,8 +828,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     return 'All Songs';
   }
 
+  List<Song>? _cachedFilteredSongs;
+
   /// Filtered, smart-evaluated, searched, and sorted songs for the library view.
+  /// Memoized to avoid O(N log N) re-sorting 1,172 songs on every UI frame.
   List<Song> get filteredSongs {
+    if (_cachedFilteredSongs != null) {
+      return _cachedFilteredSongs!;
+    }
     var result = List<Song>.from(_songs);
 
     // 1. Smart playlist evaluation
@@ -910,7 +910,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         break;
     }
 
-    return result;
+    _cachedFilteredSongs = List.unmodifiable(result);
+    return _cachedFilteredSongs!;
   }
 
   // =========================================================================
@@ -2386,6 +2387,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void notifyListeners() {
+    _cachedFilteredSongs = null;
     if (!_isDisposed) {
       super.notifyListeners();
     }

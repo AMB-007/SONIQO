@@ -8,6 +8,7 @@ import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
 import '../services/ambient_sound_service.dart';
+import '../services/performance_monitor_service.dart';
 import '../theme/theme_manager.dart';
 import '../theme/themed_worlds.dart';
 import '../utils/dominant_color.dart';
@@ -75,6 +76,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     )..repeat(reverse: true);
+    PerformanceMonitorService.instance.setCurrentScreen('Now Playing');
   }
 
   @override

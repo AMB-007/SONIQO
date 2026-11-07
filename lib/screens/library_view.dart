@@ -78,6 +78,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         }
       },
       child: ThemedBackground(
+        showAmbient: false,
         child: Scaffold(
           backgroundColor: Colors.transparent,
         appBar: PreferredSize(
@@ -331,6 +332,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         controller: _songsScrollController,
         physics: const BouncingScrollPhysics(),
         itemExtent: 72.0,
+        addRepaintBoundaries: true,
         padding: const EdgeInsets.symmetric(vertical: 6),
         itemCount: songs.length,
         itemBuilder: (context, idx) {

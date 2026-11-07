@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
 import '../services/artwork_cache_service.dart';
 import '../services/local_database_service.dart';
+import '../services/performance_monitor_service.dart';
 import '../services/permission_service.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/music_player_scope.dart';
@@ -11,6 +12,7 @@ import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/soniqo_brand_assets.dart';
 import 'duplicates_tool_view.dart';
+import 'performance_log_view.dart';
 import 'theme_gallery_view.dart';
 
 /// Application Settings view providing full local control over playback, library,
@@ -29,6 +31,8 @@ class _SettingsViewState extends State<SettingsView> {
   bool _pauseOnHeadphoneDisconnect = true;
   bool _duckOnCall = true;
   String _cacheSizeStr = 'Checking...';
+  int _devTapCount = 0;
+  bool _isDeveloperModeUnlocked = false;
 
   @override
   void initState() {
@@ -770,44 +774,112 @@ class _SettingsViewState extends State<SettingsView> {
           ),
           const SizedBox(height: 18),
 
-          // 4. Developer Diagnostics
-          const PremiumSectionHeader(title: 'Developer Diagnostics'),
-          Container(
-            decoration: BoxDecoration(
-              color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: theme.border, width: 0.8),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  SwitchListTile.adaptive(
-                    value: controller.showPerformanceOverlay,
-                    activeThumbColor: theme.onAccent,
-                    activeTrackColor: theme.accent.withAlpha(120),
-                    inactiveThumbColor: theme.textDisabled,
-                    inactiveTrackColor: theme.surface,
-                    title: Text(
-                      'Performance Overlay',
-                      style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+          // 4. Developer Diagnostics (Unlocked by tapping version 7 times)
+          if (_isDeveloperModeUnlocked || controller.showPerformanceOverlay || PerformanceMonitorService.instance.isMonitoring) ...[
+            const PremiumSectionHeader(title: 'Developer Diagnostics'),
+            Container(
+              decoration: BoxDecoration(
+                color: theme.surfaceRaised,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: theme.border, width: 0.8),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    SwitchListTile.adaptive(
+                      value: controller.showPerformanceOverlay,
+                      activeThumbColor: theme.onAccent,
+                      activeTrackColor: theme.accent.withAlpha(120),
+                      inactiveThumbColor: theme.textDisabled,
+                      inactiveTrackColor: theme.surface,
+                      title: Text(
+                        'Performance Overlay',
+                        style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        'Display real-time GPU rasterizer & UI thread frame timing graphs (target <16ms)',
+                        style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                      ),
+                      onChanged: (val) {
+                        controller.setShowPerformanceOverlay(val);
+                        setState(() {});
+                      },
                     ),
-                    subtitle: Text(
-                      'Display real-time GPU rasterizer & UI thread frame timing graphs (target <16ms)',
-                      style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                    const Divider(height: 1),
+                    ListenableBuilder(
+                      listenable: PerformanceMonitorService.instance,
+                      builder: (context, _) {
+                        final monitor = PerformanceMonitorService.instance;
+                        return Column(
+                          children: [
+                            SwitchListTile.adaptive(
+                              value: monitor.isMonitoring,
+                              activeThumbColor: theme.onAccent,
+                              activeTrackColor: theme.accent.withAlpha(120),
+                              inactiveThumbColor: theme.textDisabled,
+                              inactiveTrackColor: theme.surface,
+                              title: Text(
+                                'Frame Monitor',
+                                style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: Text(
+                                'Sample SchedulerBinding frame timings in 5-minute rolling window',
+                                style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                              ),
+                              onChanged: (_) {
+                                monitor.toggleMonitoring();
+                              },
+                            ),
+                            const Divider(height: 1),
+                            SwitchListTile.adaptive(
+                              value: monitor.isPerfSafeMode,
+                              activeThumbColor: theme.onAccent,
+                              activeTrackColor: theme.accent.withAlpha(120),
+                              inactiveThumbColor: theme.textDisabled,
+                              inactiveTrackColor: theme.surface,
+                              title: Text(
+                                'Performance Safe Mode',
+                                style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: Text(
+                                'Disable particles, shaders, tilt and blur to isolate UI raster vs data lag',
+                                style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                              ),
+                              onChanged: (val) {
+                                monitor.setPerfSafeMode(val);
+                              },
+                            ),
+                          ],
+                        );
+                      },
                     ),
-                    onChanged: (val) {
-                      controller.setShowPerformanceOverlay(val);
-                      setState(() {});
-                    },
-                  ),
-                ],
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(Icons.analytics_rounded, color: theme.accent),
+                      title: Text(
+                        'Performance Telemetry Log',
+                        style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        'View per-screen frame tables, p90/p99 latency, and export report',
+                        style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                      ),
+                      trailing: Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const PerformanceLogView()),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 18),
+            const SizedBox(height: 18),
+          ],
 
           // 5. About SONIQO
           const PremiumSectionHeader(title: 'About'),
@@ -836,26 +908,60 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     ),
                     const SizedBox(width: 14),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'SONIQO Mobile',
-                          style: TextStyle(
-                            color: theme.textPrimary,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () {
+                          setState(() {
+                            _devTapCount++;
+                            if (_devTapCount >= 7) {
+                              if (!_isDeveloperModeUnlocked) {
+                                _isDeveloperModeUnlocked = true;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Developer diagnostics unlocked!'),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            } else if (_devTapCount >= 3) {
+                              final remaining = 7 - _devTapCount;
+                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Tap $remaining more times to unlock Developer Diagnostics.'),
+                                  duration: const Duration(milliseconds: 600),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'SONIQO Mobile',
+                                style: TextStyle(
+                                  color: theme.textPrimary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Version 2.0 (${ThemeManager.instance.activeWorld.displayName})',
+                                style: TextStyle(
+                                  color: theme.textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Version 2.0 (${ThemeManager.instance.activeWorld.displayName})',
-                          style: TextStyle(
-                            color: theme.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
