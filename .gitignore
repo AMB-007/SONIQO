@@ -3,6 +3,7 @@
 *.log
 *.pyc
 *.swp
+just_audio_cache/
 .DS_Store
 .atom/
 .build/
