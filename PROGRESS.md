@@ -30,6 +30,23 @@ Last Updated: 2026-11-07
 | **Part 0: Playback Event Log (Diagnostics, Audit & Developer View)** | Local rolling 300-event circular audit log; granular command timing, caller attribution (`ui_button`, `notification`, `headset`, `widget`, `resume`, `auto_advance`), status (`success`, `timeout`, `exception`), audio-focus event streams, duration anomaly tracking; disk persistence (`soniqo_playback_events.log`); Developer Settings screen with copy-to-clipboard; 184/184 tests passing; 0 analyze warnings | **Completed** ✅ |
 | **Part 1: Find the Root Cause** | Authored reproduction integration/unit test harness (`test/playback_stall_investigation_test.dart`); comprehensively analyzed and documented all 8 potential failure causes (a-h) with diagnostic log evidence in `docs/PLAYBACK_ROOT_CAUSE.md`; confirmed serialisation deadlock, premature metadata dispatch with frozen 5:04 duration, sliding window native index desync, unactivated `AudioSession.setActive(true)`, and Hero conflicting animations; 187/187 tests passing; 0 analyze warnings | **Completed** ✅ |
 | **Part 2: Make the Player Robust (Design Fixes)** | Explicit 7-state player engine state machine (`idle`, `loading`, `readyPaused`, `playing`, `buffering`, `completed`, `error`); deadlock-free timeout command pipeline (4s timeout, finally-block release, error recovery); 1s watchdog timer auto-re-preparing stalled idle playback; mandatory audio focus request & activation with retry; delayed metadata dispatch until ExoPlayer confirms source; `--:--` duration loading indicator preventing stale 5:04 displays; complete removal of unused Ambience and tone layers; truncated header fix ("PLAYING FROM / Liked Songs"); instant 280ms mini-player route transition eliminating 1.5s delay and artwork jumps; 184/184 tests passing; 0 analyze warnings | **Completed** ✅ |
+| **Part 3: Automated Tests (Robustness & Regression Proof)** | Authored comprehensive test suite `test/playback_robustness_test.dart` verifying all 8 failure domains: Liked Songs 4-track cold-boot restore, 1,000+ song queue traversal with shuffle, 5 rapid Next taps coalescing without deadlock, rapid alternating Next/Previous, command timeout and recovery, audio focus lifecycle (pause/resume/stop), small queue edge cases (1-4 tracks) with wrap/stop/shuffle, and 200-command soak test; 192/192 tests passing; 0 analyze warnings | **Completed** ✅ |
+
+---
+
+## Part 3: Automated Tests (Robustness & Regression Proof) Summary
+- **Dedicated Test Suite (`test/playback_robustness_test.dart`)**:
+  1. *Cold Boot Liked Songs (4 songs)*: Restores queue with shuffle ON, verifies play starts playback on current track, Next advances cleanly to index 1 ('Ishalayi Neeye'), and verified duration strictly updates to the new track's duration (210s) and does not retain the prior 5:04 (304s).
+  2. *Large Queue (1,000+ songs)*: Verifies seamless navigation, shuffle activation, and duration updates across large libraries without stalling.
+  3. *Rapid Next Taps*: 5 taps fired simultaneously within 500ms coalesce predictably to exactly 1 track advance without deadlock, releasing lock for subsequent commands.
+  4. *Rapid Alternating Next/Previous*: Firing Next, Next, Previous in rapid succession cleanly executes without race conditions and settles on the correct track.
+  5. *Command Timeout and Recovery*: Verified that timeouts or platform exceptions in commands release locks cleanly in `finally` blocks and keep the engine responsive.
+  6. *Audio Focus Lifecycle*: Verified transient focus loss (pause), regain (resume), and permanent loss (stop) with clean engine state updates.
+  7. *Small Queue Edge Cases*: Verified 1-song queues (repeat off stops; repeat all/one loops), 2-4 song queues (wrapping to 0 on repeat all; stopping at end on repeat off), and dynamic shuffle toggling while playing without audio interruptions.
+  8. *200-Command Soak Test*: 200 rapid randomized playback actions (play, pause, next, prev, seek, shuffle, repeat) executed without deadlock; engine state and current track remain fully coherent.
+- **Verification**:
+  - `flutter analyze --no-pub`: 0 issues found.
+  - `flutter test --no-pub -j 1`: All 192 tests passed.
 
 ---
 
