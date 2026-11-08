@@ -12,14 +12,14 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   static SoniqoAudioHandler? instance;
 
   // External action handlers wired to AudioPlayerService
-  Future<void> Function()? onPlay;
-  Future<void> Function()? onPause;
-  Future<void> Function()? onStop;
-  Future<void> Function(Duration position)? onSeek;
-  Future<void> Function()? onSkipToNext;
-  Future<void> Function()? onSkipToPrevious;
-  Future<void> Function(bool enabled)? onSetShuffle;
-  Future<void> Function(AudioServiceRepeatMode mode)? onSetRepeatMode;
+  Future<void> Function({String caller})? onPlay;
+  Future<void> Function({String caller})? onPause;
+  Future<void> Function({String caller})? onStop;
+  Future<void> Function(Duration position, {String caller})? onSeek;
+  Future<void> Function({String caller})? onSkipToNext;
+  Future<void> Function({String caller})? onSkipToPrevious;
+  Future<void> Function(bool enabled, {String caller})? onSetShuffle;
+  Future<void> Function(AudioServiceRepeatMode mode, {String caller})? onSetRepeatMode;
   Future<void> Function({required bool keepPlaying})? onTaskRemovedCallback;
 
   SoniqoAudioHandler() {
@@ -181,23 +181,23 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   }
 
   @override
-  Future<void> play() async {
+  Future<void> play({String caller = 'notification'}) async {
     if (onPlay != null) {
-      await onPlay!();
+      await onPlay!(caller: caller);
     }
   }
 
   @override
-  Future<void> pause() async {
+  Future<void> pause({String caller = 'notification'}) async {
     if (onPause != null) {
-      await onPause!();
+      await onPause!(caller: caller);
     }
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop({String caller = 'notification'}) async {
     if (onStop != null) {
-      await onStop!();
+      await onStop!(caller: caller);
     }
     playbackState.add(
       playbackState.value.copyWith(
@@ -208,38 +208,38 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   }
 
   @override
-  Future<void> seek(Duration position) async {
+  Future<void> seek(Duration position, {String caller = 'notification'}) async {
     if (onSeek != null) {
-      await onSeek!(position);
+      await onSeek!(position, caller: caller);
     }
   }
 
   @override
-  Future<void> skipToNext() async {
+  Future<void> skipToNext({String caller = 'notification'}) async {
     if (onSkipToNext != null) {
-      await onSkipToNext!();
+      await onSkipToNext!(caller: caller);
     }
   }
 
   @override
-  Future<void> skipToPrevious() async {
+  Future<void> skipToPrevious({String caller = 'notification'}) async {
     if (onSkipToPrevious != null) {
-      await onSkipToPrevious!();
+      await onSkipToPrevious!(caller: caller);
     }
   }
 
   @override
-  Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode) async {
+  Future<void> setShuffleMode(AudioServiceShuffleMode shuffleMode, {String caller = 'notification'}) async {
     final enabled = shuffleMode != AudioServiceShuffleMode.none;
     if (onSetShuffle != null) {
-      await onSetShuffle!(enabled);
+      await onSetShuffle!(enabled, caller: caller);
     }
   }
 
   @override
-  Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode) async {
+  Future<void> setRepeatMode(AudioServiceRepeatMode repeatMode, {String caller = 'notification'}) async {
     if (onSetRepeatMode != null) {
-      await onSetRepeatMode!(repeatMode);
+      await onSetRepeatMode!(repeatMode, caller: caller);
     }
   }
 
@@ -260,8 +260,8 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     }
 
     if (!keepPlaying) {
-      await pause();
-      await stop();
+      await pause(caller: 'task_removed');
+      await stop(caller: 'task_removed');
     }
 
     await super.onTaskRemoved();
@@ -272,16 +272,16 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     switch (button) {
       case MediaButton.media:
         if (playbackState.value.playing) {
-          await pause();
+          await pause(caller: 'headset');
         } else {
-          await play();
+          await play(caller: 'headset');
         }
         break;
       case MediaButton.next:
-        await skipToNext();
+        await skipToNext(caller: 'headset');
         break;
       case MediaButton.previous:
-        await skipToPrevious();
+        await skipToPrevious(caller: 'headset');
         break;
     }
   }

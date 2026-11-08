@@ -13,6 +13,7 @@ import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/soniqo_brand_assets.dart';
 import 'duplicates_tool_view.dart';
 import 'performance_log_view.dart';
+import 'playback_log_view.dart';
 import 'theme_gallery_view.dart';
 
 /// Application Settings view providing full local control over playback, library,
@@ -871,6 +872,24 @@ class _SettingsViewState extends State<SettingsView> {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const PerformanceLogView()),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(Icons.history_rounded, color: theme.accent),
+                      title: Text(
+                        'Playback Event Log',
+                        style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        'Inspect last 300 playback commands, callers, durations, errors & copy log',
+                        style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                      ),
+                      trailing: Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const PlaybackLogView()),
                         );
                       },
                     ),

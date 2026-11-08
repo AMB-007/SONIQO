@@ -125,7 +125,7 @@ void main() {
       final player = AudioPlayerService();
       player.setQueue(testSongs, initialIndex: 0);
 
-      handler.onSkipToNext = () => player.playNext(caller: 'notification');
+      handler.onSkipToNext = ({String caller = 'notification'}) => player.playNext(caller: caller);
 
       final trackChanges = <String>[];
       player.onCurrentSongChanged = (song) {

@@ -76,21 +76,21 @@ class AudioPlayerService {
   SoniqoAudioHandler? _getAudioHandler() {
     final handler = SoniqoAudioHandler.instance;
     if (handler != null && handler.onPlay == null) {
-      handler.onPlay = resume;
-      handler.onPause = pause;
-      handler.onStop = stop;
-      handler.onSeek = seek;
-      handler.onSkipToNext = () => playNext(caller: 'notification_media_action');
-      handler.onSkipToPrevious = () => playPrevious(caller: 'notification_media_action');
-      handler.onSetShuffle = (enable) async => setShuffle(enable);
-      handler.onSetRepeatMode = (audioMode) async {
+      handler.onPlay = ({String caller = 'notification'}) => resume(caller: caller);
+      handler.onPause = ({String caller = 'notification'}) => pause(caller: caller);
+      handler.onStop = ({String caller = 'notification'}) => stop(caller: caller);
+      handler.onSeek = (position, {String caller = 'notification'}) => seek(position, caller: caller);
+      handler.onSkipToNext = ({String caller = 'notification'}) => playNext(caller: caller);
+      handler.onSkipToPrevious = ({String caller = 'notification'}) => playPrevious(caller: caller);
+      handler.onSetShuffle = (enable, {String caller = 'notification'}) async => setShuffle(enable, caller: caller);
+      handler.onSetRepeatMode = (audioMode, {String caller = 'notification'}) async {
         final mode = switch (audioMode) {
           AudioServiceRepeatMode.none => PlaybackRepeatMode.off,
           AudioServiceRepeatMode.all => PlaybackRepeatMode.all,
           AudioServiceRepeatMode.one => PlaybackRepeatMode.one,
           _ => PlaybackRepeatMode.off,
         };
-        setRepeatMode(mode);
+        setRepeatMode(mode, caller: caller);
       };
       handler.onTaskRemovedCallback = ({required bool keepPlaying}) async =>
           onTaskRemoved?.call(keepPlaying: keepPlaying);
@@ -154,9 +154,19 @@ class AudioPlayerService {
     try {
       final session = await AudioSession.instance;
       await session.configure(const AudioSessionConfiguration.music());
+      PlaybackDiagnosticsService.instance.recordAudioFocus(
+        focusState: 'session_configured',
+        details: 'configured_music_preset',
+      );
 
       // Handle interruptions (calls, navigation prompts)
       session.interruptionEventStream.listen((event) {
+        PlaybackDiagnosticsService.instance.recordAudioFocus(
+          focusState: event.begin
+              ? (event.type == AudioInterruptionType.duck ? 'interrupted_duck' : 'interrupted_pause')
+              : (event.type == AudioInterruptionType.duck ? 'resumed_duck_end' : 'resumed_pause_end'),
+          details: 'begin=${event.begin} type=${event.type.name}',
+        );
         if (event.begin) {
           switch (event.type) {
             case AudioInterruptionType.duck:
@@ -164,7 +174,7 @@ class AudioPlayerService {
               break;
             case AudioInterruptionType.pause:
             case AudioInterruptionType.unknown:
-              pause();
+              pause(caller: 'audio_focus_interruption');
               break;
           }
         } else {
@@ -173,7 +183,7 @@ class AudioPlayerService {
               _player.setVolume(_volume);
               break;
             case AudioInterruptionType.pause:
-              resume();
+              resume(caller: 'audio_focus_resumed');
               break;
             case AudioInterruptionType.unknown:
               break;
@@ -183,10 +193,18 @@ class AudioPlayerService {
 
       // Automatically pause when headphones are disconnected (becoming noisy)
       session.becomingNoisyEventStream.listen((_) {
-        pause();
+        PlaybackDiagnosticsService.instance.recordAudioFocus(
+          focusState: 'noisy_paused',
+          details: 'headset_disconnected',
+        );
+        pause(caller: 'headset_becoming_noisy');
       });
     } catch (e) {
       debugPrint('[AudioPlayerService] AudioSession setup notice: $e');
+      PlaybackDiagnosticsService.instance.recordAudioFocus(
+        focusState: 'session_setup_error',
+        details: e.toString(),
+      );
     }
   }
 
@@ -211,7 +229,7 @@ class AudioPlayerService {
       _syncNotificationState();
 
       PlaybackDiagnosticsService.instance.recordEvent(
-        eventType: playing ? 'playback_active' : 'playback_paused',
+        eventType: 'player_state',
         processingState: processingState.name,
         isPlaying: _isPlaying,
         position: _position,
@@ -227,7 +245,7 @@ class AudioPlayerService {
       _lastError = 'Playback stream notice: $err';
       debugPrint('[AudioPlayerService] Stream error: $err');
       PlaybackDiagnosticsService.instance.recordEvent(
-        eventType: 'stream_error',
+        eventType: 'error',
         sanitizedErrorMessage: err.toString(),
         errorCategory: 'stream_listener_error',
       );
@@ -248,10 +266,24 @@ class AudioPlayerService {
       }
     }, onError: (err) {
       debugPrint('[AudioPlayerService] Position error: $err');
+      PlaybackDiagnosticsService.instance.recordEvent(
+        eventType: 'error',
+        sanitizedErrorMessage: err.toString(),
+        errorCategory: 'position_stream_error',
+      );
     });
 
     _durationSub = _player.durationStream.listen((dur) {
       if (dur != null && dur > Duration.zero) {
+        if (currentSong != null && currentSong!.duration > Duration.zero && (dur - currentSong!.duration).abs() > const Duration(seconds: 30)) {
+          PlaybackDiagnosticsService.instance.recordDurationAnomaly(
+            trackId: currentSong!.id,
+            trackTitle: currentSong!.title,
+            observedDuration: dur,
+            expectedDuration: currentSong!.duration,
+            reason: 'player_duration_differs_from_metadata',
+          );
+        }
         _duration = dur;
         onDurationChanged?.call(_duration);
         _syncNotificationState();
@@ -261,6 +293,11 @@ class AudioPlayerService {
       }
     }, onError: (err) {
       debugPrint('[AudioPlayerService] Duration error: $err');
+      PlaybackDiagnosticsService.instance.recordEvent(
+        eventType: 'error',
+        sanitizedErrorMessage: err.toString(),
+        errorCategory: 'duration_stream_error',
+      );
     });
 
     _bufferedSub = _player.bufferedPositionStream.listen((_) {
@@ -292,10 +329,14 @@ class AudioPlayerService {
         _queueIndex++;
         final nextSong = _queue[_queueIndex];
 
-        PlaybackDiagnosticsService.instance.logAuditAction(
-          'gapless_native_advance',
-          'advanced naturally to queue index $_queueIndex',
-          details: nextSong.title,
+        PlaybackDiagnosticsService.instance.recordEvent(
+          eventType: 'index_change',
+          caller: 'auto_advance_gapless',
+          trackId: nextSong.id,
+          trackTitle: nextSong.title,
+          queueIndex: _queueIndex,
+          queueLength: _queue.length,
+          details: 'native_index=$index',
         );
 
         onTrackCompleted?.call();
@@ -316,6 +357,12 @@ class AudioPlayerService {
           }
         }
       }
+    }, onError: (err) {
+      PlaybackDiagnosticsService.instance.recordEvent(
+        eventType: 'error',
+        sanitizedErrorMessage: err.toString(),
+        errorCategory: 'currentIndex_stream_error',
+      );
     });
 
     _player.setVolume(_volume).catchError((_) {});
@@ -368,6 +415,7 @@ class AudioPlayerService {
     List<Song>? originalQueueContext,
     Duration? initialPosition,
     bool preserveQueueOrder = false,
+    String caller = 'restore',
   }) async {
     return playSong(
       song,
@@ -376,6 +424,7 @@ class AudioPlayerService {
       autoPlay: false,
       initialPosition: initialPosition,
       preserveQueueOrder: preserveQueueOrder,
+      caller: caller,
     );
   }
 
@@ -388,13 +437,17 @@ class AudioPlayerService {
     bool autoPlay = true,
     Duration? initialPosition,
     bool preserveQueueOrder = false,
+    String caller = 'unknown',
   }) async {
+    final sw = Stopwatch()..start();
     final opId = PlaybackDiagnosticsService.instance.nextOperationId();
     final requestId = ++_currentPlayRequestId;
     _lastError = null;
 
     PlaybackDiagnosticsService.instance.recordEvent(
       eventType: autoPlay ? 'play_requested' : 'prepare_requested',
+      caller: caller,
+      command: autoPlay ? 'play' : 'prepare',
       trackId: song.id,
       trackTitle: song.title,
       sourceType: song.hasFile ? 'file' : (song.isDemo ? 'demo' : 'stub'),
@@ -448,12 +501,15 @@ class AudioPlayerService {
 
       if (audioSource == null) {
         _lastError = 'Audio source could not be resolved for "${song.title}".';
-        PlaybackDiagnosticsService.instance.recordEvent(
-          eventType: 'source_validation_failed',
+        sw.stop();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: autoPlay ? 'play' : 'prepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'source_validation_failed',
           trackId: song.id,
           trackTitle: song.title,
-          sanitizedErrorMessage: _lastError,
-          operationId: opId,
+          errorMessage: _lastError,
         );
         onError?.call(_lastError!);
         return false;
@@ -461,6 +517,15 @@ class AudioPlayerService {
 
       // 3. Check for race condition before expensive source load
       if (requestId != _currentPlayRequestId) {
+        sw.stop();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: autoPlay ? 'play' : 'prepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'superseded_before_load',
+          trackId: song.id,
+          trackTitle: song.title,
+        );
         return false;
       }
 
@@ -530,6 +595,15 @@ class AudioPlayerService {
 
       // 4. Re-check race condition before triggering playback
       if (requestId != _currentPlayRequestId) {
+        sw.stop();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: autoPlay ? 'play' : 'prepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'superseded_after_load',
+          trackId: song.id,
+          trackTitle: song.title,
+        );
         return false;
       }
 
@@ -538,41 +612,59 @@ class AudioPlayerService {
         await _player.play();
         _syncNotificationState();
 
-        PlaybackDiagnosticsService.instance.recordEvent(
-          eventType: 'playback_started',
+        sw.stop();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: 'play',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'success',
           trackId: song.id,
           trackTitle: song.title,
-          duration: _duration,
-          operationId: opId,
+          details: 'dur=${_duration.inSeconds}s pos=${_position.inSeconds}s',
         );
       } else {
         _isPlaying = false;
         onStateChanged?.call(false);
         _syncNotificationState();
 
-        PlaybackDiagnosticsService.instance.recordEvent(
-          eventType: 'playback_prepared_paused',
+        sw.stop();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: 'prepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'success',
           trackId: song.id,
           trackTitle: song.title,
-          duration: _duration,
-          position: _position,
-          operationId: opId,
+          details: 'dur=${_duration.inSeconds}s pos=${_position.inSeconds}s',
         );
       }
 
       _consecutiveErrorCount = 0;
       return true;
     } catch (e) {
-      if (requestId != _currentPlayRequestId) return false;
+      sw.stop();
+      if (requestId != _currentPlayRequestId) {
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: autoPlay ? 'play' : 'prepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'superseded_during_error',
+          trackId: song.id,
+          trackTitle: song.title,
+        );
+        return false;
+      }
 
       // Cleanly ignore abortions caused by rapid track selection
       final errStr = e.toString().toLowerCase();
       if (errStr.contains('interrupted') || errStr.contains('abort')) {
-        PlaybackDiagnosticsService.instance.recordEvent(
-          eventType: 'playback_interrupted',
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: autoPlay ? 'play' : 'prepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'interrupted',
           trackId: song.id,
           trackTitle: song.title,
-          operationId: opId,
         );
         return false;
       }
@@ -587,6 +679,14 @@ class AudioPlayerService {
         _duration = song.duration > Duration.zero ? song.duration : const Duration(seconds: 120);
         _consecutiveErrorCount = 0;
         onStateChanged?.call(autoPlay);
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: autoPlay ? 'play' : 'prepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'success_test_shim',
+          trackId: song.id,
+          trackTitle: song.title,
+        );
         return true;
       }
 
@@ -595,13 +695,14 @@ class AudioPlayerService {
       _isPlaying = false;
       onStateChanged?.call(false);
 
-      PlaybackDiagnosticsService.instance.recordEvent(
-        eventType: 'playback_error',
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: autoPlay ? 'play' : 'prepare',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'exception',
         trackId: song.id,
         trackTitle: song.title,
-        sanitizedErrorMessage: e.toString(),
-        errorCategory: 'source_load_error',
-        operationId: opId,
+        errorMessage: e.toString(),
       );
 
       onError?.call('Could not play "${song.title}". Format may be unsupported or file moved.');
@@ -610,7 +711,7 @@ class AudioPlayerService {
       if (_consecutiveErrorCount < 2 && _queue.length > 1) {
         Future.microtask(() => playNext(caller: 'error_recovery'));
       } else {
-        stop();
+        stop(caller: 'error_recovery_stopped');
         _consecutiveErrorCount = 0;
       }
       return false;
@@ -723,7 +824,8 @@ class AudioPlayerService {
     ));
   }
 
-  Future<void> pause() async {
+  Future<void> pause({String caller = 'unknown'}) async {
+    final sw = Stopwatch()..start();
     try {
       _isPlaying = false;
       onStateChanged?.call(false);
@@ -731,7 +833,26 @@ class AudioPlayerService {
       await _player.pause();
       _isPlaying = false;
       _syncNotificationState();
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'pause',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+      );
     } catch (e) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'pause',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'exception',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+        errorMessage: e.toString(),
+      );
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
         _isPlaying = false;
         onStateChanged?.call(false);
@@ -743,10 +864,20 @@ class AudioPlayerService {
     }
   }
 
-  Future<void> resume() async {
+  Future<void> resume({String caller = 'unknown'}) async {
+    final sw = Stopwatch()..start();
     try {
       if (_player.processingState == ProcessingState.idle && currentSong != null) {
-        await playSong(currentSong!, queueContext: _queue);
+        final ok = await playSong(currentSong!, queueContext: _queue, caller: caller);
+        sw.stop();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: 'resume_reprepare',
+          caller: caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: ok ? 'success' : 'failed',
+          trackId: currentSong?.id,
+          trackTitle: currentSong?.title,
+        );
         return;
       }
       if (currentSong != null) {
@@ -754,7 +885,26 @@ class AudioPlayerService {
       }
       await _player.play();
       _syncNotificationState();
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'resume',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+      );
     } catch (e) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'resume',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'exception',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+        errorMessage: e.toString(),
+      );
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
         _isPlaying = true;
         onStateChanged?.call(true);
@@ -766,7 +916,8 @@ class AudioPlayerService {
     }
   }
 
-  Future<void> stop() async {
+  Future<void> stop({String caller = 'unknown'}) async {
+    final sw = Stopwatch()..start();
     try {
       await _player.stop();
       _isPlaying = false;
@@ -774,13 +925,29 @@ class AudioPlayerService {
       onStateChanged?.call(false);
       onPositionChanged?.call(Duration.zero);
       _syncNotificationState();
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'stop',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success',
+      );
     } catch (e) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'stop',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'exception',
+        errorMessage: e.toString(),
+      );
       _lastError = e.toString();
       onError?.call(_lastError!);
     }
   }
 
-  Future<void> seek(Duration position) async {
+  Future<void> seek(Duration position, {String caller = 'unknown'}) async {
+    final sw = Stopwatch()..start();
     try {
       final safeTarget = position < Duration.zero
           ? Duration.zero
@@ -789,7 +956,23 @@ class AudioPlayerService {
       _position = safeTarget;
       onPositionChanged?.call(safeTarget);
       _syncNotificationState();
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'seek',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success',
+        details: 'target=${safeTarget.inMilliseconds}ms',
+      );
     } catch (e) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'seek',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'exception',
+        errorMessage: e.toString(),
+      );
       _lastError = e.toString();
       onError?.call(_lastError!);
     }
@@ -805,7 +988,8 @@ class AudioPlayerService {
     }
   }
 
-  void setRepeatMode(PlaybackRepeatMode mode) {
+  void setRepeatMode(PlaybackRepeatMode mode, {String caller = 'unknown'}) {
+    final sw = Stopwatch()..start();
     _repeatMode = mode;
     try {
       switch (mode) {
@@ -819,27 +1003,55 @@ class AudioPlayerService {
           _player.setLoopMode(LoopMode.one).catchError((_) {});
           break;
       }
-    } catch (_) {}
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'setRepeat',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success',
+        details: 'mode=${mode.name}',
+      );
+    } catch (e) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'setRepeat',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'exception',
+        errorMessage: e.toString(),
+      );
+    }
   }
 
-  void toggleRepeatMode() {
+  void toggleRepeatMode({String caller = 'unknown'}) {
     switch (_repeatMode) {
       case PlaybackRepeatMode.off:
-        setRepeatMode(PlaybackRepeatMode.all);
+        setRepeatMode(PlaybackRepeatMode.all, caller: caller);
         break;
       case PlaybackRepeatMode.all:
-        setRepeatMode(PlaybackRepeatMode.one);
+        setRepeatMode(PlaybackRepeatMode.one, caller: caller);
         break;
       case PlaybackRepeatMode.one:
-        setRepeatMode(PlaybackRepeatMode.off);
+        setRepeatMode(PlaybackRepeatMode.off, caller: caller);
         break;
     }
   }
 
-  void cycleRepeatMode() => toggleRepeatMode();
+  void cycleRepeatMode({String caller = 'unknown'}) => toggleRepeatMode(caller: caller);
 
-  void setShuffle(bool enable) {
-    if (_isShuffleEnabled == enable) return;
+  void setShuffle(bool enable, {String caller = 'unknown'}) {
+    final sw = Stopwatch()..start();
+    if (_isShuffleEnabled == enable) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'setShuffle',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success',
+        details: 'noop_already_$enable',
+      );
+      return;
+    }
     _isShuffleEnabled = enable;
     if (enable) {
       if (_originalQueue.isEmpty && _queue.isNotEmpty) {
@@ -862,10 +1074,18 @@ class AudioPlayerService {
       }
     }
     _syncNotificationState();
+    sw.stop();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'setShuffle',
+      caller: caller,
+      executionTimeMs: sw.elapsedMilliseconds,
+      status: 'success',
+      details: 'enabled=$enable queueLength=${_queue.length}',
+    );
   }
 
-  void toggleShuffle() {
-    setShuffle(!_isShuffleEnabled);
+  void toggleShuffle({String caller = 'unknown'}) {
+    setShuffle(!_isShuffleEnabled, caller: caller);
   }
 
   /// Central serialized skip coordinator.
@@ -876,7 +1096,17 @@ class AudioPlayerService {
     required String caller,
     bool autoPlay = true,
   }) async {
-    if (_queue.isEmpty) return false;
+    final sw = Stopwatch()..start();
+    if (_queue.isEmpty) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToQueueItem',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'rejected_empty_queue',
+      );
+      return false;
+    }
 
     final now = DateTime.now();
     // Watchdog: If a previous skip operation hung for > 1500ms, unlock transport pipeline
@@ -889,19 +1119,25 @@ class AudioPlayerService {
     final isDebounced = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
 
     if (_isSkipInProgress || (isSameCaller && isDebounced)) {
-      PlaybackDiagnosticsService.instance.logAuditAction(
-        caller,
-        'skip_ignored',
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToQueueItem',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'debounced_or_in_progress',
         details: _isSkipInProgress ? 'in_progress' : 'debounced_250ms',
       );
       return false;
     }
 
     if (targetIndex < 0 || targetIndex >= _queue.length) {
-      PlaybackDiagnosticsService.instance.logAuditAction(
-        caller,
-        'skip_rejected_out_of_bounds',
-        details: 'targetIndex=$targetIndex, queueLength=${_queue.length}',
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToQueueItem',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'out_of_bounds',
+        details: 'targetIndex=$targetIndex len=${_queue.length}',
       );
       return false;
     }
@@ -912,15 +1148,40 @@ class AudioPlayerService {
     _lastSkipDirection = caller;
 
     final targetSong = _queue[targetIndex];
-    PlaybackDiagnosticsService.instance.logAuditAction(
-      caller,
-      'skip_executing',
-      details: 'index=$targetIndex track="${targetSong.title}"',
+    PlaybackDiagnosticsService.instance.recordEvent(
+      eventType: 'index_change',
+      caller: caller,
+      trackId: targetSong.id,
+      trackTitle: targetSong.title,
+      queueIndex: targetIndex,
+      queueLength: _queue.length,
     );
 
     try {
       _queueIndex = targetIndex;
-      return await playSong(targetSong, autoPlay: autoPlay);
+      final ok = await playSong(targetSong, autoPlay: autoPlay, caller: caller);
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToQueueItem',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: ok ? 'success' : 'failed',
+        trackId: targetSong.id,
+        trackTitle: targetSong.title,
+      );
+      return ok;
+    } catch (e) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToQueueItem',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'exception',
+        trackId: targetSong.id,
+        trackTitle: targetSong.title,
+        errorMessage: e.toString(),
+      );
+      rethrow;
     } finally {
       _isSkipInProgress = false;
       Future.delayed(const Duration(milliseconds: 350), () {
@@ -930,12 +1191,29 @@ class AudioPlayerService {
   }
 
   Future<void> playNext({String caller = 'unknown'}) async {
-    if (_queue.isEmpty) return;
+    final sw = Stopwatch()..start();
+    if (_queue.isEmpty) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToNext',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'rejected_empty_queue',
+      );
+      return;
+    }
 
     if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
-      PlaybackDiagnosticsService.instance.logAuditAction(caller, 'repeat_one_restart', details: currentSong?.title);
-      await seek(Duration.zero);
-      await resume();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToNext',
+        caller: caller,
+        executionTimeMs: 0,
+        status: 'repeat_one_restart',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+      );
+      await seek(Duration.zero, caller: caller);
+      await resume(caller: caller);
       return;
     }
 
@@ -944,13 +1222,31 @@ class AudioPlayerService {
     } else if (_repeatMode == PlaybackRepeatMode.all) {
       await skipToTrackIndex(0, caller: caller);
     } else {
-      PlaybackDiagnosticsService.instance.logAuditAction(caller, 'queue_ended_stopping');
-      await stop();
+      await stop(caller: caller);
     }
+    sw.stop();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'skipToNext',
+      caller: caller,
+      executionTimeMs: sw.elapsedMilliseconds,
+      status: 'success',
+      trackId: currentSong?.id,
+      trackTitle: currentSong?.title,
+    );
   }
 
   Future<void> playPrevious({String caller = 'unknown'}) async {
-    if (_queue.isEmpty) return;
+    final sw = Stopwatch()..start();
+    if (_queue.isEmpty) {
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToPrevious',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'rejected_empty_queue',
+      );
+      return;
+    }
 
     final now = DateTime.now();
     final isQuickDoubleTap = _lastPreviousTapTime != null &&
@@ -959,8 +1255,16 @@ class AudioPlayerService {
 
     // If more than 3 seconds into song and not a quick double-tap, restart track
     if (_position.inSeconds > 3 && !isQuickDoubleTap) {
-      PlaybackDiagnosticsService.instance.logAuditAction(caller, 'restart_current_track_pos_gt_3s');
-      await seek(Duration.zero);
+      await seek(Duration.zero, caller: caller);
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToPrevious',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'restarted_current_pos_gt_3s',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+      );
       return;
     }
 
@@ -971,11 +1275,19 @@ class AudioPlayerService {
       final qIdx = _queue.indexWhere((s) => s.id == prevSong.id);
       if (qIdx >= 0) {
         await skipToTrackIndex(qIdx, caller: caller);
-        return;
       } else {
-        await playSong(prevSong);
-        return;
+        await playSong(prevSong, caller: caller);
       }
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: 'skipToPrevious',
+        caller: caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success_from_history',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+      );
+      return;
     }
 
     if (_queueIndex > 0) {
@@ -983,15 +1295,29 @@ class AudioPlayerService {
     } else if (_repeatMode == PlaybackRepeatMode.all) {
       await skipToTrackIndex(_queue.length - 1, caller: caller);
     } else {
-      await seek(Duration.zero);
+      await seek(Duration.zero, caller: caller);
     }
+    sw.stop();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'skipToPrevious',
+      caller: caller,
+      executionTimeMs: sw.elapsedMilliseconds,
+      status: 'success',
+      trackId: currentSong?.id,
+      trackTitle: currentSong?.title,
+    );
   }
 
   void _handleTrackCompletion() async {
     if (_isHandlingCompletion) return;
     _isHandlingCompletion = true;
     try {
-      PlaybackDiagnosticsService.instance.logAuditAction('auto_advance', 'track completed naturally');
+      PlaybackDiagnosticsService.instance.recordEvent(
+        eventType: 'track_completed',
+        caller: 'auto_advance',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+      );
       onTrackCompleted?.call();
       _player.setVolume(_volume).catchError((_) {});
       if (!_isGapless) {
@@ -1003,7 +1329,8 @@ class AudioPlayerService {
     }
   }
 
-  void setQueue(List<Song> newQueue, {int initialIndex = 0}) {
+  void setQueue(List<Song> newQueue, {int initialIndex = 0, String caller = 'unknown'}) {
+    final sw = Stopwatch()..start();
     _originalQueue = List<Song>.from(newQueue);
     if (_isShuffleEnabled && newQueue.isNotEmpty) {
       final current = (initialIndex >= 0 && initialIndex < newQueue.length)
@@ -1019,6 +1346,14 @@ class AudioPlayerService {
     if (_queue.isNotEmpty) {
       onCurrentSongChanged?.call(_queue[_queueIndex]);
     }
+    sw.stop();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'loadQueue',
+      caller: caller,
+      executionTimeMs: sw.elapsedMilliseconds,
+      status: 'success',
+      details: 'len=${newQueue.length} initIdx=$initialIndex',
+    );
   }
 
   /// Explicitly restores a saved queue, preserving the exact active and original orders
@@ -1028,7 +1363,9 @@ class AudioPlayerService {
     required int activeIndex,
     List<Song>? originalQueue,
     bool isShuffle = false,
+    String caller = 'resume',
   }) {
+    final sw = Stopwatch()..start();
     _queue = List<Song>.from(queue);
     _originalQueue = originalQueue != null && originalQueue.isNotEmpty
         ? List<Song>.from(originalQueue)
@@ -1040,6 +1377,16 @@ class AudioPlayerService {
       _syncNotificationMediaItem(_queue[_queueIndex]);
       _syncNotificationState();
     }
+    sw.stop();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'restoreQueue',
+      caller: caller,
+      executionTimeMs: sw.elapsedMilliseconds,
+      status: 'success',
+      details: 'len=${queue.length} idx=$activeIndex isShuffle=$isShuffle',
+      trackId: currentSong?.id,
+      trackTitle: currentSong?.title,
+    );
   }
 
   void reorderQueue(int oldIndex, int newIndex) {

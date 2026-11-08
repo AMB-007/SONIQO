@@ -1603,6 +1603,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     List<Song>? queueContext,
     String? sourceContext,
     Duration? initialPosition,
+    String caller = 'ui',
   }) async {
     _playbackErrorMessage = null;
     _currentSong = song;
@@ -1642,6 +1643,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       song,
       queueContext: _queue,
       initialPosition: initialPosition,
+      caller: caller,
     );
     if (!ok) {
       _isPlaying = false;
@@ -1654,9 +1656,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> pause() async {
+  Future<void> pause({String caller = 'ui_button'}) async {
     if (_isPlaying) {
-      await _audioService.pause();
+      await _audioService.pause(caller: caller);
       _isPlaying = false;
       _flushListeningTime();
       savePlaybackStateImmediate();
@@ -1664,15 +1666,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> togglePlayPause() async {
+  Future<void> togglePlayPause({String caller = 'ui_button'}) async {
     _playbackErrorMessage = null;
     if (_currentSong == null && _songs.isNotEmpty) {
-      await playSong(_songs.first);
+      await playSong(_songs.first, caller: caller);
       return;
     }
 
     if (_isPlaying) {
-      await _audioService.pause();
+      await _audioService.pause(caller: caller);
       _isPlaying = false;
       _flushListeningTime();
       savePlaybackStateImmediate();
@@ -1680,10 +1682,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       if (_currentSong != null && (_currentSong!.hasFile || _currentSong!.isDemo)) {
         if (_audioService.currentSong?.id == _currentSong!.id &&
             _audioService.processingState != ProcessingState.idle) {
-          await _audioService.resume();
+          await _audioService.resume(caller: caller);
           _isPlaying = _audioService.isPlaying;
         } else {
-          await playSong(_currentSong!, queueContext: _queue, initialPosition: _currentPosition);
+          await playSong(
+            _currentSong!,
+            queueContext: _queue,
+            initialPosition: _currentPosition,
+            caller: caller,
+          );
         }
       } else if (_currentSong != null) {
         _isPlaying = true;
@@ -1693,25 +1700,25 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> seekTo(Duration position) async {
+  Future<void> seekTo(Duration position, {String caller = 'ui_button'}) async {
     if (_currentSong != null) {
-      await _audioService.seek(position);
+      await _audioService.seek(position, caller: caller);
     }
     _currentPosition = position;
     savePlaybackStateImmediate();
     notifyListeners();
   }
 
-  Future<void> nextSong({bool autoAdvance = false, String caller = 'ui'}) async {
+  Future<void> nextSong({bool autoAdvance = false, String caller = 'ui_button'}) async {
     if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
-      _audioService.setQueue(_queue, initialIndex: _queueIndex);
+      _audioService.setQueue(_queue, initialIndex: _queueIndex, caller: caller);
     }
     await _audioService.playNext(caller: caller);
   }
 
-  Future<void> previousSong({String caller = 'ui'}) async {
+  Future<void> previousSong({String caller = 'ui_button'}) async {
     if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
-      _audioService.setQueue(_queue, initialIndex: _queueIndex);
+      _audioService.setQueue(_queue, initialIndex: _queueIndex, caller: caller);
     }
     await _audioService.playPrevious(caller: caller);
   }

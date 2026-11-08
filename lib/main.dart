@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app.dart';
 import 'services/artwork_cache_service.dart';
 import 'services/local_database_service.dart';
+import 'services/playback_diagnostics_service.dart';
 import 'services/soniqo_audio_handler.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_manager.dart';
@@ -28,6 +29,7 @@ Future<void> _logErrorToLocalFile(String message, [StackTrace? stackTrace]) asyn
 Future<void> main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    unawaited(PlaybackDiagnosticsService.instance.initAuditLog().catchError((_) {}));
 
     // Global Flutter framework error handling
     FlutterError.onError = (FlutterErrorDetails details) {
