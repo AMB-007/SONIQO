@@ -26,6 +26,43 @@ Last Updated: 2026-11-07
 | **Part 8: Lag Elimination, Measurement Harness & Theme Purity** | Added 7-tap Developer Diagnostics; built `PerformanceMonitorService` & `PerformanceLogView`; decoupled position ticks from whole-screen rebuilds; memoized 1,172-song `filteredSongs` O(1); bounded in-memory image decode sizes; eliminated duplicate ambient particle layers; fixed repeat mode 3-state icon; achieved 100% theme purity and test suite pass; published production release APK | **Completed** ✅ |
 | **Part 9: Bug Fixes, 25 Presets, Ambience & VU Meter Removal, and Deep Theme Redesign** | Fixed Notification drawer pause icon sync (`speed: 0.0`), ExoPlayer manual skip race condition (double skips), cover art texture linger via atomic keying, rapid Previous tap responsiveness, Android Scoped Storage file delete fallback, expanded Equalizer with 25 calibrated presets & descriptions, removed simulated VU meters and Ambience mixer, and enriched procedural vector hero scenes and themed surface card borders across all 10 worlds; updated root APK | **Completed** ✅ |
 | **Part 10: Bespoke Player Decks, Signature Themed Scrubbers, Tactile Transport Chassis, and Bespoke Haptics Across 10 Worlds** | Authored authentic physical player mechanisms (Cassette tape deck, CRT terminal console, Outrun cyber horizon, Mahogany tube amp, Occult altar, Music box, Ice prism, Astral orrery, Sonar scope, Gold tourbillon chronograph); signature scrubbers/tracks; tactile button chassis; tailored haptics; 181/181 tests passing; 0 analyze warnings; updated root release APK | **Completed** ✅ |
+| **Part 11: Deep Theme Creativity — Bespoke Song Tile Artifacts, Rotary Hardware Knobs & Themed Scroller Bubbles** | Transformed song list tiles into physical artifacts per world (Cassette J-cards, CRT terminal blocks, outrun cartridges, vinyl sleeves, gold ingots, stationery letter cards, grimoire scrolls, ice slabs, sonar contacts, titanium plaques); 10 procedural rotary dial face textures; themed floating scroller bubbles; 182/182 tests passing; 0 analyze warnings; updated root release APK | **Completed** ✅ |
+
+---
+
+## Part 11: Deep Theme Creativity — Bespoke Song Tile Artifacts, Rotary Hardware Knobs & Themed Scroller Bubbles Summary
+- **Bespoke Physical Song Tiles (`lib/widgets/themed_song_tile_decorator.dart`, `lib/widgets/premium_components.dart`)**:
+  - Integrated `ThemedSongTileDecorator` into `PremiumSongTile` across all library screens:
+    1. *Vintage Lo-Fi*: Labeled Cassette J-Card spine with paper-textured border, left-side magnetic tape ribbon line, and live tape spool indicator when playing.
+    2. *Matrix Hacker*: Terminal Data Node with green phosphor corner brackets `[ ]`, monospace track memory tag `[0x...]`, and blinking cursor pip when playing.
+    3. *80s Synthwave*: Outrun arcade cartridge styling with chamfered magenta/cyan neon borders, holographic rank tag, and glowing neon laser mark.
+    4. *Midnight Jazz*: Warm mahogany/leather jacket with circular vinyl cutout notch and warm brass track numbering.
+    5. *Obsidian Gold*: 24k Art-Deco gold-beveled slip with gold hairline borders and diamond facet crest `◆`.
+    6. *Sweetheart Romance*: Pastel stationery letter card with delicate scalloped gold foil border and floral stamp accent `♥`.
+    7. *Bloodmoon Horror*: Gothic grimoire parchment with dark crimson border accent, gothic numerals, and dark wax seal.
+    8. *Nordic Frost*: Translucent frosted glass slab with crystalline frost fracture lines along corners.
+    9. *Deep Ocean*: Bathymetric sonar contact card with fictional coordinates and bioluminescent aqua ping dot.
+    10. *Platinum Aurora*: Brushed titanium ingot with celestial iridescent emerald/violet rim highlight.
+- **Procedural Rotary Knobs in Equalizer (`lib/widgets/rotary_knob.dart`)**:
+  - Built 10 authentic procedural hardware dial face textures:
+    - *Vintage Lo-Fi*: Machined aluminum ribbed grip slots with silver radial pointer.
+    - *Matrix Hacker*: Phosphor green crosshairs and segmented CLI calibration ticks.
+    - *Midnight Jazz*: Vintage Bakelite calibration dots and tapered brass pointer.
+    - *Obsidian Gold*: Luxury watch crown with knurled diamond teeth and 24k gold reflection.
+    - *80s Synthwave*: Backlit arcade neon potentiometer with dual magenta/cyan rim glow.
+    - *Deep Ocean*: Sonar depth graduation rings.
+    - *Nordic Frost*: Chiseled hexagonal ice star facets.
+    - *Sweetheart Romance*: Rose gold floral dial with heart pointer.
+    - *Bloodmoon Horror*: Occult cardinal rune ticks.
+    - *Platinum Aurora*: Brushed titanium with 4-point starburst pivot.
+- **Themed Floating Bubbles in Fast Scroller (`lib/widgets/fast_alphabet_scroller.dart`)**:
+  - Replaced generic circular bubble with signature world badges (CRT bracket box for Matrix, neon diamond for Synthwave, cassette sticker for Lo-Fi, wax talisman seal for Bloodmoon, rose heart for Sweetheart, gold prism for Obsidian, sonar bubble for Deep Ocean, etc.).
+- **Mini-Player Theme Status Indicators (`lib/theme/world_kit.dart`)**:
+  - Integrated dynamic themed prefix ornaments (`>`, `●`, `▲`, `♪`, `†`, `♥`, `❄`, `◉`, `✦`, `◆`) on active playback.
+- **Performance & Purity Guarantee**:
+  - `theme_purity_test.dart` passes (zero hardcoded colors).
+  - All song tile decorations isolated inside `RepaintBoundary` wrappers.
+  - When Skin Level is set to Minimal or Reduce Effects is enabled, tiles fall back immediately to lightweight clean flat rows.
 
 ---
 

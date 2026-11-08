@@ -1,5 +1,6 @@
 import 'themed_surface.dart';
 import 'themed_icon.dart';
+import 'themed_song_tile_decorator.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -528,14 +529,10 @@ class PremiumSongTile extends StatelessWidget {
       onTap: onTap,
       splashColor: theme.accent.withAlpha(20),
       highlightColor: theme.surfaceRaised,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isPlaying ? theme.surfaceRaised.withAlpha(180) : Colors.transparent,
-          border: Border(
-            bottom: BorderSide(color: theme.border, width: 0.5),
-          ),
-        ),
+      child: ThemedSongTileDecorator(
+        song: song,
+        isPlaying: isPlaying,
+        isFavorite: isFavorite,
         child: Row(
           children: [
             // Artwork with playing overlay

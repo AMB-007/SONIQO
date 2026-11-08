@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import 'theme_manager.dart';
-import 'theme_pack.dart';
 import '../widgets/themed_icon.dart';
 import '../widgets/themed_surface.dart';
 import '../widgets/premium_components.dart';
@@ -1894,16 +1893,33 @@ Widget _buildStandardThemedMiniPlayer({
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            song.title,
-                            style: TextStyle(
-                              color: theme.textPrimary,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.2,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              if (isPlaying && !theme.skinLevel.isMinimal) ...[
+                                Text(
+                                  _getMiniPlayerThemedOrnament(ThemeManager.instance.activeWorld.id),
+                                  style: TextStyle(
+                                    color: theme.accent,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  song.title,
+                                  style: TextStyle(
+                                    color: theme.textPrimary,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.2,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -2069,4 +2085,31 @@ Widget _buildHeaderRow(
     ),
   );
 }
+
+String _getMiniPlayerThemedOrnament(String worldId) {
+  switch (worldId) {
+    case 'matrix_hacker':
+      return '>';
+    case 'vintage_lofi':
+      return '●';
+    case 'synthwave_80s':
+      return '▲';
+    case 'midnight_jazz':
+      return '♪';
+    case 'bloodmoon_horror':
+      return '†';
+    case 'sweetheart_romance':
+      return '♥';
+    case 'nordic_frost':
+      return '❄';
+    case 'deep_ocean':
+      return '◉';
+    case 'platinum_aurora':
+      return '✦';
+    case 'obsidian_gold':
+    default:
+      return '◆';
+  }
+}
+
 

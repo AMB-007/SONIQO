@@ -207,35 +207,150 @@ class _FastAlphabetScrollerState<T> extends State<FastAlphabetScroller<T>> {
               Positioned(
                 right: 38,
                 top: (topMargin + _bubbleY - 26).clamp(8.0, constraints.maxHeight - 60),
-                child: Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: context.soniqo.surfaceRaised,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: context.soniqo.accent, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: context.soniqo.background.withValues(alpha: 0.4),
-                        blurRadius: 10,
-                        offset: const Offset(-2, 2),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    _selectedLetter!,
-                    style: TextStyle(
-                      color: context.soniqo.textPrimary,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
+                child: _buildThemedScrollerBubble(context, _selectedLetter!),
               ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildThemedScrollerBubble(BuildContext context, String letter) {
+    final theme = context.soniqo;
+    final worldId = ThemeManager.instance.activeWorld.id;
+
+    BoxDecoration decoration;
+    TextStyle textStyle = TextStyle(
+      color: theme.textPrimary,
+      fontSize: 24,
+      fontWeight: FontWeight.w800,
+    );
+
+    switch (worldId) {
+      case 'matrix_hacker':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: BorderRadius.circular(2),
+          border: Border.all(color: theme.accent, width: 1.5),
+        );
+        textStyle = textStyle.copyWith(
+          color: theme.accent,
+          fontFamily: 'monospace',
+          letterSpacing: 1.0,
+        );
+        break;
+
+      case 'synthwave_80s':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(12),
+            bottomRight: Radius.circular(12),
+          ),
+          border: Border.all(color: theme.accent, width: 2.0),
+          boxShadow: [
+            BoxShadow(
+              color: theme.accent.withAlpha(90),
+              blurRadius: 10,
+            ),
+          ],
+        );
+        textStyle = textStyle.copyWith(color: theme.accent);
+        break;
+
+      case 'vintage_lofi':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: theme.accent.withAlpha(160), width: 1.2),
+        );
+        textStyle = textStyle.copyWith(fontFamily: 'monospace');
+        break;
+
+      case 'obsidian_gold':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: theme.accent, width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: theme.accent.withAlpha(60),
+              blurRadius: 8,
+            ),
+          ],
+        );
+        break;
+
+      case 'sweetheart_romance':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: theme.accent, width: 1.8),
+        );
+        textStyle = textStyle.copyWith(color: theme.accent);
+        break;
+
+      case 'bloodmoon_horror':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(16),
+            topRight: Radius.circular(16),
+            bottomLeft: Radius.circular(4),
+            bottomRight: Radius.circular(4),
+          ),
+          border: Border.all(color: theme.accent, width: 1.5),
+        );
+        textStyle = textStyle.copyWith(color: theme.accent);
+        break;
+
+      case 'nordic_frost':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: theme.accent, width: 1.4),
+        );
+        break;
+
+      case 'deep_ocean':
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          shape: BoxShape.circle,
+          border: Border.all(color: theme.accent, width: 1.8),
+          boxShadow: [
+            BoxShadow(
+              color: theme.accent.withAlpha(80),
+              blurRadius: 12,
+            ),
+          ],
+        );
+        textStyle = textStyle.copyWith(color: theme.accent);
+        break;
+
+      case 'midnight_jazz':
+      case 'platinum_aurora':
+      default:
+        decoration = BoxDecoration(
+          color: theme.surfaceRaised,
+          shape: BoxShape.circle,
+          border: Border.all(color: theme.accent, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: theme.background.withAlpha(100),
+              blurRadius: 10,
+              offset: const Offset(-2, 2),
+            ),
+          ],
+        );
+        break;
+    }
+
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: decoration,
+      alignment: Alignment.center,
+      child: Text(letter, style: textStyle),
     );
   }
 }
