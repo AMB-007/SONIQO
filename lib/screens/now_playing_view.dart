@@ -9,13 +9,13 @@ import '../models/song.dart';
 import '../services/audio_player_service.dart';
 import '../services/performance_monitor_service.dart';
 import '../theme/theme_manager.dart';
-import '../theme/themed_worlds.dart';
 import '../utils/dominant_color.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_actions_bottom_sheet.dart';
-import '../widgets/themed_disc_painter.dart';
+import '../widgets/themed_player_decks.dart';
+import '../widgets/themed_progress_slider.dart';
 import '../widgets/tilt_sheen_layer.dart';
 import 'equalizer_view.dart';
 
@@ -39,7 +39,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   Color? _dominantColor;
   String? _lastSongId;
   bool _isVinylMode = false;
-  double _lastScrubHapticTick = 0.0;
   bool _isSeeking = false;
   double? _seekPositionMs;
 
@@ -112,14 +111,57 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   static void _safeHaptic() {
     try {
       final world = ThemeManager.instance.activeWorld;
-      if (world.id == ThemedWorlds.bloodmoonHorror.id) {
-        // Bloodmoon Horror heartbeat double-pulse haptic
-        HapticFeedback.lightImpact();
-        Future.delayed(const Duration(milliseconds: 140), () {
+      switch (world.id) {
+        case 'bloodmoon_horror':
+          // Bloodmoon Horror biological heartbeat double-pulse
           HapticFeedback.lightImpact();
-        });
-      } else {
-        HapticFeedback.lightImpact();
+          Future.delayed(const Duration(milliseconds: 140), () {
+            HapticFeedback.lightImpact();
+          });
+          break;
+        case 'vintage_lofi':
+          // Vintage Lo-Fi mechanical cassette key click-clack
+          HapticFeedback.selectionClick();
+          Future.delayed(const Duration(milliseconds: 90), () {
+            HapticFeedback.lightImpact();
+          });
+          break;
+        case 'matrix_hacker':
+          // Matrix Hacker crisp terminal keystroke tick
+          HapticFeedback.selectionClick();
+          break;
+        case 'synthwave_80s':
+          // Synthwave double burst
+          HapticFeedback.lightImpact();
+          Future.delayed(const Duration(milliseconds: 80), () {
+            HapticFeedback.lightImpact();
+          });
+          break;
+        case 'deep_ocean':
+          // Deep Ocean heavy sonar thud
+          HapticFeedback.mediumImpact();
+          break;
+        case 'midnight_jazz':
+          // Midnight Jazz warm brass valve tap
+          HapticFeedback.mediumImpact();
+          break;
+        case 'platinum_aurora':
+          // Platinum Aurora shimmer tick
+          HapticFeedback.selectionClick();
+          break;
+        case 'nordic_frost':
+          // Nordic Frost ice needle tap
+          HapticFeedback.lightImpact();
+          break;
+        case 'sweetheart_romance':
+          // Sweetheart Romance gentle soft pulse
+          HapticFeedback.lightImpact();
+          break;
+        case 'obsidian_gold':
+        default:
+          // Obsidian Gold silky luxury click
+          HapticFeedback.selectionClick();
+          break;
       }
     } catch (_) {}
   }
@@ -490,20 +532,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         final currentSliderVal = durMs > 0 ? currentPosMs.clamp(0.0, durMs) : 0.0;
                         final currentSliderMax = durMs > 0 ? durMs : 1.0;
 
+                        final activeWorld = ThemeManager.instance.activeWorld;
+
                         return Column(
                           children: [
                             SliderTheme(
-                              data: SliderTheme.of(context).copyWith(
-                                activeTrackColor: theme.accent,
-                                inactiveTrackColor: theme.surfaceRaised,
-                                trackHeight: 3.5,
-                                thumbColor: theme.accent,
-                                thumbShape: ThemeManager.instance.activePack.id == 'sweetheart_romance'
-                                    ? const HeartSliderThumbShape(radius: 7.5)
-                                    : const RoundSliderThumbShape(enabledThumbRadius: 6.5),
-                                overlayColor: theme.accent.withAlpha(30),
-                                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                              ),
+                              data: ThemedProgressSlider.resolveTheme(context, world: activeWorld),
                               child: Slider(
                                 value: currentSliderVal,
                                 min: 0.0,
@@ -619,7 +653,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         },
                       ),
 
-                      // Morphing Play / Pause Central Button with breathing gold pulse
+                      // Morphing Play / Pause Central Button with breathing pulse & bespoke world chassis
                       AnimatedBuilder(
                         animation: _glowPulseAnimController,
                         builder: (context, child) {
@@ -628,12 +662,97 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               : _glowPulseAnimController.value;
                           final blur = 14.0 + (glowVal * 12.0);
                           final spread = glowVal * 3.5;
-                          return Container(
-                            width: 68,
-                            height: 68,
-                            decoration: BoxDecoration(
+                          final worldId = theme.pack.id;
+
+                          BoxDecoration btnDeco;
+                          if (worldId == 'matrix_hacker') {
+                            btnDeco = BoxDecoration(
+                              color: theme.surfaceRaised,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: theme.accent, width: 2.0),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.accent.withAlpha(controller.isPlaying ? (100 + (glowVal * 70).toInt()) : 60),
+                                  blurRadius: blur,
+                                  spreadRadius: spread,
+                                ),
+                              ],
+                            );
+                          } else if (worldId == 'vintage_lofi') {
+                            btnDeco = BoxDecoration(
+                              color: theme.accent,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: theme.accentDeep, width: 2.2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.accentDeep.withAlpha(controller.isPlaying ? 120 : 60),
+                                  blurRadius: blur,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            );
+                          } else if (worldId == 'sweetheart_romance') {
+                            btnDeco = BoxDecoration(
+                              color: theme.accent,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: theme.border, width: 1.8),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.accent.withAlpha(controller.isPlaying ? 100 : 50),
+                                  blurRadius: blur,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            );
+                          } else if (worldId == 'synthwave_80s') {
+                            btnDeco = BoxDecoration(
                               color: theme.accent,
                               shape: BoxShape.circle,
+                              border: Border.all(color: theme.secondaryAccent ?? theme.accent, width: 2.0),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.accent.withAlpha(controller.isPlaying ? 140 : 70),
+                                  blurRadius: blur,
+                                  spreadRadius: spread,
+                                ),
+                                BoxShadow(
+                                  color: (theme.secondaryAccent ?? theme.accent).withAlpha(controller.isPlaying ? 90 : 40),
+                                  blurRadius: blur * 1.4,
+                                  spreadRadius: spread * 1.2,
+                                ),
+                              ],
+                            );
+                          } else if (worldId == 'nordic_frost') {
+                            btnDeco = BoxDecoration(
+                              color: theme.accent,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: theme.surfaceRaised, width: 1.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.accent.withAlpha(controller.isPlaying ? 110 : 55),
+                                  blurRadius: blur,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            );
+                          } else if (worldId == 'platinum_aurora') {
+                            btnDeco = BoxDecoration(
+                              color: theme.accent,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: theme.secondaryAccent ?? theme.accent, width: 2.2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.accent.withAlpha(controller.isPlaying ? 100 : 50),
+                                  blurRadius: blur,
+                                  spreadRadius: spread,
+                                ),
+                              ],
+                            );
+                          } else {
+                            btnDeco = BoxDecoration(
+                              color: theme.accent,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: theme.accentDeep.withAlpha(120), width: 1.8),
                               boxShadow: [
                                 BoxShadow(
                                   color: theme.accent.withAlpha(controller.isPlaying ? (100 + (glowVal * 70).toInt()) : 60),
@@ -642,7 +761,13 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                   offset: const Offset(0, 3),
                                 ),
                               ],
-                            ),
+                            );
+                          }
+
+                          return Container(
+                            width: 68,
+                            height: 68,
+                            decoration: btnDeco,
                             child: child,
                           );
                         },
@@ -929,19 +1054,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       if (!_vinylAnimController.isAnimating) {
         _vinylAnimController.repeat();
       }
-      if (!_needleDropController.isCompleted && !_needleDropController.isAnimating) {
-        _needleDropController.forward().then((_) {
-          if (mounted && controller.isPlaying) {
-            HapticFeedback.lightImpact();
-          }
-        });
-      }
     } else {
       if (_vinylAnimController.isAnimating) {
         _vinylAnimController.stop();
-      }
-      if (_needleDropController.value > 0.0 && !_needleDropController.isAnimating) {
-        _needleDropController.reverse();
       }
     }
 
@@ -950,209 +1065,16 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
         ? (controller.currentPosition.inMilliseconds / songDuration.inMilliseconds).clamp(0.0, 1.0)
         : 0.0;
 
-    return SizedBox(
-      width: side,
-      height: side,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // 1. Parameterized Themed Vinyl Record with Tilt Sheen
-          TiltSheenLayer(
-            reduceEffects: isReducedMotion || controller.reduceEffects,
-            borderRadius: BorderRadius.circular(side / 2),
-            child: AnimatedBuilder(
-              animation: _vinylAnimController,
-              builder: (context, _) {
-                final activeWorld = ThemeManager.instance.activeWorld;
-                return RepaintBoundary(
-                  child: CustomPaint(
-                    size: Size(side, side),
-                    painter: ThemedDiscPainter(
-                      world: activeWorld,
-                      rotation: _vinylAnimController.value * 2 * math.pi,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+    final activeWorld = ThemeManager.instance.activeWorld;
 
-          // Center Label Artwork
-          RotationTransition(
-            turns: _vinylAnimController,
-            child: Container(
-              width: side * 0.35,
-              height: side * 0.35,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: ThemeManager.instance.activeWorld.accent, width: 1.8),
-                boxShadow: [
-                  BoxShadow(
-                    color: ThemeManager.instance.activeWorld.background.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  PremiumArtwork(
-                    artworkPath: song.artworkPath,
-                    artworkBytes: song.artworkBytes,
-                    size: side * 0.35,
-                    borderRadius: side * 0.175,
-                  ),
-                  // Center Spindle Hole
-                  Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: ThemeManager.instance.activeWorld.background,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // 2. Turntable Tonearm with Needle Drop Animation & Groove Seek Drag
-          AnimatedBuilder(
-            animation: _needleDropController,
-            builder: (context, _) {
-              final activeAngle = 0.012 + (progress * 0.053);
-              final armTurns = -0.055 + (_needleDropController.value * (activeAngle - (-0.055)));
-
-              return Positioned(
-                top: 4,
-                right: 8,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragUpdate: (details) {
-                    final delta = details.primaryDelta ?? 0.0;
-                    if (song.duration.inMilliseconds > 0) {
-                      final scrubDeltaMs = (delta / side * song.duration.inMilliseconds).round();
-                      final newPosMs = (controller.currentPosition.inMilliseconds + scrubDeltaMs)
-                          .clamp(0, song.duration.inMilliseconds);
-                      controller.seekTo(Duration(milliseconds: newPosMs));
-
-                      final curProgress = newPosMs / song.duration.inMilliseconds;
-                      if ((curProgress - _lastScrubHapticTick).abs() > 0.05) {
-                        _lastScrubHapticTick = curProgress;
-                        HapticFeedback.selectionClick();
-                      }
-                    }
-                  },
-                  child: Transform.rotate(
-                    angle: armTurns * 2 * math.pi,
-                    alignment: Alignment.topRight,
-                    child: SizedBox(
-                      width: side * 0.35,
-                      height: side * 0.60,
-                      child: CustomPaint(
-                        painter: _TonearmPainter(
-                          color: ThemeManager.instance.activeWorld.accent,
-                          accentDeep: ThemeManager.instance.activeWorld.accentDeep,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+    return ThemedPlayerDeck(
+      world: activeWorld,
+      song: song,
+      size: side,
+      isPlaying: controller.isPlaying,
+      progress: progress,
+      rotationAnimation: _vinylAnimController,
+      reduceEffects: isReducedMotion || controller.reduceEffects,
     );
-  }
-}
-
-class _TonearmPainter extends CustomPainter {
-  final Color color;
-  final Color accentDeep;
-
-  const _TonearmPainter({required this.color, required this.accentDeep});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final pivotPaint = Paint()
-      ..color = accentDeep
-      ..style = PaintingStyle.fill;
-
-    final armPaint = Paint()
-      ..color = color
-      ..strokeWidth = 3.0
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final headPaint = Paint()
-      ..color = accentDeep
-      ..style = PaintingStyle.fill;
-
-    // Draw base pivot
-    final pivotCenter = Offset(size.width - 12, 12);
-    canvas.drawCircle(pivotCenter, 9, pivotPaint);
-    canvas.drawCircle(pivotCenter, 4, Paint()..color = color);
-
-    // Draw arm path with subtle curve
-    final path = Path();
-    path.moveTo(pivotCenter.dx, pivotCenter.dy);
-    path.lineTo(size.width * 0.45, size.height * 0.65);
-    path.lineTo(size.width * 0.35, size.height * 0.90);
-    canvas.drawPath(path, armPaint);
-
-    // Draw cartridge headshell
-    final headRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(size.width * 0.35, size.height * 0.90),
-        width: 14,
-        height: 22,
-      ),
-      const Radius.circular(3),
-    );
-    canvas.drawRRect(headRect, headPaint);
-    canvas.drawRRect(headRect, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1.0);
-  }
-
-  @override
-  bool shouldRepaint(covariant _TonearmPainter oldDelegate) => false;
-}
-
-/// Procedural romantic heart slider thumb shape for Sweetheart Romance theme.
-class HeartSliderThumbShape extends SliderComponentShape {
-  final double radius;
-  const HeartSliderThumbShape({this.radius = 7.5});
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => Size.fromRadius(radius);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    final r = radius;
-    final path = Path();
-    path.moveTo(center.dx, center.dy + r * 0.82);
-    path.cubicTo(center.dx - r * 1.1, center.dy + r * 0.1, center.dx - r * 1.1, center.dy - r * 0.8, center.dx, center.dy - r * 0.3);
-    path.cubicTo(center.dx + r * 1.1, center.dy - r * 0.8, center.dx + r * 1.1, center.dy + r * 0.1, center.dx, center.dy + r * 0.82);
-    path.close();
-
-    final paint = Paint()
-      ..color = sliderTheme.thumbColor ?? AppColors.pureBlack
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, paint);
   }
 }
