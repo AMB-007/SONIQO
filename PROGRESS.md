@@ -31,6 +31,17 @@ Last Updated: 2026-11-07
 | **Part 1: Find the Root Cause** | Authored reproduction integration/unit test harness (`test/playback_stall_investigation_test.dart`); comprehensively analyzed and documented all 8 potential failure causes (a-h) with diagnostic log evidence in `docs/PLAYBACK_ROOT_CAUSE.md`; confirmed serialisation deadlock, premature metadata dispatch with frozen 5:04 duration, sliding window native index desync, unactivated `AudioSession.setActive(true)`, and Hero conflicting animations; 187/187 tests passing; 0 analyze warnings | **Completed** ✅ |
 | **Part 2: Make the Player Robust (Design Fixes)** | Explicit 7-state player engine state machine (`idle`, `loading`, `readyPaused`, `playing`, `buffering`, `completed`, `error`); deadlock-free timeout command pipeline (4s timeout, finally-block release, error recovery); 1s watchdog timer auto-re-preparing stalled idle playback; mandatory audio focus request & activation with retry; delayed metadata dispatch until ExoPlayer confirms source; `--:--` duration loading indicator preventing stale 5:04 displays; complete removal of unused Ambience and tone layers; truncated header fix ("PLAYING FROM / Liked Songs"); instant 280ms mini-player route transition eliminating 1.5s delay and artwork jumps; 184/184 tests passing; 0 analyze warnings | **Completed** ✅ |
 | **Part 3: Automated Tests (Robustness & Regression Proof)** | Authored comprehensive test suite `test/playback_robustness_test.dart` verifying all 8 failure domains: Liked Songs 4-track cold-boot restore, 1,000+ song queue traversal with shuffle, 5 rapid Next taps coalescing without deadlock, rapid alternating Next/Previous, command timeout and recovery, audio focus lifecycle (pause/resume/stop), small queue edge cases (1-4 tracks) with wrap/stop/shuffle, and 200-command soak test; 192/192 tests passing; 0 analyze warnings | **Completed** ✅ |
+| **Part 4: Verify & Hand Back** | Universal release APK compiled with R8 shrinking (`64.8MB`), placed at `./SONIQO.apk`; 192/192 tests passing (100% pass rate); 0 static analysis errors/warnings; authored complete regression guide and verification steps | **Completed** ✅ |
+
+---
+
+## Part 4: Verify & Hand Back Summary
+- **Universal Production Release APK (`./SONIQO.apk`)**:
+  - Size: **64.8 MB** (67,920,200 bytes).
+  - Built with Gradle release profile, R8 minification, icon font tree shaking (reducing `MaterialIcons-Regular.otf` by 98.8%), and native architectures (`armeabi-v7a`, `arm64-v8a`, `x86_64`).
+- **Static Analysis & Test Pass Rate**:
+  - `flutter analyze --no-pub`: **0 issues found** (clean).
+  - `flutter test --no-pub -j 1`: **192 / 192 tests passed** (100% pass rate).
 
 ---
 
