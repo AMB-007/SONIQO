@@ -50,6 +50,7 @@ class EqPreset {
   final String id;
   final String name;
   final String description;
+  final String category; // 'genre', 'vocal', 'bassTreble', 'profile', 'custom'
   final bool isBuiltIn;
   final List<double> gains; // dB gains for each band
   final double bassBoost; // 0.0 to 1.0
@@ -58,6 +59,7 @@ class EqPreset {
     required this.id,
     required this.name,
     this.description = '',
+    this.category = 'profile',
     this.isBuiltIn = true,
     required this.gains,
     this.bassBoost = 0.0,
@@ -67,6 +69,7 @@ class EqPreset {
         'id': id,
         'name': name,
         'description': description,
+        'category': category,
         'isBuiltIn': isBuiltIn,
         'gains': gains,
         'bassBoost': bassBoost,
@@ -76,6 +79,7 @@ class EqPreset {
         id: json['id'] as String,
         name: json['name'] as String,
         description: json['description'] as String? ?? '',
+        category: json['category'] as String? ?? 'profile',
         isBuiltIn: json['isBuiltIn'] as bool? ?? false,
         gains: (json['gains'] as List).map((e) => (e as num).toDouble()).toList(),
         bassBoost: (json['bassBoost'] as num?)?.toDouble() ?? 0.0,
@@ -129,31 +133,31 @@ class EqualizerService extends ChangeNotifier {
 
   // Built-in presets with scientifically tailored curves for standard audio playback
   static const List<EqPreset> builtInPresets = [
-    EqPreset(id: 'flat', name: 'Flat', description: 'No frequency adjustment', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    EqPreset(id: 'pop', name: 'Pop', description: 'Balanced, bright pop sound', gains: [-1.5, 1.0, 3.0, 4.0, 4.5, 3.5, 1.5, 0, -1.0, -1.5]),
-    EqPreset(id: 'rock', name: 'Rock', description: 'Strong guitars and drums', gains: [5.0, 4.0, 3.0, 1.0, -0.5, -0.5, 1.5, 3.0, 4.5, 5.0]),
-    EqPreset(id: 'jazz', name: 'Jazz', description: 'Smooth instruments and vocals', gains: [3.0, 2.5, 1.0, 1.5, -1.5, -1.5, 0, 1.5, 3.0, 3.5]),
-    EqPreset(id: 'classical', name: 'Classical', description: 'Natural instrument detail', gains: [4.0, 3.5, 3.0, 2.5, -1.0, -1.0, 0, 2.0, 3.0, 3.5]),
-    EqPreset(id: 'acoustic', name: 'Acoustic', description: 'Natural acoustic instruments', gains: [3.5, 3.0, 2.0, 1.0, 1.5, 2.0, 3.0, 3.5, 2.5, 1.5]),
-    EqPreset(id: 'vocal', name: 'Vocal', description: 'Brings vocals forward', gains: [-2.0, -1.0, 0.5, 2.0, 3.5, 3.5, 2.5, 1.0, 0, -1.0]),
-    EqPreset(id: 'vocal_clarity', name: 'Vocal Clarity', description: 'Improves voice definition', gains: [-3.0, -2.0, -0.5, 1.0, 3.0, 4.5, 4.0, 2.5, 0.5, -0.5]),
-    EqPreset(id: 'vocal_presence', name: 'Vocal Presence', description: 'Emphasizes vocal presence', gains: [-2.0, -1.5, 0.0, 1.5, 2.5, 4.0, 5.0, 3.5, 1.5, 0.0]),
-    EqPreset(id: 'speech_podcast', name: 'Speech & Podcast', description: 'Makes spoken words clearer', gains: [-4.0, -3.0, -1.0, 2.0, 4.0, 4.0, 3.0, 1.5, -1.0, -3.0]),
-    EqPreset(id: 'audiobook', name: 'Audiobook', description: 'Speech-focused listening', gains: [-4.5, -3.5, -1.5, 2.5, 3.5, 3.5, 2.0, 0.5, -2.0, -4.0]),
-    EqPreset(id: 'bass_boost', name: 'Bass Boost', description: 'Enhanced low frequencies', gains: [6.0, 5.5, 4.0, 2.5, 1.0, 0, 0, 0, 0.5, 1.0], bassBoost: 0.6),
-    EqPreset(id: 'deep_bass', name: 'Deep Bass', description: 'Stronger sub-bass', gains: [8.0, 7.0, 4.5, 2.0, 0.0, -0.5, -0.5, 0.0, 0.0, 0.0], bassBoost: 0.8),
-    EqPreset(id: 'electronic', name: 'Electronic', description: 'Deep bass and crisp highs', gains: [5.5, 5.0, 2.0, 0, -1.5, 2.0, 1.0, 2.5, 4.5, 5.0], bassBoost: 0.4),
-    EqPreset(id: 'dance', name: 'Dance', description: 'Energetic bass and treble', gains: [6.0, 5.0, 2.5, 0.5, -1.0, 1.5, 3.0, 4.5, 4.0, 3.0], bassBoost: 0.5),
-    EqPreset(id: 'hip_hop', name: 'Hip-Hop', description: 'Strong bass and punch', gains: [6.5, 6.0, 3.5, 1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 3.0], bassBoost: 0.6),
-    EqPreset(id: 'r_and_b', name: 'R&B', description: 'Warm bass and smooth vocals', gains: [4.5, 5.0, 3.0, 1.5, 0.5, 1.0, 2.0, 3.0, 3.5, 3.0], bassBoost: 0.4),
-    EqPreset(id: 'warm', name: 'Warm', description: 'Richer, softer sound', gains: [3.5, 3.5, 3.0, 2.0, 1.0, 0.5, -0.5, -1.5, -2.5, -3.5]),
-    EqPreset(id: 'bright', name: 'Bright', description: 'More high-frequency detail', gains: [-2.0, -1.5, -1.0, 0.0, 0.5, 1.5, 3.0, 4.5, 5.5, 6.0]),
-    EqPreset(id: 'soft', name: 'Soft', description: 'Reduced harshness', gains: [1.0, 1.5, 2.0, 1.5, 1.0, 0.0, -1.0, -2.0, -3.0, -4.0]),
-    EqPreset(id: 'treble_boost', name: 'Treble Boost', description: 'Enhanced high frequencies', gains: [0, 0, 0, 0, 0.5, 1.5, 3.0, 5.0, 6.0, 6.5]),
-    EqPreset(id: 'loudness', name: 'Loudness', description: 'Perceived fullness at lower volume', gains: [5.0, 4.0, 2.0, 0.5, -0.5, -0.5, 0.5, 2.5, 4.5, 5.5], bassBoost: 0.3),
-    EqPreset(id: 'night_mode', name: 'Night Mode', description: 'More restrained listening', gains: [-4.0, -3.0, -1.5, -0.5, 0.5, 1.0, 0.5, -1.0, -2.5, -4.0]),
-    EqPreset(id: 'gaming', name: 'Gaming', description: 'Greater sound detail', gains: [4.5, 3.5, 1.0, -1.0, -0.5, 1.5, 3.5, 5.0, 4.0, 3.0], bassBoost: 0.4),
-    EqPreset(id: 'movie', name: 'Movie', description: 'Cinematic dynamic range', gains: [5.5, 4.5, 2.0, 0.5, 0.0, 1.5, 2.5, 3.5, 4.0, 4.5], bassBoost: 0.5),
+    EqPreset(id: 'flat', name: 'Flat', description: 'No frequency adjustment', category: 'profile', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    EqPreset(id: 'pop', name: 'Pop', description: 'Balanced, bright pop sound', category: 'genre', gains: [-1.5, 1.0, 3.0, 4.0, 4.5, 3.5, 1.5, 0, -1.0, -1.5]),
+    EqPreset(id: 'rock', name: 'Rock', description: 'Strong guitars and drums', category: 'genre', gains: [5.0, 4.0, 3.0, 1.0, -0.5, -0.5, 1.5, 3.0, 4.5, 5.0]),
+    EqPreset(id: 'jazz', name: 'Jazz', description: 'Smooth instruments and vocals', category: 'genre', gains: [3.0, 2.5, 1.0, 1.5, -1.5, -1.5, 0, 1.5, 3.0, 3.5]),
+    EqPreset(id: 'classical', name: 'Classical', description: 'Natural instrument detail', category: 'genre', gains: [4.0, 3.5, 3.0, 2.5, -1.0, -1.0, 0, 2.0, 3.0, 3.5]),
+    EqPreset(id: 'acoustic', name: 'Acoustic', description: 'Natural acoustic instruments', category: 'genre', gains: [3.5, 3.0, 2.0, 1.0, 1.5, 2.0, 3.0, 3.5, 2.5, 1.5]),
+    EqPreset(id: 'vocal', name: 'Vocal', description: 'Brings vocals forward', category: 'vocal', gains: [-2.0, -1.0, 0.5, 2.0, 3.5, 3.5, 2.5, 1.0, 0, -1.0]),
+    EqPreset(id: 'vocal_clarity', name: 'Vocal Clarity', description: 'Improves voice definition', category: 'vocal', gains: [-3.0, -2.0, -0.5, 1.0, 3.0, 4.5, 4.0, 2.5, 0.5, -0.5]),
+    EqPreset(id: 'vocal_presence', name: 'Vocal Presence', description: 'Emphasizes vocal presence', category: 'vocal', gains: [-2.0, -1.5, 0.0, 1.5, 2.5, 4.0, 5.0, 3.5, 1.5, 0.0]),
+    EqPreset(id: 'speech_podcast', name: 'Speech & Podcast', description: 'Makes spoken words clearer', category: 'vocal', gains: [-4.0, -3.0, -1.0, 2.0, 4.0, 4.0, 3.0, 1.5, -1.0, -3.0]),
+    EqPreset(id: 'audiobook', name: 'Audiobook', description: 'Speech-focused listening', category: 'vocal', gains: [-4.5, -3.5, -1.5, 2.5, 3.5, 3.5, 2.0, 0.5, -2.0, -4.0]),
+    EqPreset(id: 'bass_boost', name: 'Bass Boost', description: 'Enhanced low frequencies', category: 'bassTreble', gains: [6.0, 5.5, 4.0, 2.5, 1.0, 0, 0, 0, 0.5, 1.0], bassBoost: 0.6),
+    EqPreset(id: 'deep_bass', name: 'Deep Bass', description: 'Stronger sub-bass', category: 'bassTreble', gains: [8.0, 7.0, 4.5, 2.0, 0.0, -0.5, -0.5, 0.0, 0.0, 0.0], bassBoost: 0.8),
+    EqPreset(id: 'electronic', name: 'Electronic', description: 'Deep bass and crisp highs', category: 'genre', gains: [5.5, 5.0, 2.0, 0, -1.5, 2.0, 1.0, 2.5, 4.5, 5.0], bassBoost: 0.4),
+    EqPreset(id: 'dance', name: 'Dance', description: 'Energetic bass and treble', category: 'genre', gains: [6.0, 5.0, 2.5, 0.5, -1.0, 1.5, 3.0, 4.5, 4.0, 3.0], bassBoost: 0.5),
+    EqPreset(id: 'hip_hop', name: 'Hip-Hop', description: 'Strong bass and punch', category: 'genre', gains: [6.5, 6.0, 3.5, 1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 3.0], bassBoost: 0.6),
+    EqPreset(id: 'r_and_b', name: 'R&B', description: 'Warm bass and smooth vocals', category: 'genre', gains: [4.5, 5.0, 3.0, 1.5, 0.5, 1.0, 2.0, 3.0, 3.5, 3.0], bassBoost: 0.4),
+    EqPreset(id: 'warm', name: 'Warm', description: 'Richer, softer sound', category: 'profile', gains: [3.5, 3.5, 3.0, 2.0, 1.0, 0.5, -0.5, -1.5, -2.5, -3.5]),
+    EqPreset(id: 'bright', name: 'Bright', description: 'More high-frequency detail', category: 'bassTreble', gains: [-2.0, -1.5, -1.0, 0.0, 0.5, 1.5, 3.0, 4.5, 5.5, 6.0]),
+    EqPreset(id: 'soft', name: 'Soft', description: 'Reduced harshness', category: 'profile', gains: [1.0, 1.5, 2.0, 1.5, 1.0, 0.0, -1.0, -2.0, -3.0, -4.0]),
+    EqPreset(id: 'treble_boost', name: 'Treble Boost', description: 'Enhanced high frequencies', category: 'bassTreble', gains: [0, 0, 0, 0, 0.5, 1.5, 3.0, 5.0, 6.0, 6.5]),
+    EqPreset(id: 'loudness', name: 'Loudness', description: 'Perceived fullness at lower volume', category: 'profile', gains: [5.0, 4.0, 2.0, 0.5, -0.5, -0.5, 0.5, 2.5, 4.5, 5.5], bassBoost: 0.3),
+    EqPreset(id: 'night_mode', name: 'Night Mode', description: 'More restrained listening', category: 'profile', gains: [-4.0, -3.0, -1.5, -0.5, 0.5, 1.0, 0.5, -1.0, -2.5, -4.0]),
+    EqPreset(id: 'gaming', name: 'Gaming', description: 'Greater sound detail', category: 'profile', gains: [4.5, 3.5, 1.0, -1.0, -0.5, 1.5, 3.5, 5.0, 4.0, 3.0], bassBoost: 0.4),
+    EqPreset(id: 'movie', name: 'Movie', description: 'Cinematic dynamic range', category: 'profile', gains: [5.5, 4.5, 2.0, 0.5, 0.0, 1.5, 2.5, 3.5, 4.0, 4.5], bassBoost: 0.5),
   ];
 
   void _initDefaultBands() {
@@ -453,6 +457,8 @@ class EqualizerService extends ChangeNotifier {
     final newPreset = EqPreset(
       id: id,
       name: cleanName,
+      description: 'Custom preset',
+      category: 'custom',
       isBuiltIn: false,
       gains: _bands.map((b) => b.gainDb).toList(),
       bassBoost: _bassBoost,

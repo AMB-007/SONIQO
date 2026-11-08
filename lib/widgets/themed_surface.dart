@@ -140,18 +140,19 @@ class ThemedSurface extends StatelessWidget {
   }
 
   Color _resolveBaseColor(SoniqoTheme theme, ThemedSurfaceVariant variant) {
-    switch (variant) {
-      case ThemedSurfaceVariant.cardRaised:
-      case ThemedSurfaceVariant.miniPlayer:
-        return theme.surfaceRaised;
-      case ThemedSurfaceVariant.bottomNav:
-      case ThemedSurfaceVariant.sheet:
-      case ThemedSurfaceVariant.dialog:
-      case ThemedSurfaceVariant.card:
-      case ThemedSurfaceVariant.tile:
-      case ThemedSurfaceVariant.chip:
-        return theme.surface;
+    final isRaised = variant == ThemedSurfaceVariant.cardRaised ||
+        variant == ThemedSurfaceVariant.miniPlayer;
+    final base = isRaised ? theme.surfaceRaised : theme.surface;
+
+    if (theme.skinLevel.isMinimal) {
+      return base;
     }
+
+    // Translucent glassmorphism base fill allowing atmospheric world scene to show through
+    return Color.alphaBlend(
+      theme.accent.withValues(alpha: 0.05),
+      base.withValues(alpha: 0.82),
+    );
   }
 
   Color _resolveBorderColor(SoniqoTheme theme, ThemedSurfaceVariant variant) {
@@ -372,10 +373,10 @@ class _ThemedTexturePainter extends CustomPainter {
   }
 
   void _paintObsidianMarble(Canvas canvas, ui.Size size) {
-    // 1. Fine gold marble veins
+    // 1. 24k Gold marble veins
     _veinPaint
-      ..color = accent.withAlpha(18)
-      ..strokeWidth = 0.8;
+      ..color = accent.withAlpha(60)
+      ..strokeWidth = 1.0;
 
     final path = Path();
     path.moveTo(0, size.height * 0.25);
@@ -388,20 +389,27 @@ class _ThemedTexturePainter extends CustomPainter {
 
     canvas.drawPath(path, _veinPaint);
 
-    // 2. Micro gold dust specks
-    _fillPaint.color = accent.withAlpha(28);
-    canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.32), 1.0, _fillPaint);
-    canvas.drawCircle(Offset(size.width * 0.72, size.height * 0.82), 1.2, _fillPaint);
-    canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.22), 0.8, _fillPaint);
+    // 2. Gold dust specks
+    _fillPaint.color = accent.withAlpha(110);
+    canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.32), 1.4, _fillPaint);
+    canvas.drawCircle(Offset(size.width * 0.72, size.height * 0.82), 1.6, _fillPaint);
+    canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.22), 1.2, _fillPaint);
+
+    // 3. Art Deco corner chevron bevel
+    _linePaint
+      ..color = accent.withAlpha(90)
+      ..strokeWidth = 1.0;
+    canvas.drawLine(Offset(size.width - 14, 0), Offset(size.width, 14), _linePaint);
+    canvas.drawLine(Offset(size.width - 18, 0), Offset(size.width, 18), _linePaint..color = accent.withAlpha(45));
   }
 
   void _paintMidnightJazz(Canvas canvas, ui.Size size) {
     if (variant == ThemedSurfaceVariant.chip) return;
 
-    // Brass corner studs on cards
-    _fillPaint.color = accent.withAlpha(140);
+    // Polished brass corner rivets with inner ring
+    _fillPaint.color = accent.withAlpha(220);
     const offset = 8.0;
-    const r = 2.0;
+    const r = 2.2;
 
     if (size.width > 30 && size.height > 30) {
       canvas.drawCircle(const Offset(offset, offset), r, _fillPaint);
@@ -409,31 +417,43 @@ class _ThemedTexturePainter extends CustomPainter {
       canvas.drawCircle(Offset(offset, size.height - offset), r, _fillPaint);
       canvas.drawCircle(Offset(size.width - offset, size.height - offset), r, _fillPaint);
     }
+
+    // Acoustic soundhole arc along card edge
+    _linePaint
+      ..color = accent.withAlpha(55)
+      ..strokeWidth = 1.0;
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(size.width, size.height * 0.5), radius: 24),
+      math.pi * 0.5,
+      math.pi,
+      false,
+      _linePaint,
+    );
   }
 
   void _paintNordicFrost(Canvas canvas, ui.Size size) {
     // Frost crystal patterns in corners
     _linePaint
-      ..color = accent.withAlpha(35)
-      ..strokeWidth = 0.8;
+      ..color = accent.withAlpha(95)
+      ..strokeWidth = 1.0;
 
     // Top right frost branching
     final tr = Offset(size.width - 6, 6);
-    canvas.drawLine(tr, Offset(tr.dx - 14, tr.dy + 8), _linePaint);
-    canvas.drawLine(Offset(tr.dx - 7, tr.dy + 4), Offset(tr.dx - 5, tr.dy + 12), _linePaint);
-    canvas.drawLine(Offset(tr.dx - 10, tr.dy + 6), Offset(tr.dx - 14, tr.dy + 2), _linePaint);
+    canvas.drawLine(tr, Offset(tr.dx - 16, tr.dy + 10), _linePaint);
+    canvas.drawLine(Offset(tr.dx - 8, tr.dy + 5), Offset(tr.dx - 6, tr.dy + 14), _linePaint);
+    canvas.drawLine(Offset(tr.dx - 11, tr.dy + 7), Offset(tr.dx - 16, tr.dy + 3), _linePaint);
 
     // Bottom left frost branching
     final bl = Offset(6, size.height - 6);
-    canvas.drawLine(bl, Offset(bl.dx + 14, bl.dy - 8), _linePaint);
-    canvas.drawLine(Offset(bl.dx + 7, bl.dy - 4), Offset(bl.dx + 5, bl.dy - 12), _linePaint);
+    canvas.drawLine(bl, Offset(bl.dx + 16, bl.dy - 10), _linePaint);
+    canvas.drawLine(Offset(bl.dx + 8, bl.dy - 5), Offset(bl.dx + 6, bl.dy - 14), _linePaint);
   }
 
   void _paintDeepOcean(Canvas canvas, ui.Size size) {
-    // Subtle caustic sine waves along the bottom
+    // Caustic sine waves along the bottom
     _linePaint
-      ..color = accent.withAlpha(22)
-      ..strokeWidth = 1.0;
+      ..color = accent.withAlpha(65)
+      ..strokeWidth = 1.2;
 
     final path = Path();
     final y = size.height - 8;
@@ -443,29 +463,38 @@ class _ThemedTexturePainter extends CustomPainter {
       path.lineTo(x, waveY);
     }
     canvas.drawPath(path, _linePaint);
+
+    // Sonar radar corner ticks
+    final tr = Offset(size.width - 6, 6);
+    canvas.drawArc(Rect.fromCircle(center: tr, radius: 14), math.pi, math.pi * 0.5, false, _linePaint);
   }
 
   void _paintSynthwave(Canvas canvas, ui.Size size) {
-    // CRT horizontal scanlines (subtle 3.5px pitch)
+    // CRT horizontal scanlines
     _linePaint
-      ..color = textPrimary.withAlpha(25)
+      ..color = textPrimary.withAlpha(35)
       ..strokeWidth = 1.0;
 
-    for (double y = 0; y < size.height; y += 3.5) {
+    for (double y = 0; y < size.height; y += 4.0) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), _linePaint);
     }
 
-    // Top neon sheen line
+    // Top dual-color neon sheen line
     _linePaint
-      ..color = accent.withAlpha(60)
-      ..strokeWidth = 1.0;
-    canvas.drawLine(const Offset(4, 1), Offset(size.width - 4, 1), _linePaint);
+      ..color = accent.withAlpha(120)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(const Offset(4, 1), Offset(size.width * 0.6, 1), _linePaint);
+    _linePaint.color = secondaryAccent.withAlpha(100);
+    canvas.drawLine(Offset(size.width * 0.6, 1), Offset(size.width - 4, 1), _linePaint);
+
+    // Outrun 45-degree corner notch line
+    canvas.drawLine(Offset(size.width - 12, 0), Offset(size.width, 12), _linePaint..color = accent.withAlpha(80));
   }
 
   void _paintVintageLofi(Canvas canvas, ui.Size size) {
     // Vintage paper/tape accent in top-right corner
     if (size.width > 60 && size.height > 40) {
-      _fillPaint.color = secondaryAccent.withAlpha(30);
+      _fillPaint.color = secondaryAccent.withAlpha(75);
       final tapePath = Path()
         ..moveTo(size.width - 34, 0)
         ..lineTo(size.width - 4, 0)
@@ -474,54 +503,75 @@ class _ThemedTexturePainter extends CustomPainter {
         ..close();
       canvas.drawPath(tapePath, _fillPaint);
     }
+
+    // Concentric vinyl edge groove in bottom-left
+    _linePaint
+      ..color = accent.withAlpha(50)
+      ..strokeWidth = 1.0;
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(0, size.height), radius: 28),
+      -math.pi * 0.5,
+      math.pi * 0.5,
+      false,
+      _linePaint,
+    );
   }
 
   void _paintBloodmoon(Canvas canvas, ui.Size size) {
     // Cracked stone hairline fissures
     _linePaint
-      ..color = accent.withAlpha(35)
-      ..strokeWidth = 0.7;
+      ..color = accent.withAlpha(110)
+      ..strokeWidth = 1.0;
 
     final crack = Path()
       ..moveTo(size.width * 0.85, 0)
       ..lineTo(size.width * 0.80, size.height * 0.18)
       ..lineTo(size.width * 0.83, size.height * 0.32)
-      ..lineTo(size.width * 0.77, size.height * 0.48);
+      ..lineTo(size.width * 0.77, size.height * 0.52);
 
     canvas.drawPath(crack, _linePaint);
+
+    // Gothic altar sharp corner bracket in top-left
+    _linePaint
+      ..color = accent.withAlpha(130)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(const Offset(2, 12), const Offset(2, 2), _linePaint);
+    canvas.drawLine(const Offset(2, 2), const Offset(12, 2), _linePaint);
+    // Lancet angled notch
+    canvas.drawLine(const Offset(2, 2), const Offset(7, 7), _linePaint);
   }
 
   void _paintMatrixHacker(Canvas canvas, ui.Size size) {
     // 1. CRT phosphor scanlines
     _linePaint
-      ..color = accent.withAlpha(12)
+      ..color = accent.withAlpha(28)
       ..strokeWidth = 1.0;
 
     for (double y = 0; y < size.height; y += 4.0) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), _linePaint);
     }
 
-    // 2. Terminal brackets [  ] on corners
+    // 2. Terminal brackets [  ] on corners with crisp visibility
     _linePaint
-      ..color = accent.withAlpha(90)
-      ..strokeWidth = 1.2;
+      ..color = accent.withAlpha(180)
+      ..strokeWidth = 1.4;
 
-    const bSize = 6.0;
+    const bSize = 8.0;
     // Top-left bracket [
-    canvas.drawLine(const Offset(2, 2 + bSize), const Offset(2, 2), _linePaint);
-    canvas.drawLine(const Offset(2, 2), const Offset(2 + bSize, 2), _linePaint);
+    canvas.drawLine(const Offset(3, 3 + bSize), const Offset(3, 3), _linePaint);
+    canvas.drawLine(const Offset(3, 3), const Offset(3 + bSize, 3), _linePaint);
 
     // Top-right bracket ]
-    canvas.drawLine(Offset(size.width - 2 - bSize, 2), Offset(size.width - 2, 2), _linePaint);
-    canvas.drawLine(Offset(size.width - 2, 2), Offset(size.width - 2, 2 + bSize), _linePaint);
+    canvas.drawLine(Offset(size.width - 3 - bSize, 3), Offset(size.width - 3, 3), _linePaint);
+    canvas.drawLine(Offset(size.width - 3, 3), Offset(size.width - 3, 3 + bSize), _linePaint);
 
     // Bottom-left bracket
-    canvas.drawLine(Offset(2, size.height - 2 - bSize), Offset(2, size.height - 2), _linePaint);
-    canvas.drawLine(Offset(2, size.height - 2), Offset(2 + bSize, size.height - 2), _linePaint);
+    canvas.drawLine(Offset(3, size.height - 3 - bSize), Offset(3, size.height - 3), _linePaint);
+    canvas.drawLine(Offset(3, size.height - 3), Offset(3 + bSize, size.height - 3), _linePaint);
 
     // Bottom-right bracket
-    canvas.drawLine(Offset(size.width - 2 - bSize, size.height - 2), Offset(size.width - 2, size.height - 2), _linePaint);
-    canvas.drawLine(Offset(size.width - 2, size.height - 2), Offset(size.width - 2, size.height - 2 - bSize), _linePaint);
+    canvas.drawLine(Offset(size.width - 3 - bSize, size.height - 3), Offset(size.width - 3, size.height - 3), _linePaint);
+    canvas.drawLine(Offset(size.width - 3, size.height - 3), Offset(size.width - 3, size.height - 3 - bSize), _linePaint);
   }
 
   void _paintSweetheartRomance(Canvas canvas, ui.Size size) {
@@ -531,22 +581,40 @@ class _ThemedTexturePainter extends CustomPainter {
         Offset(size.width * 0.8, size.height * 0.2),
         size.width * 0.6,
         [
-          accent.withAlpha(18),
+          accent.withAlpha(45),
           Colors.transparent,
         ],
       );
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), blushPaint);
+
+    // Delicate scalloped lace corner arch
+    _linePaint
+      ..color = accent.withAlpha(70)
+      ..strokeWidth = 1.0;
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset(size.width - 4, 4), radius: 14),
+      math.pi * 0.5,
+      math.pi * 0.5,
+      false,
+      _linePaint,
+    );
   }
 
   void _paintPlatinumAurora(Canvas canvas, ui.Size size) {
     // Brushed metal anisotropic linear grain
     _linePaint
-      ..color = accent.withAlpha(20)
-      ..strokeWidth = 0.6;
+      ..color = accent.withAlpha(40)
+      ..strokeWidth = 0.8;
 
     for (double x = 0; x < size.width; x += 6.0) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), _linePaint);
     }
+
+    // Iridescent celestial aurora line on top edge
+    _linePaint
+      ..color = secondaryAccent.withAlpha(75)
+      ..strokeWidth = 1.0;
+    canvas.drawLine(const Offset(4, 1), Offset(size.width - 4, 1), _linePaint);
   }
 
   @override
@@ -594,16 +662,11 @@ class ThemedBackground extends StatelessWidget {
       child: Stack(
         children: [
           if (showParticles) ...[
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: 240,
+            Positioned.fill(
               child: IgnorePointer(
                 child: ThemedHeroScene(
                   world: world,
-                  height: 240,
-                  opacity: 0.60,
+                  opacity: 0.90,
                 ),
               ),
             ),
