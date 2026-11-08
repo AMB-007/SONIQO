@@ -11,7 +11,7 @@ import '../widgets/rotary_knob.dart';
 
 /// Production Equalizer View conforming to the SONIQO Obsidian Hi-Fi Design System.
 /// Features a 5/10-band sliding toggle, interactive draggable glowing curve,
-/// zero-scroll adaptive vertical sliders, dual rotary knobs, stereo VU needle meters,
+/// zero-scroll adaptive vertical sliders, dual rotary knobs,
 /// A/B compare bypass toggle, and per-output audio profiles.
 class EqualizerView extends StatefulWidget {
   const EqualizerView({super.key});

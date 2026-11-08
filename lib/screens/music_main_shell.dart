@@ -101,14 +101,22 @@ class _MusicMainShellState extends State<MusicMainShell> {
                     onTap: () {
                       Navigator.of(context).push(
                         PageRouteBuilder(
+                          opaque: true,
+                          transitionDuration: const Duration(milliseconds: 280),
+                          reverseTransitionDuration: const Duration(milliseconds: 240),
                           pageBuilder: (ctx, anim, secAnim) => const NowPlayingView(),
                           transitionsBuilder: (ctx, anim, secAnim, child) {
+                            final slide = Tween<Offset>(
+                              begin: const Offset(0.0, 1.0),
+                              end: Offset.zero,
+                            ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
+                            final fade = Tween<double>(
+                              begin: 0.0,
+                              end: 1.0,
+                            ).animate(CurvedAnimation(parent: anim, curve: const Interval(0.0, 0.65, curve: Curves.easeOut)));
                             return SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(0.0, 1.0),
-                                end: Offset.zero,
-                              ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
-                              child: child,
+                              position: slide,
+                              child: FadeTransition(opacity: fade, child: child),
                             );
                           },
                         ),

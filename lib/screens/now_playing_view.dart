@@ -292,17 +292,34 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                       Expanded(
-                        child: Text(
-                          controller.playbackSourceDescription,
-                          style: TextStyle(
-                            color: theme.textPrimary,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.1,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'PLAYING FROM',
+                              style: TextStyle(
+                                color: theme.accent,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              controller.playbackSourceDescription.replaceFirst(RegExp(r'^Playing from\s+', caseSensitive: false), ''),
+                              style: TextStyle(
+                                color: theme.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.1,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
                       ),
                       // Vinyl / Classic mode toggle
@@ -568,7 +585,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
-                                    _formatDuration(effectivePos),
+                                    _formatPosition(effectivePos),
                                     style: TextStyle(
                                       color: theme.textSecondary,
                                       fontSize: 12,
@@ -936,6 +953,14 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   }
 
   static String _formatDuration(Duration d) {
+    if (d <= Duration.zero) return '--:--';
+    final m = d.inMinutes;
+    final s = d.inSeconds % 60;
+    return '$m:${s.toString().padLeft(2, '0')}';
+  }
+
+  static String _formatPosition(Duration d) {
+    if (d < Duration.zero) return '0:00';
     final m = d.inMinutes;
     final s = d.inSeconds % 60;
     return '$m:${s.toString().padLeft(2, '0')}';

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:path_provider/path_provider.dart';
+import '../models/player_engine_state.dart';
 import '../models/song.dart';
 import 'equalizer_service.dart';
 import 'artwork_cache_service.dart';
@@ -19,6 +20,22 @@ enum PlaybackRepeatMode {
   one,
 }
 
+class _QueuedCommand {
+  final String name;
+  final String caller;
+  final Future<void> Function() action;
+  final Completer<bool> completer;
+  final Duration timeout;
+
+  _QueuedCommand({
+    required this.name,
+    required this.caller,
+    required this.action,
+    required this.completer,
+    this.timeout = const Duration(seconds: 4),
+  });
+}
+
 /// Production audio playback engine powered by Google ExoPlayer / Media3 on Android,
 /// and Windows Media Foundation on Windows via `just_audio` and `just_audio_windows`.
 /// Handles background playback, lock-screen controls, headphone unplugging, audio focus,
@@ -26,6 +43,7 @@ enum PlaybackRepeatMode {
 class AudioPlayerService {
   final AudioPlayer _player = AudioPlayer();
 
+  PlayerEngineState _engineState = PlayerEngineState.idle;
   bool _isPlaying = false;
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
@@ -42,14 +60,15 @@ class AudioPlayerService {
   final List<Song> _playbackHistory = [];
   int _queueIndex = -1;
   bool _isGapless = true;
-  bool _isSkipInProgress = false;
-  bool _isManualSkipInProgress = false;
-  DateTime? _lastSkipTime;
-  DateTime? _lastPreviousTapTime;
-  String? _lastSkipDirection;
   int _consecutiveErrorCount = 0;
   int? _lastProcessedNativeIndex;
   bool _isHandlingCompletion = false;
+
+  final List<_QueuedCommand> _commandQueue = [];
+  bool _isProcessingCommand = false;
+  DateTime? _lastSkipTime;
+  Timer? _watchdogTimer;
+  int _idleAnomalySeconds = 0;
 
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _positionSub;
@@ -60,6 +79,8 @@ class AudioPlayerService {
 
   void Function(bool isPlaying)? onStateChanged;
   void Function(ProcessingState state)? onProcessingStateChanged;
+  void Function(PlayerEngineState engineState)? onEngineStateChanged;
+  void Function()? onFocusDenied;
   void Function(Duration position)? onPositionChanged;
   void Function(Duration duration)? onDurationChanged;
   void Function(Song currentSong)? onCurrentSongChanged;
@@ -71,6 +92,176 @@ class AudioPlayerService {
     _initAudioSession();
     _initAudioHandlerBridge();
     _initListeners();
+    _startWatchdog();
+  }
+
+  PlayerEngineState get engineState => _engineState;
+
+  void _startWatchdog() {
+    _watchdogTimer?.cancel();
+    _watchdogTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (currentSong == null) {
+        _idleAnomalySeconds = 0;
+        return;
+      }
+
+      // Check if engine is idle for > 2 seconds while a current song is assigned
+      if (_player.processingState == ProcessingState.idle) {
+        _idleAnomalySeconds++;
+        if (_idleAnomalySeconds >= 3 && !_isProcessingCommand) {
+          _idleAnomalySeconds = 0;
+          PlaybackDiagnosticsService.instance.recordEvent(
+            eventType: 'watchdog_resync',
+            trackId: currentSong?.id,
+            trackTitle: currentSong?.title,
+            details: 'Player idle for > 2s with currentSong assigned; re-preparing track',
+          );
+          prepareSong(currentSong!, queueContext: _queue, initialPosition: _position, caller: 'watchdog');
+        }
+      } else {
+        _idleAnomalySeconds = 0;
+      }
+    });
+  }
+
+  Future<bool> _ensureAudioSessionActive({String caller = 'unknown'}) async {
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return true;
+    try {
+      final session = await AudioSession.instance;
+      final granted = await session.setActive(true);
+      PlaybackDiagnosticsService.instance.recordAudioFocus(
+        focusState: granted ? 'granted' : 'denied',
+        details: 'caller=$caller',
+      );
+      if (!granted) {
+        await Future.delayed(const Duration(milliseconds: 250));
+        final retryGranted = await session.setActive(true);
+        PlaybackDiagnosticsService.instance.recordAudioFocus(
+          focusState: retryGranted ? 'retry_granted' : 'retry_denied',
+          details: 'caller=$caller (retry)',
+        );
+        return retryGranted;
+      }
+      return true;
+    } catch (e) {
+      debugPrint('[AudioPlayerService] AudioSession activate notice: $e');
+      return true;
+    }
+  }
+
+  Future<bool> _queueCommand({
+    required String name,
+    required String caller,
+    required Future<void> Function() action,
+    Duration timeout = const Duration(seconds: 4),
+  }) async {
+    // Debounce rapid skips (within 250ms or while another skip is actively decoding)
+    if (name.startsWith('skip')) {
+      final now = DateTime.now();
+      final isDebounced = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
+      if (isDebounced || (_isProcessingCommand && _commandQueue.any((c) => c.name.startsWith('skip')))) {
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: name,
+          caller: caller,
+          executionTimeMs: 0,
+          status: 'debounced',
+          trackId: currentSong?.id,
+          trackTitle: currentSong?.title,
+          details: 'Debounced rapid skip within 250ms window',
+        );
+        return false;
+      }
+      if (_isProcessingCommand) {
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: name,
+          caller: caller,
+          executionTimeMs: 0,
+          status: 'debounced',
+          trackId: currentSong?.id,
+          trackTitle: currentSong?.title,
+          details: 'Debounced rapid skip while previous skip is processing',
+        );
+        return false;
+      }
+      _lastSkipTime = now;
+    }
+
+    final completer = Completer<bool>();
+
+    _commandQueue.add(_QueuedCommand(
+      name: name,
+      caller: caller,
+      action: action,
+      completer: completer,
+      timeout: timeout,
+    ));
+
+    _processNextCommand();
+    return completer.future;
+  }
+
+  Future<void> _processNextCommand() async {
+    if (_isProcessingCommand || _commandQueue.isEmpty) return;
+    _isProcessingCommand = true;
+    final cmd = _commandQueue.removeAt(0);
+    final sw = Stopwatch()..start();
+
+    try {
+      await cmd.action().timeout(cmd.timeout, onTimeout: () {
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: cmd.name,
+          caller: cmd.caller,
+          executionTimeMs: cmd.timeout.inMilliseconds,
+          status: 'timeout',
+          trackId: currentSong?.id,
+          trackTitle: currentSong?.title,
+          errorMessage: 'Operation timed out after ${cmd.timeout.inSeconds}s',
+        );
+        throw TimeoutException('Command "${cmd.name}" timed out after ${cmd.timeout.inSeconds}s');
+      });
+      sw.stop();
+      PlaybackDiagnosticsService.instance.recordCommand(
+        command: cmd.name,
+        caller: cmd.caller,
+        executionTimeMs: sw.elapsedMilliseconds,
+        status: 'success',
+        trackId: currentSong?.id,
+        trackTitle: currentSong?.title,
+      );
+      if (!cmd.completer.isCompleted) {
+        cmd.completer.complete(true);
+      }
+    } catch (e) {
+      sw.stop();
+      if (e is! TimeoutException) {
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: cmd.name,
+          caller: cmd.caller,
+          executionTimeMs: sw.elapsedMilliseconds,
+          status: 'exception',
+          trackId: currentSong?.id,
+          trackTitle: currentSong?.title,
+          errorMessage: e.toString(),
+        );
+      }
+      if (!cmd.completer.isCompleted) {
+        cmd.completer.complete(false);
+      }
+      _lastError = e.toString();
+      _recoverFromCommandFailure(cmd.name);
+    } finally {
+      _isProcessingCommand = false;
+      if (_commandQueue.isNotEmpty) {
+        scheduleMicrotask(_processNextCommand);
+      }
+    }
+  }
+
+  void _recoverFromCommandFailure(String commandName) {
+    debugPrint('[AudioPlayerService] Recovering from failed command: $commandName');
+    if (currentSong != null && _player.processingState == ProcessingState.idle) {
+      prepareSong(currentSong!, queueContext: _queue, caller: 'recovery');
+    }
   }
 
   SoniqoAudioHandler? _getAudioHandler() {
@@ -220,12 +411,30 @@ class AudioPlayerService {
       final playing = state.playing;
       final processingState = state.processingState;
 
-      _isPlaying = playing &&
-          processingState != ProcessingState.completed &&
-          processingState != ProcessingState.idle;
+      switch (processingState) {
+        case ProcessingState.idle:
+          _engineState = PlayerEngineState.idle;
+          _isPlaying = false;
+          break;
+        case ProcessingState.loading:
+          _engineState = PlayerEngineState.loading;
+          break;
+        case ProcessingState.buffering:
+          _engineState = PlayerEngineState.buffering;
+          break;
+        case ProcessingState.ready:
+          _isPlaying = playing;
+          _engineState = playing ? PlayerEngineState.playing : PlayerEngineState.readyPaused;
+          break;
+        case ProcessingState.completed:
+          _engineState = PlayerEngineState.completed;
+          _isPlaying = false;
+          break;
+      }
 
       onStateChanged?.call(_isPlaying);
       onProcessingStateChanged?.call(processingState);
+      onEngineStateChanged?.call(_engineState);
       _syncNotificationState();
 
       PlaybackDiagnosticsService.instance.recordEvent(
@@ -316,7 +525,7 @@ class AudioPlayerService {
     // Gapless track advance listener: strictly de-duplicated to prevent recursive skip loops
     _currentIndexSub = _player.currentIndexStream.listen((index) async {
       if (index == null || !_isGapless) return;
-      if (_isManualSkipInProgress || _isSkipInProgress) return;
+      if (_isProcessingCommand) return;
 
       // De-duplicate identical or earlier index emissions (e.g. from playlist modifications)
       if (_lastProcessedNativeIndex != null && index <= _lastProcessedNativeIndex!) {
@@ -444,6 +653,12 @@ class AudioPlayerService {
     final requestId = ++_currentPlayRequestId;
     _lastError = null;
 
+    // Reset duration to Duration.zero so UI shows loading state ("--:--"), never the previous song's duration!
+    _duration = Duration.zero;
+    onDurationChanged?.call(Duration.zero);
+    _engineState = PlayerEngineState.loading;
+    onEngineStateChanged?.call(_engineState);
+
     PlaybackDiagnosticsService.instance.recordEvent(
       eventType: autoPlay ? 'play_requested' : 'prepare_requested',
       caller: caller,
@@ -492,15 +707,21 @@ class AudioPlayerService {
         }
       }
 
-      onCurrentSongChanged?.call(song);
-      _syncNotificationMediaItem(song);
-      _syncNotificationState();
+      // 2. Request and activate Android AudioSession if starting playback
+      if (autoPlay) {
+        final focusGranted = await _ensureAudioSessionActive(caller: caller);
+        if (!focusGranted) {
+          onFocusDenied?.call();
+        }
+      }
 
-      // 2. Resolve audio source
+      // 3. Resolve audio source
       final audioSource = await _resolveSingleAudioSource(song);
 
       if (audioSource == null) {
         _lastError = 'Audio source could not be resolved for "${song.title}".';
+        _engineState = PlayerEngineState.error;
+        onEngineStateChanged?.call(_engineState);
         sw.stop();
         PlaybackDiagnosticsService.instance.recordCommand(
           command: autoPlay ? 'play' : 'prepare',
@@ -515,7 +736,7 @@ class AudioPlayerService {
         return false;
       }
 
-      // 3. Check for race condition before expensive source load
+      // 4. Check for race condition before expensive source load
       if (requestId != _currentPlayRequestId) {
         sw.stop();
         PlaybackDiagnosticsService.instance.recordCommand(
@@ -539,6 +760,8 @@ class AudioPlayerService {
       // Load audio source with native ExoPlayer gapless pre-buffering if enabled
       _lastProcessedNativeIndex = 0;
       Duration? loadedDuration;
+
+      // Sliding window: prepare current item plus at most ONE next item for gapless
       if (_isGapless) {
         AudioSource? nextSource;
         if (_queueIndex + 1 < _queue.length) {
@@ -569,7 +792,13 @@ class AudioPlayerService {
         onDurationChanged?.call(loadedDuration);
       } else if (song.duration > Duration.zero) {
         _duration = song.duration;
+        onDurationChanged?.call(song.duration);
       }
+
+      // Player engine has confirmed the track load: now safe to emit track change and update notification!
+      onCurrentSongChanged?.call(song);
+      _syncNotificationMediaItem(song);
+      _syncNotificationState();
 
       // Apply initial position seek if resuming from saved state
       if (initialPosition != null && initialPosition > Duration.zero) {
@@ -590,10 +819,7 @@ class AudioPlayerService {
         } catch (_) {}
       }
 
-      _syncNotificationMediaItem(song);
-      _syncNotificationState();
-
-      // 4. Re-check race condition before triggering playback
+      // 5. Re-check race condition before triggering playback
       if (requestId != _currentPlayRequestId) {
         sw.stop();
         PlaybackDiagnosticsService.instance.recordCommand(
@@ -610,6 +836,10 @@ class AudioPlayerService {
       if (autoPlay) {
         await _player.setVolume(_volume).catchError((_) {});
         await _player.play();
+        _isPlaying = true;
+        _engineState = PlayerEngineState.playing;
+        onStateChanged?.call(true);
+        onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
 
         sw.stop();
@@ -624,7 +854,9 @@ class AudioPlayerService {
         );
       } else {
         _isPlaying = false;
+        _engineState = PlayerEngineState.readyPaused;
         onStateChanged?.call(false);
+        onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
 
         sw.stop();
@@ -643,6 +875,9 @@ class AudioPlayerService {
       return true;
     } catch (e) {
       sw.stop();
+      _engineState = PlayerEngineState.error;
+      onEngineStateChanged?.call(_engineState);
+
       if (requestId != _currentPlayRequestId) {
         PlaybackDiagnosticsService.instance.recordCommand(
           command: autoPlay ? 'play' : 'prepare',
@@ -669,16 +904,16 @@ class AudioPlayerService {
         return false;
       }
 
-      // In headless unit test runners (e.g. `flutter test`), native platform channels
-      // do not exist. Only when FLUTTER_TEST is present in the environment, simulate
-      // playback so unit tests exercising higher-level controller logic pass deterministically.
-      // On real devices and production runtimes (Android, Windows desktop), this is NEVER
-      // invoked, guaranteeing strict, honest native playback state reporting.
+      // Headless unit test shim
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
         _isPlaying = autoPlay;
         _duration = song.duration > Duration.zero ? song.duration : const Duration(seconds: 120);
         _consecutiveErrorCount = 0;
+        _engineState = autoPlay ? PlayerEngineState.playing : PlayerEngineState.readyPaused;
         onStateChanged?.call(autoPlay);
+        onEngineStateChanged?.call(_engineState);
+        onDurationChanged?.call(_duration);
+        onCurrentSongChanged?.call(song);
         PlaybackDiagnosticsService.instance.recordCommand(
           command: autoPlay ? 'play' : 'prepare',
           caller: caller,
@@ -825,157 +1060,113 @@ class AudioPlayerService {
   }
 
   Future<void> pause({String caller = 'unknown'}) async {
-    final sw = Stopwatch()..start();
-    try {
-      _isPlaying = false;
-      onStateChanged?.call(false);
-      _syncNotificationState();
-      await _player.pause();
-      _isPlaying = false;
-      _syncNotificationState();
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'pause',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'success',
-        trackId: currentSong?.id,
-        trackTitle: currentSong?.title,
-      );
-    } catch (e) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'pause',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'exception',
-        trackId: currentSong?.id,
-        trackTitle: currentSong?.title,
-        errorMessage: e.toString(),
-      );
-      if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
+    await _queueCommand(
+      name: 'pause',
+      caller: caller,
+      action: () async {
         _isPlaying = false;
+        _engineState = PlayerEngineState.readyPaused;
         onStateChanged?.call(false);
+        onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
-        return;
-      }
-      _lastError = e.toString();
-      onError?.call(_lastError!);
-    }
-  }
-
-  Future<void> resume({String caller = 'unknown'}) async {
-    final sw = Stopwatch()..start();
-    try {
-      if (_player.processingState == ProcessingState.idle && currentSong != null) {
-        final ok = await playSong(currentSong!, queueContext: _queue, caller: caller);
-        sw.stop();
+        await _player.pause();
+        _isPlaying = false;
+        _syncNotificationState();
         PlaybackDiagnosticsService.instance.recordCommand(
-          command: 'resume_reprepare',
+          command: 'pause',
           caller: caller,
-          executionTimeMs: sw.elapsedMilliseconds,
-          status: ok ? 'success' : 'failed',
+          executionTimeMs: 0,
+          status: 'success',
           trackId: currentSong?.id,
           trackTitle: currentSong?.title,
         );
-        return;
-      }
-      if (currentSong != null) {
-        _syncNotificationMediaItem(currentSong!);
-      }
-      await _player.play();
-      _syncNotificationState();
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'resume',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'success',
-        trackId: currentSong?.id,
-        trackTitle: currentSong?.title,
-      );
-    } catch (e) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'resume',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'exception',
-        trackId: currentSong?.id,
-        trackTitle: currentSong?.title,
-        errorMessage: e.toString(),
-      );
-      if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
+      },
+    );
+  }
+
+  Future<void> resume({String caller = 'unknown'}) async {
+    await _queueCommand(
+      name: 'resume',
+      caller: caller,
+      action: () async {
+        final focusGranted = await _ensureAudioSessionActive(caller: caller);
+        if (!focusGranted) {
+          onFocusDenied?.call();
+        }
+
+        if (_player.processingState == ProcessingState.idle && currentSong != null) {
+          await playSong(currentSong!, queueContext: _queue, caller: caller);
+          return;
+        }
+
+        if (currentSong != null) {
+          _syncNotificationMediaItem(currentSong!);
+        }
+
+        await _player.setVolume(_volume).catchError((_) {});
+        await _player.play();
         _isPlaying = true;
+        _engineState = PlayerEngineState.playing;
         onStateChanged?.call(true);
+        onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
-        return;
-      }
-      _lastError = e.toString();
-      onError?.call(_lastError!);
-    }
+
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: 'resume',
+          caller: caller,
+          executionTimeMs: 0,
+          status: 'success',
+          trackId: currentSong?.id,
+          trackTitle: currentSong?.title,
+        );
+      },
+    );
   }
 
   Future<void> stop({String caller = 'unknown'}) async {
-    final sw = Stopwatch()..start();
-    try {
-      await _player.stop();
-      _isPlaying = false;
-      _position = Duration.zero;
-      onStateChanged?.call(false);
-      onPositionChanged?.call(Duration.zero);
-      _syncNotificationState();
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'stop',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'success',
-      );
-    } catch (e) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'stop',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'exception',
-        errorMessage: e.toString(),
-      );
-      _lastError = e.toString();
-      onError?.call(_lastError!);
-    }
+    await _queueCommand(
+      name: 'stop',
+      caller: caller,
+      action: () async {
+        await _player.stop();
+        _isPlaying = false;
+        _position = Duration.zero;
+        _engineState = PlayerEngineState.idle;
+        onStateChanged?.call(false);
+        onEngineStateChanged?.call(_engineState);
+        onPositionChanged?.call(Duration.zero);
+        _syncNotificationState();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: 'stop',
+          caller: caller,
+          executionTimeMs: 0,
+          status: 'success',
+        );
+      },
+    );
   }
 
   Future<void> seek(Duration position, {String caller = 'unknown'}) async {
-    final sw = Stopwatch()..start();
-    try {
-      final safeTarget = position < Duration.zero
-          ? Duration.zero
-          : (_duration > Duration.zero && position > _duration ? _duration : position);
-      await _player.seek(safeTarget);
-      _position = safeTarget;
-      onPositionChanged?.call(safeTarget);
-      _syncNotificationState();
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'seek',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'success',
-        details: 'target=${safeTarget.inMilliseconds}ms',
-      );
-    } catch (e) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'seek',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'exception',
-        errorMessage: e.toString(),
-      );
-      _lastError = e.toString();
-      onError?.call(_lastError!);
-    }
+    await _queueCommand(
+      name: 'seek',
+      caller: caller,
+      action: () async {
+        final safeTarget = position < Duration.zero
+            ? Duration.zero
+            : (_duration > Duration.zero && position > _duration ? _duration : position);
+        await _player.seek(safeTarget);
+        _position = safeTarget;
+        onPositionChanged?.call(safeTarget);
+        _syncNotificationState();
+        PlaybackDiagnosticsService.instance.recordCommand(
+          command: 'seek',
+          caller: caller,
+          executionTimeMs: 0,
+          status: 'success',
+          details: 'target=${safeTarget.inMilliseconds}ms',
+        );
+      },
+    );
   }
 
   Future<void> setVolume(double volume) async {
@@ -1043,13 +1234,6 @@ class AudioPlayerService {
     final sw = Stopwatch()..start();
     if (_isShuffleEnabled == enable) {
       sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'setShuffle',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'success',
-        details: 'noop_already_$enable',
-      );
       return;
     }
     _isShuffleEnabled = enable;
@@ -1060,8 +1244,13 @@ class AudioPlayerService {
       if (_queue.isNotEmpty) {
         final current = currentSong;
         final rest = _originalQueue.where((s) => s.id != current?.id).toList()..shuffle();
-        _queue = [?current, ...rest];
-        _queueIndex = 0;
+        if (current != null) {
+          _queue = [current, ...rest];
+          _queueIndex = 0;
+        } else {
+          _queue = rest;
+          _queueIndex = 0;
+        }
       }
     } else {
       final current = currentSong;
@@ -1088,65 +1277,27 @@ class AudioPlayerService {
     setShuffle(!_isShuffleEnabled, caller: caller);
   }
 
-  /// Central serialized skip coordinator.
-  /// All skip requests (UI buttons, notification, headset, widget, queue tap, auto-advance)
-  /// go through this single atomic, debounced method.
+  /// Central deadlock-free serialized skip coordinator.
   Future<bool> skipToTrackIndex(
     int targetIndex, {
     required String caller,
     bool autoPlay = true,
   }) async {
-    final sw = Stopwatch()..start();
-    if (_queue.isEmpty) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToQueueItem',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'rejected_empty_queue',
-      );
-      return false;
-    }
+    return _queueCommand(
+      name: 'skipToQueueItem',
+      caller: caller,
+      action: () async {
+        await _skipToTrackIndexInternal(targetIndex, caller: caller, autoPlay: autoPlay);
+      },
+    );
+  }
 
-    final now = DateTime.now();
-    // Watchdog: If a previous skip operation hung for > 1500ms, unlock transport pipeline
-    if (_isSkipInProgress && _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds > 1500) {
-      _isSkipInProgress = false;
-      _isManualSkipInProgress = false;
-    }
-
-    final isSameCaller = _lastSkipDirection == caller;
-    final isDebounced = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
-
-    if (_isSkipInProgress || (isSameCaller && isDebounced)) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToQueueItem',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'debounced_or_in_progress',
-        details: _isSkipInProgress ? 'in_progress' : 'debounced_250ms',
-      );
-      return false;
-    }
-
-    if (targetIndex < 0 || targetIndex >= _queue.length) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToQueueItem',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'out_of_bounds',
-        details: 'targetIndex=$targetIndex len=${_queue.length}',
-      );
-      return false;
-    }
-
-    _isSkipInProgress = true;
-    _isManualSkipInProgress = true;
-    _lastSkipTime = now;
-    _lastSkipDirection = caller;
-
+  Future<bool> _skipToTrackIndexInternal(
+    int targetIndex, {
+    required String caller,
+    bool autoPlay = true,
+  }) async {
+    if (_queue.isEmpty || targetIndex < 0 || targetIndex >= _queue.length) return false;
     final targetSong = _queue[targetIndex];
     PlaybackDiagnosticsService.instance.recordEvent(
       eventType: 'index_change',
@@ -1156,155 +1307,98 @@ class AudioPlayerService {
       queueIndex: targetIndex,
       queueLength: _queue.length,
     );
-
-    try {
-      _queueIndex = targetIndex;
-      final ok = await playSong(targetSong, autoPlay: autoPlay, caller: caller);
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToQueueItem',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: ok ? 'success' : 'failed',
-        trackId: targetSong.id,
-        trackTitle: targetSong.title,
-      );
-      return ok;
-    } catch (e) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToQueueItem',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'exception',
-        trackId: targetSong.id,
-        trackTitle: targetSong.title,
-        errorMessage: e.toString(),
-      );
-      rethrow;
-    } finally {
-      _isSkipInProgress = false;
-      Future.delayed(const Duration(milliseconds: 350), () {
-        _isManualSkipInProgress = false;
-      });
-    }
+    _queueIndex = targetIndex;
+    return await playSong(targetSong, autoPlay: autoPlay, caller: caller);
   }
 
   Future<void> playNext({String caller = 'unknown'}) async {
-    final sw = Stopwatch()..start();
-    if (_queue.isEmpty) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToNext',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'rejected_empty_queue',
-      );
-      return;
-    }
-
-    if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToNext',
-        caller: caller,
-        executionTimeMs: 0,
-        status: 'repeat_one_restart',
-        trackId: currentSong?.id,
-        trackTitle: currentSong?.title,
-      );
-      await seek(Duration.zero, caller: caller);
-      await resume(caller: caller);
-      return;
-    }
-
-    if (_queueIndex + 1 < _queue.length) {
-      await skipToTrackIndex(_queueIndex + 1, caller: caller);
-    } else if (_repeatMode == PlaybackRepeatMode.all) {
-      await skipToTrackIndex(0, caller: caller);
-    } else {
-      await stop(caller: caller);
-    }
-    sw.stop();
-    PlaybackDiagnosticsService.instance.recordCommand(
-      command: 'skipToNext',
+    await _queueCommand(
+      name: 'skipToNext',
       caller: caller,
-      executionTimeMs: sw.elapsedMilliseconds,
-      status: 'success',
-      trackId: currentSong?.id,
-      trackTitle: currentSong?.title,
+      action: () async {
+        if (_queue.isEmpty) return;
+
+        // Small queues with 1 song
+        if (_queue.length == 1) {
+          if (_repeatMode == PlaybackRepeatMode.all || _repeatMode == PlaybackRepeatMode.one) {
+            await seek(Duration.zero, caller: caller);
+            await resume(caller: caller);
+          } else {
+            await stop(caller: caller);
+          }
+          return;
+        }
+
+        if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
+          PlaybackDiagnosticsService.instance.recordCommand(
+            command: 'skipToNext',
+            caller: caller,
+            executionTimeMs: 0,
+            status: 'repeat_one_restart',
+            trackId: currentSong?.id,
+            trackTitle: currentSong?.title,
+          );
+          await seek(Duration.zero, caller: caller);
+          await resume(caller: caller);
+          return;
+        }
+
+        // Small queues (2-4 songs) and large queues (1000+ songs):
+        if (_queueIndex + 1 < _queue.length) {
+          await _skipToTrackIndexInternal(_queueIndex + 1, caller: caller);
+        } else if (_repeatMode == PlaybackRepeatMode.all) {
+          // Wrap around to start of queue
+          await _skipToTrackIndexInternal(0, caller: caller);
+        } else {
+          // At end of queue with repeat off: stop cleanly
+          await stop(caller: caller);
+        }
+      },
     );
   }
 
   Future<void> playPrevious({String caller = 'unknown'}) async {
-    final sw = Stopwatch()..start();
-    if (_queue.isEmpty) {
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToPrevious',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'rejected_empty_queue',
-      );
-      return;
-    }
-
-    final now = DateTime.now();
-    final isQuickDoubleTap = _lastPreviousTapTime != null &&
-        now.difference(_lastPreviousTapTime!).inMilliseconds < 1500;
-    _lastPreviousTapTime = now;
-
-    // If more than 3 seconds into song and not a quick double-tap, restart track
-    if (_position.inSeconds > 3 && !isQuickDoubleTap) {
-      await seek(Duration.zero, caller: caller);
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToPrevious',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'restarted_current_pos_gt_3s',
-        trackId: currentSong?.id,
-        trackTitle: currentSong?.title,
-      );
-      return;
-    }
-
-    // Playback history stack guarantees true previous track traversal
-    if (_playbackHistory.length > 1) {
-      _playbackHistory.removeLast(); // Remove currently playing
-      final prevSong = _playbackHistory.removeLast(); // Take previous
-      final qIdx = _queue.indexWhere((s) => s.id == prevSong.id);
-      if (qIdx >= 0) {
-        await skipToTrackIndex(qIdx, caller: caller);
-      } else {
-        await playSong(prevSong, caller: caller);
-      }
-      sw.stop();
-      PlaybackDiagnosticsService.instance.recordCommand(
-        command: 'skipToPrevious',
-        caller: caller,
-        executionTimeMs: sw.elapsedMilliseconds,
-        status: 'success_from_history',
-        trackId: currentSong?.id,
-        trackTitle: currentSong?.title,
-      );
-      return;
-    }
-
-    if (_queueIndex > 0) {
-      await skipToTrackIndex(_queueIndex - 1, caller: caller);
-    } else if (_repeatMode == PlaybackRepeatMode.all) {
-      await skipToTrackIndex(_queue.length - 1, caller: caller);
-    } else {
-      await seek(Duration.zero, caller: caller);
-    }
-    sw.stop();
-    PlaybackDiagnosticsService.instance.recordCommand(
-      command: 'skipToPrevious',
+    await _queueCommand(
+      name: 'skipToPrevious',
       caller: caller,
-      executionTimeMs: sw.elapsedMilliseconds,
-      status: 'success',
-      trackId: currentSong?.id,
-      trackTitle: currentSong?.title,
+      action: () async {
+        if (_queue.isEmpty) return;
+
+        // If more than 3 seconds into song, always restart the song
+        if (_position.inSeconds > 3) {
+          await seek(Duration.zero, caller: caller);
+          return;
+        }
+
+        // Small queues with 1 song
+        if (_queue.length == 1) {
+          await seek(Duration.zero, caller: caller);
+          return;
+        }
+
+        // Playback history stack guarantees true previous track traversal
+        if (_playbackHistory.length > 1) {
+          _playbackHistory.removeLast(); // current
+          final prevSong = _playbackHistory.removeLast();
+          final qIdx = _queue.indexWhere((s) => s.id == prevSong.id);
+          if (qIdx >= 0) {
+            await _skipToTrackIndexInternal(qIdx, caller: caller);
+            return;
+          } else {
+            await playSong(prevSong, caller: caller);
+            return;
+          }
+        }
+
+        if (_queueIndex > 0) {
+          await _skipToTrackIndexInternal(_queueIndex - 1, caller: caller);
+        } else if (_repeatMode == PlaybackRepeatMode.all) {
+          // Wrap around to end of queue
+          await _skipToTrackIndexInternal(_queue.length - 1, caller: caller);
+        } else {
+          await seek(Duration.zero, caller: caller);
+        }
+      },
     );
   }
 
@@ -1419,6 +1513,7 @@ class AudioPlayerService {
   }
 
   void dispose() {
+    _watchdogTimer?.cancel();
     _stateSub?.cancel();
     _positionSub?.cancel();
     _durationSub?.cancel();

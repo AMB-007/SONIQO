@@ -29,10 +29,55 @@ Last Updated: 2026-11-07
 | **Part 11: Deep Theme Creativity — Bespoke Song Tile Artifacts, Rotary Hardware Knobs & Themed Scroller Bubbles** | Transformed song list tiles into physical artifacts per world (Cassette J-cards, CRT terminal blocks, outrun cartridges, vinyl sleeves, gold ingots, stationery letter cards, grimoire scrolls, ice slabs, sonar contacts, titanium plaques); 10 procedural rotary dial face textures; themed floating scroller bubbles; 182/182 tests passing; 0 analyze warnings; updated root release APK | **Completed** ✅ |
 | **Part 0: Playback Event Log (Diagnostics, Audit & Developer View)** | Local rolling 300-event circular audit log; granular command timing, caller attribution (`ui_button`, `notification`, `headset`, `widget`, `resume`, `auto_advance`), status (`success`, `timeout`, `exception`), audio-focus event streams, duration anomaly tracking; disk persistence (`soniqo_playback_events.log`); Developer Settings screen with copy-to-clipboard; 184/184 tests passing; 0 analyze warnings | **Completed** ✅ |
 | **Part 1: Find the Root Cause** | Authored reproduction integration/unit test harness (`test/playback_stall_investigation_test.dart`); comprehensively analyzed and documented all 8 potential failure causes (a-h) with diagnostic log evidence in `docs/PLAYBACK_ROOT_CAUSE.md`; confirmed serialisation deadlock, premature metadata dispatch with frozen 5:04 duration, sliding window native index desync, unactivated `AudioSession.setActive(true)`, and Hero conflicting animations; 187/187 tests passing; 0 analyze warnings | **Completed** ✅ |
+| **Part 2: Make the Player Robust (Design Fixes)** | Explicit 7-state player engine state machine (`idle`, `loading`, `readyPaused`, `playing`, `buffering`, `completed`, `error`); deadlock-free timeout command pipeline (4s timeout, finally-block release, error recovery); 1s watchdog timer auto-re-preparing stalled idle playback; mandatory audio focus request & activation with retry; delayed metadata dispatch until ExoPlayer confirms source; `--:--` duration loading indicator preventing stale 5:04 displays; complete removal of unused Ambience and tone layers; truncated header fix ("PLAYING FROM / Liked Songs"); instant 280ms mini-player route transition eliminating 1.5s delay and artwork jumps; 184/184 tests passing; 0 analyze warnings | **Completed** ✅ |
 
 ---
 
-## Part 11: Deep Theme Creativity — Bespoke Song Tile Artifacts, Rotary Hardware Knobs & Themed Scroller Bubbles Summary
+## Part 2: Make the Player Robust (Design Fixes) Summary
+- **Explicit Player Engine State Machine (`lib/models/player_engine_state.dart`)**:
+  - Defined 7 discrete playback engine states: `idle`, `loading`, `readyPaused`, `playing`, `buffering`, `completed`, `error`, along with `PlaybackSnapshot`.
+  - Exposed `engineState` and `onEngineStateChanged` from `AudioPlayerService` and subscribed `MusicPlayerController` so UI widgets (MiniPlayer, NowPlaying, ContinueListening, Notifications) consume real engine state.
+- **Deadlock-Free Command Pipeline with Timeout & Recovery (`lib/services/audio_player_service.dart`)**:
+  - Implemented `_QueuedCommand` and `_queueCommand()` pipeline processing `skipToNext`, `skipToPrevious`, `skipToQueueItem`, `resume`, `pause`, `stop`, `seek`, `loadQueue`, `restoreQueue`.
+  - Every command executes with a hard 4-second timeout. On timeout or exception, the lock is guaranteed to be released in a `finally` block, an error event is written to the audit log, and `_recoverFromCommandFailure` automatically re-prepares the player if idle.
+  - Skips are safely debounced (250ms window or active processing) to eliminate rapid double-skips.
+- **1-Second Watchdog Timer (`lib/services/audio_player_service.dart`)**:
+  - Background periodic 1s watchdog detects if the player stays in `ProcessingState.idle` for >2s while `currentSong` is assigned and no command is in flight. Automatically triggers re-preparation to prevent stalled silent states.
+- **Mandatory Audio Focus & AudioSession Activation (`lib/services/audio_player_service.dart`)**:
+  - Implemented `_ensureAudioSessionActive()` which requests and activates `AudioSession.instance.setActive(true)` before playback starts.
+  - Automatically retries once after 250ms if focus is denied, and notifies `onFocusDenied` to surface a status notice to the user.
+- **Delayed Metadata Dispatch & Duration Loading Indicator (`lib/services/audio_player_service.dart`, `lib/controllers/music_player_controller.dart`, `lib/screens/now_playing_view.dart`)**:
+  - Removed premature `onCurrentSongChanged` and `_currentSong = song` dispatching prior to ExoPlayer source preparation.
+  - Track duration is reset to `Duration.zero` immediately on track switch and formatted as `"--:--"` until ExoPlayer emits the new track's actual duration, completely eliminating the frozen "5:04" duration artifact.
+- **Clean Queue Edge Cases for Small Queues (1-4 tracks)**:
+  - 1-song queues handle Next (repeat all/one: seek 0 + resume; repeat off: stop) and Previous (seek 0).
+  - 2-4 song queues handle shuffle toggle without interrupting currently playing audio, wrapping to 0 on `repeatMode == all`, or stopping at end on `repeatMode == off`.
+- **Eliminated Unused Ambience Mixer & Binaural Tones**:
+  - Removed `lib/services/ambient_sound_service.dart`, `lib/widgets/ambient_mixer_sheet.dart`, and `lib/services/procedural_sound_generator.dart`.
+- **Unclipped "PLAYING FROM" Header (`lib/screens/now_playing_view.dart`)**:
+  - Converted truncated single-line header ("Playing from Liked So...") to a clean two-line layout: "PLAYING FROM" / "Liked Songs", centered and auto-fitted with zero truncation.
+- **Instant Mini-Player Route Transition (`lib/screens/music_main_shell.dart`, `lib/screens/home_view.dart`, `lib/theme/world_kit.dart`)**:
+  - Replaced default modal route with a 280ms `PageRouteBuilder` using `SlideTransition` and `FadeTransition`. Removed conflicting nested `Hero` tag in mini-player to eliminate the visual aspect-ratio jump during page slide.
+- **Verification**:
+  - `flutter analyze --no-pub`: 0 issues found.
+  - `flutter test --no-pub -j 1`: All 184 tests passed.
+
+---
+
+## Part 1: Find the Root Cause Summary
+- **Reproduction Test Harness (`test/playback_stall_investigation_test.dart`)**:
+  - Authored automated reproduction harness simulating Liked Songs 4-song queue restore with shuffle ON, rapid Next skips, and 1,000+ song queue.
+- **Root Cause Documentation (`docs/PLAYBACK_ROOT_CAUSE.md`)**:
+  - Completed deep investigation across all 8 failure domains (a-h).
+  - Confirmed primary root causes: Premature Metadata Dispatch (Root Cause 1), Missing AudioSession Activation (Root Cause 2), Gapless Native Index Desynchronization (Root Cause 3), and Hero & Route Transition Conflict (Root Cause 4).
+
+---
+
+## Part 0: Playback Event Log Summary
+- **Diagnostics Service (`lib/services/playback_diagnostics_service.dart`)**:
+  - Built rolling 300-event circular audit log recording commands, caller, status, execution duration, and audio focus events; persisted to `soniqo_playback_events.log`.
+- **Real-Time Log Viewer (`lib/screens/playback_log_view.dart`)**:
+  - Real-time diagnostic viewer under Settings -> Developer Diagnostics with filter chips and "Copy Log" button.
 - **Bespoke Physical Song Tiles (`lib/widgets/themed_song_tile_decorator.dart`, `lib/widgets/premium_components.dart`)**:
   - Integrated `ThemedSongTileDecorator` into `PremiumSongTile` across all library screens:
     1. *Vintage Lo-Fi*: Labeled Cassette J-Card spine with paper-textured border, left-side magnetic tape ribbon line, and live tape spool indicator when playing.

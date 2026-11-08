@@ -1878,14 +1878,11 @@ Widget _buildStandardThemedMiniPlayer({
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
-                    Hero(
-                      tag: 'now_playing_art_${song.id}',
-                      child: PremiumArtwork(
-                        artworkPath: song.artworkPath,
-                        artworkBytes: song.artworkBytes,
-                        size: 42,
-                        borderRadius: 8,
-                      ),
+                    PremiumArtwork(
+                      artworkPath: song.artworkPath,
+                      artworkBytes: song.artworkBytes,
+                      size: 42,
+                      borderRadius: 8,
                     ),
                     const SizedBox(width: 12),
                     Expanded(

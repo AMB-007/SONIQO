@@ -4,6 +4,7 @@ import 'dart:ui' show FrameTiming;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/editable_audio_tags.dart';
+import '../models/player_engine_state.dart';
 import '../models/playlist.dart';
 import '../models/smart_playlist.dart';
 import '../models/song.dart';
@@ -568,6 +569,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     };
 
+    _audioService.onEngineStateChanged = (engineState) {
+      notifyListeners();
+    };
+
+    _audioService.onFocusDenied = () {
+      _statusNotice = 'Audio focus requested by another app';
+      notifyListeners();
+    };
+
     _audioService.onPositionChanged = (pos) {
       _currentPosition = pos;
       positionNotifier.value = pos;
@@ -673,7 +683,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   int get queueIndex => _queueIndex;
   Song? get currentSong => _currentSong;
   bool get isPlaying => _isPlaying;
-  bool get isBuffering => _audioService.isBuffering;
+  PlayerEngineState get engineState => _audioService.engineState;
+  bool get isBuffering => _audioService.isBuffering || _audioService.engineState.isLoading;
   ProcessingState get processingState => _audioService.processingState;
 
   Map<String, dynamic> getDiagnosticSnapshot() {

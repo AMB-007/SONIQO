@@ -36,7 +36,6 @@ enum SoniqoIcon {
   bluetooth,
   importMusic,
   mood,
-  ambience,
 }
 
 /// Unified, theme-reactive icon component.
@@ -243,8 +242,6 @@ class ThemedIcon extends StatelessWidget {
         return isSharp ? Icons.drive_folder_upload : Icons.drive_folder_upload_rounded;
       case SoniqoIcon.mood:
         return isSharp ? Icons.auto_awesome : Icons.auto_awesome_rounded;
-      case SoniqoIcon.ambience:
-        return isSharp ? Icons.waves : Icons.waves_rounded;
     }
   }
 }
