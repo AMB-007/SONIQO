@@ -1,6 +1,6 @@
 # SONIQO 2.0 Progress Tracker
 
-Last Updated: 2026-11-07
+Last Updated: 2026-11-12
 
 ## Phase Overview
 
@@ -33,6 +33,50 @@ Last Updated: 2026-11-07
 | **Part 3: Automated Tests (Robustness & Regression Proof)** | Authored comprehensive test suite `test/playback_robustness_test.dart` verifying all 8 failure domains: Liked Songs 4-track cold-boot restore, 1,000+ song queue traversal with shuffle, 5 rapid Next taps coalescing without deadlock, rapid alternating Next/Previous, command timeout and recovery, audio focus lifecycle (pause/resume/stop), small queue edge cases (1-4 tracks) with wrap/stop/shuffle, and 200-command soak test; 192/192 tests passing; 0 analyze warnings | **Completed** ✅ |
 | **Part 4: Verify & Hand Back** | Universal release APK compiled with R8 shrinking (`64.8MB`), placed at `./SONIQO.apk`; 192/192 tests passing (100% pass rate); 0 static analysis errors/warnings; authored complete regression guide and verification steps | **Completed** ✅ |
 | **Equalizer Redesign & Full-Bleed Thematic Atmosphere Overhaul** | Redesigned Equalizer with Tab 0 Presets default, horizontal Quick-Audition Strip, live search, 5 category filter chips, and procedural Mini EQ Curve Thumbnails for all 25 calibrated presets; overhauled Themed Worlds with full-bleed `Positioned.fill` procedural vector scenes, frosted glassmorphic card fills, and crisp theme-authentic textures across all 10 worlds; 192/192 tests passing; 0 analyze warnings; updated root release APK | **Completed** ✅ |
+| **Part A: Equalizer Screen Rebuild & 10 Themed World Scenes** | Non-scrolling fixed budget layout; compact header (56 dp) + AudioFX info sheet; compact control row (46 dp, output profile chips + 5/10 band toggle); sound canvas ($\ge 220\text{ dp}$); 3-position snapping panel (PEEK, HALF with $\ge 260\text{ dp}$ content, FULL); 4 tabs (PRESETS, TONE, SPACE, METERS) with instant fade switching; mini-player & bottom nav auto-hidden on EQ; 10 distinct themed canvas scenes & 10 bespoke band handle shapes; 96+ dp rotary knobs with numeric face & fine-tuning; dual VU & 16-band spectrum meters; 4 screen sizes ($360\times 640$, $360\times 800$, $412\times 915$, $800\times 1280$) $\times$ 2 font scales ($1.0, 1.5$) tested with 0 overflows; golden tests verifying MSSIM $< 0.85$ across all 45 theme pairs | **Completed** ✅ |
+| **Part B: Shuffle & Queue Rebuild** | Full-queue Fisher-Yates shuffle; unshuffle restoration; queue deduplication (fixing 1694 count mismatch); "Play Next" & "Add to Queue" priority pinning; real playback-order queue sheet | **In Progress** ⏳ |
+
+---
+
+## Part A: Equalizer Screen Rebuild & 10 Themed World Scenes Summary
+- **Layout Budget Core Fix (`lib/screens/equalizer_view.dart`, `lib/screens/music_main_shell.dart`)**:
+  - Implemented fixed-layout design that never scrolls as a whole page, eliminating the cramped ~70 px area under tabs.
+  - Automatically hides mini-player and bottom navigation bar while on Equalizer tab, restoring them cleanly upon exit.
+  - Compact header (56 dp): single-line "Equalizer", `(i)` trigger for AudioFX session sheet, lock button, reset flat button, A/B compare toggle, and master power switch.
+  - Compact control row (46 dp): Output profile chips (`Speaker`, `Wired`, `BT`) and 5-Band / 10-Band segmented toggle with `Wrap` preventing overflows at font scale 1.5.
+  - Flexible Sound Canvas: height clamped between 220 dp and 320 dp (38% of screen height).
+  - 3-position snapping bottom panel (PEEK, HALF with $\ge 260\text{ dp}$ visible content below tab bar, FULL).
+  - 4 Tabs: PRESETS, TONE, SPACE, METERS with instant fade transitions (no horizontal sliding glitch).
+- **10 Distinct Themed Canvas Scenes (`lib/widgets/equalizer_curve_painter.dart`)**:
+  1. *Obsidian Gold*: Mirror obsidian floor, vertical radiant amber light columns, rising gold dust.
+  2. *Midnight Jazz*: Smoky club silhouette, brass trumpet/saxophone bell contour along 0-dB plane, diagonal noir spotlight, acoustic dust shimmer.
+  3. *Nordic Frost*: Crisp geometric ice grid, angular glacial mountain peaks.
+  4. *Deep Ocean*: Bioluminescent abyssal depth contours, undulating trench waves, floating bubbles.
+  5. *80s Synthwave*: Outrun perspective neon wireframe grid, retro horizon sun.
+  6. *Vintage Lo-Fi*: CRT phosphor scanlines, oscilloscope reticle and scope calibration ring.
+  7. *Bloodmoon Horror*: Crimson night radial vignette, eclipsed crescent moon backdrop, monolith spires.
+  8. *Matrix Hacker*: Phosphor CRT scanlines, green digital code rain cascades.
+  9. *Sweetheart Romance*: Rolling sunset hills, floating romantic bokeh discs.
+  10. *Platinum Aurora*: Polar aurora borealis wavy ribbons in counter phase.
+- **10 Bespoke Band Handle Personalities (`lib/widgets/equalizer_curve_painter.dart`)**:
+  - Obsidian Gold: Gold bead with spherical radial highlight.
+  - Midnight Jazz: Fluted brass valve knob.
+  - Nordic Frost: Diamond ice crystal.
+  - Deep Ocean: Iridescent nacre pearl sphere.
+  - 80s Synthwave: Neon-wire square cursor.
+  - Vintage Lo-Fi: Cassette tape tab with ribbon aperture.
+  - Bloodmoon Horror: Thorny garnet gem.
+  - Matrix Hacker: Phosphor cursor block with dark crosshair core.
+  - Sweetheart Romance: Rose-gold heart handle.
+  - Platinum Aurora: Liquid-mercury platinum orb.
+- **Rotary Knobs & Meters (`lib/widgets/rotary_knob.dart`, `lib/widgets/vu_meter.dart`)**:
+  - Full-size 100 dp knobs with continuous radial angular dragging, numeric face readout, tap fine-tuning `[-]`/`[+]`, double-tap reset.
+  - Dual VU meters and 16-band real-time audio spectrum analyzer with 30 Hz throttling, pause on inactive/reduce effects, peak hold pips, and 10 theme meter personalities.
+- **Automated Verification**:
+  - `test/equalizer_layout_budget_test.dart`: 4 screen sizes ($360\times 640$, $360\times 800$, $412\times 915$, $800\times 1280$) $\times$ 2 font scales ($1.0$, $1.5$) with 0 RenderFlex overflows; Tone knobs $\ge 96\text{ dp}$ and fully visible; all controls hit-testable.
+  - `test/equalizer_themes_golden_test.dart`: Captured all 20 screenshots into `docs/theme_screenshots/equalizer/` and mathematically asserted MSSIM $< 0.85$ across all 45 theme pairs (maximum observed MSSIM 0.839).
+  - `flutter analyze --no-pub`: 0 issues found.
+
 
 ---
 

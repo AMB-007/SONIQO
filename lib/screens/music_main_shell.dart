@@ -42,6 +42,8 @@ class _MusicMainShellState extends State<MusicMainShell> {
           ProfileView(key: ValueKey('profile_${theme.pack.id}_${theme.skinLevel.name}')),
         ];
 
+        final isEqualizerTab = navIndex == 3;
+
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
@@ -73,7 +75,7 @@ class _MusicMainShellState extends State<MusicMainShell> {
               index: navIndex,
               children: destinations,
             ),
-            miniPlayer: currentSong != null
+            miniPlayer: (!isEqualizerTab && currentSong != null)
                 ? PremiumMiniPlayer(
                     song: currentSong,
                     isPlaying: controller.isPlaying,
@@ -124,12 +126,14 @@ class _MusicMainShellState extends State<MusicMainShell> {
                     },
                   )
                 : null,
-            bottomNavigationBar: PremiumBottomNavigation(
-              currentIndex: navIndex,
-              onTap: (index) {
-                controller.setNavIndex(index);
-              },
-            ),
+            bottomNavigationBar: !isEqualizerTab
+                ? PremiumBottomNavigation(
+                    currentIndex: navIndex,
+                    onTap: (index) {
+                      controller.setNavIndex(index);
+                    },
+                  )
+                : null,
           ),
         );
       },

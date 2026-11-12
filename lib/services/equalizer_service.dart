@@ -123,6 +123,8 @@ class EqualizerService extends ChangeNotifier {
 
   List<EqBand> _bands = [];
   final List<EqPreset> _customPresets = [];
+  final Set<String> _favoritePresetNames = {};
+  final List<String> _recentPresetNames = [];
   final List<int> _nativeBandCenterFreqs = [];
   final List<int> _nativeBandIndices = [];
 
@@ -201,6 +203,41 @@ class EqualizerService extends ChangeNotifier {
   List<EqPreset> get allPresets => [...builtInPresets, ..._customPresets];
   List<EqPreset> get presets => allPresets;
   List<EqPreset> get customPresets => List.unmodifiable(_customPresets);
+  Set<String> get favoritePresetNames => Set.unmodifiable(_favoritePresetNames);
+  List<String> get recentPresetNames => List.unmodifiable(_recentPresetNames);
+
+  void toggleFavoritePreset(String name) {
+    if (_favoritePresetNames.contains(name)) {
+      _favoritePresetNames.remove(name);
+    } else {
+      _favoritePresetNames.add(name);
+    }
+    notifyListeners();
+    _persistState();
+  }
+
+  Future<void> renameCustomPreset(String id, String newName) async {
+    final clean = newName.trim();
+    if (clean.isEmpty) return;
+    final idx = _customPresets.indexWhere((p) => p.id == id);
+    if (idx >= 0) {
+      final old = _customPresets[idx];
+      _customPresets[idx] = EqPreset(
+        id: old.id,
+        name: clean,
+        description: old.description,
+        category: old.category,
+        isBuiltIn: false,
+        gains: old.gains,
+        bassBoost: old.bassBoost,
+      );
+      if (_activePresetName.toLowerCase() == old.name.toLowerCase()) {
+        _activePresetName = clean;
+      }
+      notifyListeners();
+      _persistState();
+    }
+  }
 
   EqPreset get currentPreset => allPresets.firstWhere(
         (p) => p.name.toLowerCase() == _activePresetName.toLowerCase(),
@@ -436,6 +473,12 @@ class EqualizerService extends ChangeNotifier {
     _activePresetName = preset.name;
     _bassBoost = preset.bassBoost;
 
+    _recentPresetNames.remove(preset.name);
+    _recentPresetNames.insert(0, preset.name);
+    if (_recentPresetNames.length > 8) {
+      _recentPresetNames.removeLast();
+    }
+
     for (int i = 0; i < _bands.length; i++) {
       if (i < preset.gains.length) {
         _bands[i].gainDb = preset.gains[i];
@@ -544,6 +587,8 @@ class EqualizerService extends ChangeNotifier {
         'activePresetName': _activePresetName,
         'bands': _bands.map((b) => b.toJson()).toList(),
         'customPresets': _customPresets.map((p) => p.toJson()).toList(),
+        'favorites': _favoritePresetNames.toList(),
+        'recentPresets': _recentPresetNames,
       });
       await db.setSetting('equalizer_state', stateJson);
     } catch (_) {}
@@ -604,6 +649,20 @@ class EqualizerService extends ChangeNotifier {
           _customPresets.clear();
           for (final p in data['customPresets'] as List) {
             _customPresets.add(EqPreset.fromJson(p as Map<String, dynamic>));
+          }
+        }
+
+        if (data['favorites'] is List) {
+          _favoritePresetNames.clear();
+          for (final f in data['favorites'] as List) {
+            _favoritePresetNames.add(f.toString());
+          }
+        }
+
+        if (data['recentPresets'] is List) {
+          _recentPresetNames.clear();
+          for (final r in data['recentPresets'] as List) {
+            _recentPresetNames.add(r.toString());
           }
         }
         notifyListeners();

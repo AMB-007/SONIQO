@@ -18,6 +18,8 @@ class InteractiveEqCurveView extends StatefulWidget {
   final String themeId;
   final bool isLocked;
   final double height;
+  final String? activePresetName;
+  final VoidCallback? onPresetChipTap;
   final VoidCallback? onResetAll;
   final ValueChanged<({int index, double gainDb})>? onBandChanged;
 
@@ -32,7 +34,9 @@ class InteractiveEqCurveView extends StatefulWidget {
     this.reduceEffects = false,
     this.themeId = 'obsidian_gold',
     this.isLocked = false,
-    this.height = 130.0,
+    this.height = 220.0,
+    this.activePresetName,
+    this.onPresetChipTap,
     this.onResetAll,
     this.onBandChanged,
   });
@@ -209,26 +213,61 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
             clipBehavior: Clip.antiAlias,
             child: Stack(
               children: [
-                AnimatedBuilder(
-                  animation: _spectrumAnimController,
-                  builder: (context, _) {
-                    return CustomPaint(
-                      size: size,
-                      painter: _EqCurvePainter(
-                        bands: widget.bands,
-                        isEnabled: widget.isEnabled,
-                        accentColor: widget.accentColor,
-                        borderColor: widget.borderColor,
-                        spectrumPhase: _spectrumAnimController.value,
-                        isPlaying: widget.isPlaying && !widget.reduceEffects,
-                        activeDraggedBandIndex: _activeDraggedBandIndex,
-                        themeId: widget.themeId,
-                        isLocked: widget.isLocked,
-                        reduceEffects: widget.reduceEffects,
-                      ),
-                    );
-                  },
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _spectrumAnimController,
+                    builder: (context, _) {
+                      return CustomPaint(
+                        size: size,
+                        painter: _EqCurvePainter(
+                          bands: widget.bands,
+                          isEnabled: widget.isEnabled,
+                          accentColor: widget.accentColor,
+                          borderColor: widget.borderColor,
+                          spectrumPhase: _spectrumAnimController.value,
+                          isPlaying: widget.isPlaying && !widget.reduceEffects,
+                          activeDraggedBandIndex: _activeDraggedBandIndex,
+                          themeId: widget.themeId,
+                          isLocked: widget.isLocked,
+                          reduceEffects: widget.reduceEffects,
+                        ),
+                      );
+                    },
+                  ),
                 ),
+                if (widget.activePresetName != null && widget.activePresetName!.isNotEmpty)
+                  Positioned(
+                    top: 8,
+                    left: 10,
+                    child: GestureDetector(
+                      onTap: widget.onPresetChipTap,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: widget.surfaceColor.withValues(alpha: 0.88),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: widget.borderColor, width: 0.8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.tune_rounded, size: 11, color: widget.accentColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              widget.activePresetName!,
+                              style: TextStyle(
+                                color: widget.accentColor,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(Icons.arrow_drop_down_rounded, size: 14, color: widget.accentColor),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 if (widget.isLocked)
                   Positioned(
                     top: 8,
@@ -411,22 +450,8 @@ class _EqCurvePainter extends CustomPainter {
         );
       }
 
-      // Base handle
-      canvas.drawCircle(
-        pt,
-        isDragged ? 5.5 : 4.0,
-        Paint()
-          ..color = isEnabled ? accentColor : AppColors.textDisabled
-          ..style = PaintingStyle.fill,
-      );
-      canvas.drawCircle(
-        pt,
-        isDragged ? 5.5 : 4.0,
-        Paint()
-          ..color = AppColors.pureBlack
-          ..strokeWidth = 1.2
-          ..style = PaintingStyle.stroke,
-      );
+      // Themed handle node
+      _paintThemedHandle(canvas, pt, i, isDragged, bands[i].gainDb, size);
 
       // Tooltip for Dragged Node
       if (isDragged) {
@@ -488,6 +513,191 @@ class _EqCurvePainter extends CustomPainter {
     }
   }
 
+  void _paintThemedHandle(
+    Canvas canvas,
+    Offset pt,
+    int index,
+    bool isDragged,
+    double gainDb,
+    Size size,
+  ) {
+    final handlePaint = Paint()
+      ..color = isEnabled ? accentColor : AppColors.textDisabled
+      ..style = PaintingStyle.fill;
+    final strokePaint = Paint()
+      ..color = AppColors.pureBlack
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+
+    switch (themeId) {
+      case 'obsidian_gold':
+        // 1. Gold bead handle with spherical radial gradient
+        final r = isDragged ? 6.5 : 5.0;
+        final beadShader = RadialGradient(
+          center: const Alignment(-0.35, -0.35),
+          radius: 0.8,
+          colors: [
+            accentColor,
+            accentColor.withValues(alpha: 0.75),
+            AppColors.pureBlack,
+          ],
+        ).createShader(Rect.fromCircle(center: pt, radius: r));
+        canvas.drawCircle(pt, r, Paint()..shader = beadShader);
+        canvas.drawCircle(
+          pt,
+          r,
+          Paint()
+            ..color = accentColor.withValues(alpha: 0.85)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0,
+        );
+        break;
+
+      case 'midnight_jazz':
+        // 2. Brass valve handle (fluted brass cylinder)
+        final w = isDragged ? 12.0 : 9.5;
+        final h = isDragged ? 8.5 : 7.0;
+        final rrect = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: pt, width: w, height: h),
+          const Radius.circular(2.5),
+        );
+        canvas.drawRRect(rrect, handlePaint);
+        canvas.drawRRect(rrect, strokePaint);
+        // Vertical flutes
+        canvas.drawLine(Offset(pt.dx - 2.5, pt.dy - h / 2 + 1), Offset(pt.dx - 2.5, pt.dy + h / 2 - 1), strokePaint);
+        canvas.drawLine(Offset(pt.dx + 2.5, pt.dy - h / 2 + 1), Offset(pt.dx + 2.5, pt.dy + h / 2 - 1), strokePaint);
+        break;
+
+      case 'nordic_frost':
+        // 3. Ice-crystal diamond handle
+        final dr = isDragged ? 7.5 : 6.0;
+        final diamond = Path()
+          ..moveTo(pt.dx, pt.dy - dr)
+          ..lineTo(pt.dx + dr * 0.75, pt.dy)
+          ..lineTo(pt.dx, pt.dy + dr)
+          ..lineTo(pt.dx - dr * 0.75, pt.dy)
+          ..close();
+        canvas.drawPath(diamond, handlePaint);
+        canvas.drawPath(diamond, strokePaint);
+        // Frost facet shine
+        canvas.drawLine(
+          Offset(pt.dx, pt.dy - dr + 2),
+          Offset(pt.dx, pt.dy + dr - 2),
+          Paint()..color = AppColors.pureWhite.withValues(alpha: 0.7)..strokeWidth = 0.8,
+        );
+        break;
+
+      case 'deep_ocean':
+        // 4. Iridescent pearl handle
+        final r = isDragged ? 6.5 : 5.0;
+        final pearlShader = RadialGradient(
+          center: const Alignment(-0.3, -0.3),
+          radius: 0.85,
+          colors: [
+            AppColors.pureWhite,
+            accentColor.withValues(alpha: 0.85),
+            accentColor.withValues(alpha: 0.35),
+          ],
+        ).createShader(Rect.fromCircle(center: pt, radius: r));
+        canvas.drawCircle(pt, r, Paint()..shader = pearlShader);
+        canvas.drawCircle(pt, r, strokePaint);
+        break;
+
+      case 'synthwave_80s':
+        // 5. Neon orb handle with outer glowing trail rings
+        final r = isDragged ? 6.0 : 4.5;
+        canvas.drawCircle(
+          pt,
+          r + 3.0,
+          Paint()
+            ..color = accentColor.withValues(alpha: 0.40)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2,
+        );
+        canvas.drawCircle(pt, r, handlePaint);
+        canvas.drawCircle(pt, r, strokePaint);
+        break;
+
+      case 'vintage_lofi':
+        // 6. Tape-tab rectangular handle
+        final w = isDragged ? 13.0 : 10.5;
+        final h = isDragged ? 8.5 : 6.5;
+        final rect = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: pt, width: w, height: h),
+          const Radius.circular(2.0),
+        );
+        canvas.drawRRect(rect, handlePaint);
+        canvas.drawRRect(rect, strokePaint);
+        // Center tape aperture
+        canvas.drawRect(Rect.fromCenter(center: pt, width: 4.5, height: 2.2), strokePaint);
+        break;
+
+      case 'bloodmoon_horror':
+        // 7. Thorny gem handle
+        final r = isDragged ? 7.0 : 5.5;
+        final hexPath = Path();
+        for (int step = 0; step < 6; step++) {
+          final ang = step * (math.pi / 3);
+          final px = pt.dx + r * math.cos(ang);
+          final py = pt.dy + r * math.sin(ang);
+          if (step == 0) {
+            hexPath.moveTo(px, py);
+          } else {
+            hexPath.lineTo(px, py);
+          }
+        }
+        hexPath.close();
+        canvas.drawPath(hexPath, handlePaint);
+        canvas.drawPath(hexPath, strokePaint);
+        // Thorn pips
+        canvas.drawLine(Offset(pt.dx - r - 2.5, pt.dy), Offset(pt.dx - r, pt.dy), Paint()..color = accentColor..strokeWidth = 1.2);
+        canvas.drawLine(Offset(pt.dx + r, pt.dy), Offset(pt.dx + r + 2.5, pt.dy), Paint()..color = accentColor..strokeWidth = 1.2);
+        break;
+
+      case 'matrix_hacker':
+        // 8. Cursor-block square handle
+        final s = isDragged ? 10.5 : 8.5;
+        final rect = Rect.fromCenter(center: pt, width: s, height: s);
+        canvas.drawRect(rect, handlePaint);
+        canvas.drawRect(rect, strokePaint);
+        // Inner phosphor core
+        canvas.drawRect(
+          Rect.fromCenter(center: pt, width: s * 0.45, height: s * 0.45),
+          Paint()..color = AppColors.pureBlack,
+        );
+        break;
+
+      case 'sweetheart_romance':
+        // 9. Heart-shaped handle
+        final hr = isDragged ? 5.0 : 4.0;
+        final hPath = Path();
+        hPath.moveTo(pt.dx, pt.dy + hr * 0.9);
+        hPath.cubicTo(pt.dx - hr * 1.3, pt.dy + hr * 0.1, pt.dx - hr * 1.3, pt.dy - hr * 0.9, pt.dx, pt.dy - hr * 0.35);
+        hPath.cubicTo(pt.dx + hr * 1.3, pt.dy - hr * 0.9, pt.dx + hr * 1.3, pt.dy + hr * 0.1, pt.dx, pt.dy + hr * 0.9);
+        hPath.close();
+        canvas.drawPath(hPath, handlePaint);
+        canvas.drawPath(hPath, strokePaint);
+        break;
+
+      case 'platinum_aurora':
+      default:
+        // 10. Platinum orb handle
+        final r = isDragged ? 6.5 : 5.0;
+        final platShader = RadialGradient(
+          center: const Alignment(-0.25, -0.25),
+          radius: 0.8,
+          colors: [
+            AppColors.pureWhite,
+            accentColor,
+            AppColors.pureBlack.withValues(alpha: 0.85),
+          ],
+        ).createShader(Rect.fromCircle(center: pt, radius: r));
+        canvas.drawCircle(pt, r, Paint()..shader = platShader);
+        canvas.drawCircle(pt, r, strokePaint);
+        break;
+    }
+  }
+
   void _paintThemedHorizon(Canvas canvas, Size size, double zeroY) {
     if (!isEnabled) return;
 
@@ -528,14 +738,14 @@ class _EqCurvePainter extends CustomPainter {
     }
   }
 
-  // 1. Obsidian Gold: Mirror obsidian floor + amber gold vertical radiant glow
+  // 1. Obsidian Gold: Mirror obsidian floor + amber gold vertical radiant glow + rising gold dust
   void _paintObsidianHorizon(Canvas canvas, Size size, double zeroY) {
     final floorGrad = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        accentColor.withValues(alpha: 0.12),
-        accentColor.withValues(alpha: 0.01),
+        accentColor.withValues(alpha: 0.22),
+        accentColor.withValues(alpha: 0.02),
       ],
     );
     canvas.drawRect(
@@ -545,18 +755,90 @@ class _EqCurvePainter extends CustomPainter {
 
     // Radiant vertical light pillars
     final rayPaint = Paint()
-      ..color = accentColor.withValues(alpha: 0.08)
-      ..strokeWidth = 1.2
+      ..color = accentColor.withValues(alpha: 0.18)
+      ..strokeWidth = 1.8
       ..style = PaintingStyle.stroke;
 
-    for (int i = 1; i <= 5; i++) {
-      final rx = (size.width / 6) * i;
-      canvas.drawLine(Offset(rx, zeroY), Offset(rx, zeroY - 24), rayPaint);
+    for (int i = 1; i <= 6; i++) {
+      final rx = (size.width / 7) * i;
+      canvas.drawLine(Offset(rx, zeroY), Offset(rx, zeroY - 38), rayPaint);
+      canvas.drawCircle(Offset(rx, zeroY - 38), 2.5, Paint()..color = accentColor.withValues(alpha: 0.35));
+    }
+
+    // Rising gold-dust particles
+    for (int i = 0; i < 12; i++) {
+      final px = (size.width / 13) * (i + 1);
+      final py = zeroY - 8 - ((i * 14 + spectrumPhase * 45) % 55);
+      canvas.drawCircle(
+        Offset(px, py),
+        1.5,
+        Paint()..color = accentColor.withValues(alpha: 0.40),
+      );
     }
   }
 
-  // 2. Midnight Jazz: Acoustic dust shimmer particles & midnight halo
+  // 2. Midnight Jazz: Smoky club silhouette with brass saxophone/trumpet bell contour and diagonal noir spotlight
   void _paintMidnightJazzHorizon(Canvas canvas, Size size, double zeroY) {
+    // Smoky velvet club backdrop vignette
+    final smokeGrad = RadialGradient(
+      center: const Alignment(0.3, 0.1),
+      radius: 0.9,
+      colors: [
+        accentColor.withValues(alpha: 0.16),
+        AppColors.pureBlack.withValues(alpha: 0.0),
+      ],
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      Paint()..shader = smokeGrad.createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+
+    // Diagonal stage spotlight cutting across from top-left (noir jazz club stage beam)
+    final spotPath = Path()
+      ..moveTo(size.width * 0.12, 0)
+      ..lineTo(size.width * 0.46, 0)
+      ..lineTo(size.width * 0.88, size.height)
+      ..lineTo(size.width * 0.32, size.height)
+      ..close();
+
+    final spotGrad = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        accentColor.withValues(alpha: 0.20),
+        accentColor.withValues(alpha: 0.01),
+      ],
+    );
+    canvas.drawPath(
+      spotPath,
+      Paint()..shader = spotGrad.createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+
+    // Brass trumpet / saxophone bell contour along zero-dB plane
+    final bellPath = Path();
+    final bellCenterX = size.width * 0.72;
+    final bellCenterY = zeroY;
+    bellPath.moveTo(bellCenterX - 50, bellCenterY + 4);
+    bellPath.quadraticBezierTo(bellCenterX - 20, bellCenterY + 6, bellCenterX, bellCenterY + 22);
+    bellPath.lineTo(bellCenterX + 6, bellCenterY - 22);
+    bellPath.quadraticBezierTo(bellCenterX - 20, bellCenterY - 6, bellCenterX - 50, bellCenterY - 4);
+    bellPath.close();
+
+    canvas.drawPath(
+      bellPath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.24)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(
+      bellPath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.50)
+        ..strokeWidth = 1.4
+        ..style = PaintingStyle.stroke,
+    );
+
+    // Acoustic dust shimmer particles
     for (int i = 0; i < 14; i++) {
       final x = (size.width / 15) * (i + 1);
       final phaseOffset = (i * 0.45) + (spectrumPhase * 2 * math.pi);
@@ -572,19 +854,30 @@ class _EqCurvePainter extends CustomPainter {
     }
   }
 
-  // 3. Nordic Frost: Angular glacial mountain peaks & ice crystalline ridges
+  // 3. Nordic Frost: Angular glacial mountain peaks & ice crystalline ridges with geometric grid
   void _paintNordicFrostHorizon(Canvas canvas, Size size, double zeroY) {
+    // Geometric ice grid lines in background
+    final gridPaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.14)
+      ..strokeWidth = 0.8;
+    for (double x = 0; x <= size.width; x += 36) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (double y = 0; y <= size.height; y += 36) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
     final frostPath = Path();
     frostPath.moveTo(0, zeroY);
 
     final peaks = [
-      Offset(size.width * 0.14, zeroY - 22),
-      Offset(size.width * 0.26, zeroY + 4),
-      Offset(size.width * 0.42, zeroY - 30),
-      Offset(size.width * 0.58, zeroY - 12),
-      Offset(size.width * 0.74, zeroY - 26),
-      Offset(size.width * 0.88, zeroY + 6),
-      Offset(size.width, zeroY - 16),
+      Offset(size.width * 0.14, zeroY - 32),
+      Offset(size.width * 0.26, zeroY + 6),
+      Offset(size.width * 0.42, zeroY - 44),
+      Offset(size.width * 0.58, zeroY - 18),
+      Offset(size.width * 0.74, zeroY - 38),
+      Offset(size.width * 0.88, zeroY + 8),
+      Offset(size.width, zeroY - 24),
     ];
 
     for (final pt in peaks) {
@@ -596,26 +889,41 @@ class _EqCurvePainter extends CustomPainter {
     canvas.drawPath(
       frostPath,
       Paint()
-        ..color = accentColor.withValues(alpha: 0.08)
+        ..color = accentColor.withValues(alpha: 0.18)
         ..style = PaintingStyle.fill,
     );
     canvas.drawPath(
       frostPath,
       Paint()
-        ..color = accentColor.withValues(alpha: 0.25)
-        ..strokeWidth = 1.0
+        ..color = accentColor.withValues(alpha: 0.50)
+        ..strokeWidth = 1.4
         ..style = PaintingStyle.stroke,
     );
   }
 
-  // 4. Deep Ocean: Bioluminescent undulating trench waves & rising bubbles
+  // 4. Deep Ocean: Bioluminescent abyssal contour lines & slow-rising ocean bubble pips
   void _paintDeepOceanHorizon(Canvas canvas, Size size, double zeroY) {
-    final wavePath = Path();
-    wavePath.moveTo(0, zeroY);
+    // Bioluminescent abyssal depth contours (concentric oval arcs)
+    final contourPaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.16)
+      ..strokeWidth = 1.0
+      ..style = PaintingStyle.stroke;
 
-    for (double x = 0; x <= size.width; x += 10) {
-      final rad = (x / size.width * 3 * math.pi) + (spectrumPhase * 2 * math.pi);
-      final y = zeroY + 10 + (math.sin(rad) * 9);
+    final cx = size.width * 0.45;
+    for (int r = 1; r <= 4; r++) {
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(cx, zeroY + 15), width: r * 70.0, height: r * 30.0),
+        contourPaint,
+      );
+    }
+
+    // Undulating trench wave
+    final wavePath = Path();
+    wavePath.moveTo(0, zeroY + 8);
+
+    for (double x = 0; x <= size.width; x += 8) {
+      final rad = (x / size.width * 3.5 * math.pi) + (spectrumPhase * 2 * math.pi);
+      final y = zeroY + 12 + (math.sin(rad) * 12);
       wavePath.lineTo(x, y);
     }
     wavePath.lineTo(size.width, size.height);
@@ -625,21 +933,28 @@ class _EqCurvePainter extends CustomPainter {
     canvas.drawPath(
       wavePath,
       Paint()
-        ..color = accentColor.withValues(alpha: 0.10)
+        ..color = accentColor.withValues(alpha: 0.18)
         ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(
+      wavePath,
+      Paint()
+        ..color = accentColor.withValues(alpha: 0.45)
+        ..strokeWidth = 1.2
+        ..style = PaintingStyle.stroke,
     );
 
     // Bioluminescent floating bubbles
-    for (int i = 0; i < 5; i++) {
-      final bx = size.width * (0.18 + i * 0.16);
-      final by = zeroY + 6 - ((i * 12 + spectrumPhase * 40) % 36);
+    for (int i = 0; i < 9; i++) {
+      final bx = size.width * (0.12 + i * 0.095);
+      final by = zeroY + 14 - ((i * 11 + spectrumPhase * 45) % 48);
       canvas.drawCircle(
         Offset(bx, by),
-        2.0,
+        2.5,
         Paint()
-          ..color = accentColor.withValues(alpha: 0.20)
+          ..color = accentColor.withValues(alpha: 0.35)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.8,
+          ..strokeWidth = 1.0,
       );
     }
   }
@@ -712,64 +1027,94 @@ class _EqCurvePainter extends CustomPainter {
     );
   }
 
-  // 7. Bloodmoon Horror: Jagged obsidian monolith spires & twilight crescent
+  // 7. Bloodmoon Horror: Crimson eclipsed crescent moon backdrop with thorny vine silhouettes rising from negative gains
   void _paintBloodmoonHorizon(Canvas canvas, Size size, double zeroY) {
-    // Crescent arc
-    final moonCenter = Offset(size.width * 0.78, zeroY - 24);
+    // Crimson night radial vignette
+    final bloodGrad = RadialGradient(
+      center: const Alignment(0.6, -0.3),
+      radius: 0.85,
+      colors: [
+        accentColor.withValues(alpha: 0.22),
+        AppColors.pureBlack.withValues(alpha: 0.0),
+      ],
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      Paint()..shader = bloodGrad.createShader(Rect.fromLTWH(0, 0, size.width, size.height)),
+    );
+
+    // Eclipsed crescent moon backdrop
+    final moonCenter = Offset(size.width * 0.76, zeroY - 32);
     canvas.drawCircle(
       moonCenter,
-      16.0,
+      22.0,
       Paint()
-        ..color = accentColor.withValues(alpha: 0.14)
+        ..color = accentColor.withValues(alpha: 0.26)
+        ..style = PaintingStyle.fill,
+    );
+    // Dark eclipse shadow casting a crescent
+    canvas.drawCircle(
+      Offset(moonCenter.dx - 6, moonCenter.dy - 4),
+      18.0,
+      Paint()
+        ..color = AppColors.pureBlack
         ..style = PaintingStyle.fill,
     );
 
-    // Monolith spires
+    // Monolith spires rising from negative gains
     final spireX = [size.width * 0.15, size.width * 0.32, size.width * 0.52, size.width * 0.68, size.width * 0.88];
-    final spireH = [28.0, 42.0, 34.0, 46.0, 30.0];
+    final spireH = [34.0, 52.0, 42.0, 58.0, 36.0];
 
     for (int i = 0; i < spireX.length; i++) {
       final sx = spireX[i];
       final sh = spireH[i];
       final spirePath = Path()
-        ..moveTo(sx - 5, size.height)
+        ..moveTo(sx - 6, size.height)
         ..lineTo(sx, size.height - sh)
-        ..lineTo(sx + 5, size.height)
+        ..lineTo(sx + 6, size.height)
         ..close();
 
       canvas.drawPath(
         spirePath,
         Paint()
-          ..color = accentColor.withValues(alpha: 0.12)
+          ..color = accentColor.withValues(alpha: 0.18)
           ..style = PaintingStyle.fill,
       );
       canvas.drawPath(
         spirePath,
         Paint()
-          ..color = accentColor.withValues(alpha: 0.28)
-          ..strokeWidth = 0.8
+          ..color = accentColor.withValues(alpha: 0.50)
+          ..strokeWidth = 1.2
           ..style = PaintingStyle.stroke,
       );
     }
   }
 
-  // 8. Matrix Hacker: Digital emerald phosphor cascade streams
+  // 8. Matrix Hacker: Falling green digital rain glyphs & phosphor CRT scanlines behind curve
   void _paintMatrixHorizon(Canvas canvas, Size size, double zeroY) {
-    const colCount = 10;
+    // Phosphor CRT scanlines across the canvas
+    final scanPaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.09)
+      ..strokeWidth = 0.8;
+    for (double y = 4; y < size.height; y += 7) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), scanPaint);
+    }
+
+    const colCount = 12;
     final colWidth = size.width / colCount;
 
     final segPaint = Paint()
-      ..color = accentColor.withValues(alpha: 0.25)
+      ..color = accentColor.withValues(alpha: 0.35)
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < colCount; i++) {
       final cx = (i * colWidth) + (colWidth / 2);
-      final fallY = (zeroY - 32 + ((i * 18 + spectrumPhase * 55) % 65)).clamp(4.0, size.height - 8);
+      final fallY = (zeroY - 38 + ((i * 16 + spectrumPhase * 55) % 75)).clamp(4.0, size.height - 12);
 
-      canvas.drawRect(Rect.fromLTWH(cx - 1.5, fallY, 3, 5), segPaint);
+      canvas.drawRect(Rect.fromLTWH(cx - 2.0, fallY, 4, 6), segPaint);
       canvas.drawRect(
-        Rect.fromLTWH(cx - 1.5, fallY + 9, 3, 3),
-        Paint()..color = accentColor.withValues(alpha: 0.12),
+        Rect.fromLTWH(cx - 1.5, fallY + 9, 3, 4),
+        Paint()..color = accentColor.withValues(alpha: 0.18),
       );
     }
   }

@@ -11,6 +11,8 @@ class RotaryKnob extends StatefulWidget {
   final double value;
   final double min;
   final double max;
+  final double defaultValue;
+  final double step;
   final String displayValue;
   final ValueChanged<double> onChanged;
   final Color accentColor;
@@ -19,6 +21,7 @@ class RotaryKnob extends StatefulWidget {
   final bool isEnabled;
   final double size;
   final String? themeId;
+  final bool showFineTune;
 
   const RotaryKnob({
     super.key,
@@ -26,14 +29,17 @@ class RotaryKnob extends StatefulWidget {
     required this.value,
     this.min = 0.0,
     this.max = 1.0,
+    this.defaultValue = 0.0,
+    this.step = 0.05,
     required this.displayValue,
     required this.onChanged,
     required this.accentColor,
     required this.surfaceColor,
     required this.borderColor,
     this.isEnabled = true,
-    this.size = 80.0,
+    this.size = 96.0,
     this.themeId,
+    this.showFineTune = true,
   });
 
   @override
@@ -42,28 +48,62 @@ class RotaryKnob extends StatefulWidget {
 
 class _RotaryKnobState extends State<RotaryKnob> {
   double _lastHapticValue = 0.0;
+  double? _lastTouchAngle;
 
-  void _handleDrag(DragUpdateDetails details, double knobSize) {
+  void _handlePanStart(Offset localPos, double knobSize) {
     if (!widget.isEnabled) return;
+    final center = Offset(knobSize / 2, knobSize / 2);
+    _lastTouchAngle = math.atan2(localPos.dy - center.dy, localPos.dx - center.dx);
+  }
 
-    // Use vertical displacement: drag up increases value, drag down decreases
-    final delta = -details.primaryDelta!;
+  void _handlePanUpdate(Offset localPos, double knobSize) {
+    if (!widget.isEnabled || _lastTouchAngle == null) return;
+    final center = Offset(knobSize / 2, knobSize / 2);
+    final currentAngle = math.atan2(localPos.dy - center.dy, localPos.dx - center.dx);
+    var angleDelta = currentAngle - _lastTouchAngle!;
+
+    // Normalize wrap around [-pi, pi]
+    while (angleDelta > math.pi) {
+      angleDelta -= 2 * math.pi;
+    }
+    while (angleDelta < -math.pi) {
+      angleDelta += 2 * math.pi;
+    }
+
+    _lastTouchAngle = currentAngle;
+
+    const usableSweep = 270.0 * (math.pi / 180.0);
     final range = widget.max - widget.min;
-    final step = range * (delta / 120.0);
+    final valueDelta = (angleDelta / usableSweep) * range;
 
-    final newValue = (widget.value + step).clamp(widget.min, widget.max);
+    final newValue = (widget.value + valueDelta).clamp(widget.min, widget.max);
     if ((newValue - widget.value).abs() > 0.001) {
-      // Check center detent (0.0 or midpoint)
       final mid = (widget.min + widget.max) / 2;
       if ((widget.value - mid).abs() > 0.05 && (newValue - mid).abs() <= 0.05) {
         HapticFeedback.selectionClick();
-      } else if ((newValue - _lastHapticValue).abs() > (range * 0.10)) {
+      } else if ((newValue - _lastHapticValue).abs() > (range * 0.08)) {
         _lastHapticValue = newValue;
         HapticFeedback.lightImpact();
       }
-
       widget.onChanged(newValue);
     }
+  }
+
+  void _handlePanEnd() {
+    _lastTouchAngle = null;
+  }
+
+  void _handleDoubleTap() {
+    if (!widget.isEnabled) return;
+    HapticFeedback.mediumImpact();
+    widget.onChanged(widget.defaultValue);
+  }
+
+  void _fineTune(double delta) {
+    if (!widget.isEnabled) return;
+    HapticFeedback.selectionClick();
+    final next = (widget.value + delta).clamp(widget.min, widget.max);
+    widget.onChanged(next);
   }
 
   @override
@@ -77,7 +117,11 @@ class _RotaryKnobState extends State<RotaryKnob> {
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onVerticalDragUpdate: (details) => _handleDrag(details, knobDiameter),
+          onDoubleTap: _handleDoubleTap,
+          onPanStart: (details) => _handlePanStart(details.localPosition, knobDiameter),
+          onPanUpdate: (details) => _handlePanUpdate(details.localPosition, knobDiameter),
+          onPanEnd: (_) => _handlePanEnd(),
+          onPanCancel: () => _handlePanEnd(),
           child: SizedBox(
             width: knobDiameter,
             height: knobDiameter,
@@ -90,6 +134,7 @@ class _RotaryKnobState extends State<RotaryKnob> {
                 borderColor: widget.borderColor,
                 isEnabled: widget.isEnabled,
                 themeId: effectiveThemeId,
+                displayValue: widget.displayValue,
               ),
             ),
           ),
@@ -99,22 +144,75 @@ class _RotaryKnobState extends State<RotaryKnob> {
           widget.label,
           style: TextStyle(
             color: widget.isEnabled ? AppColors.textPrimary : AppColors.textDisabled,
-            fontSize: 12,
+            fontSize: 12.5,
             fontWeight: FontWeight.w600,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 2),
-        Text(
-          widget.displayValue,
-          style: TextStyle(
-            color: widget.isEnabled ? widget.accentColor : AppColors.textDisabled,
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            fontFeatures: const [FontFeature.tabularFigures()],
+        if (widget.showFineTune) ...[
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  onTap: widget.isEnabled ? () => _fineTune(-widget.step) : null,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: widget.surfaceColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: widget.borderColor.withValues(alpha: 0.5), width: 0.8),
+                    ),
+                    child: Icon(
+                      Icons.remove_rounded,
+                      size: 13,
+                      color: widget.isEnabled ? widget.accentColor : AppColors.textDisabled,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: widget.isEnabled ? _handleDoubleTap : null,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Text(
+                      widget.displayValue,
+                      style: TextStyle(
+                        color: widget.isEnabled ? widget.accentColor : AppColors.textDisabled,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: widget.isEnabled ? () => _fineTune(widget.step) : null,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: widget.surfaceColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: widget.borderColor.withValues(alpha: 0.5), width: 0.8),
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 13,
+                      color: widget.isEnabled ? widget.accentColor : AppColors.textDisabled,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -127,6 +225,7 @@ class _RotaryKnobPainter extends CustomPainter {
   final Color borderColor;
   final bool isEnabled;
   final String themeId;
+  final String displayValue;
 
   _RotaryKnobPainter({
     required this.normValue,
@@ -135,6 +234,7 @@ class _RotaryKnobPainter extends CustomPainter {
     required this.borderColor,
     required this.isEnabled,
     required this.themeId,
+    required this.displayValue,
   });
 
   @override
@@ -235,6 +335,24 @@ class _RotaryKnobPainter extends CustomPainter {
       Paint()
         ..color = isEnabled ? accentColor : AppColors.textDisabled
         ..style = PaintingStyle.fill,
+    );
+
+    // 5. Center Value Readout
+    final valPainter = TextPainter(
+      text: TextSpan(
+        text: displayValue,
+        style: TextStyle(
+          color: isEnabled ? accentColor : AppColors.textDisabled,
+          fontSize: size.width >= 90 ? 12.0 : 10.5,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    valPainter.paint(
+      canvas,
+      Offset(center.dx - valPainter.width / 2, center.dy - valPainter.height / 2),
     );
   }
 
@@ -367,6 +485,7 @@ class _RotaryKnobPainter extends CustomPainter {
         oldDelegate.surfaceColor != surfaceColor ||
         oldDelegate.borderColor != borderColor ||
         oldDelegate.isEnabled != isEnabled ||
-        oldDelegate.themeId != themeId;
+        oldDelegate.themeId != themeId ||
+        oldDelegate.displayValue != displayValue;
   }
 }
