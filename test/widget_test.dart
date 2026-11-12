@@ -218,6 +218,12 @@ void main() {
       expect(find.text('5-Band'), findsWidgets);
       expect(find.text('10-Band'), findsWidgets);
 
+      // Tap back arrow to leave Equalizer and restore bottom navigation
+      if (find.byIcon(Icons.arrow_back_rounded).evaluate().isNotEmpty) {
+        await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
       // Tap Profile tab
       await tester.tap(find.text('Profile').last);
       await tester.runAsync(() async {

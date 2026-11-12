@@ -1284,7 +1284,7 @@ class _EqualizerViewState extends State<EqualizerView>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '3D Soundstage & Spatializer',
+                      '3D Soundstage & Reverb',
                       style: TextStyle(color: theme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w700),
                     ),
                     Text(

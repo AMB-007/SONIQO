@@ -689,6 +689,7 @@ class SavedPlaybackState {
   final String sourceType;
   final String? sourceId;
   final DateTime timestamp;
+  final Map<String, dynamic>? shuffleSessionData;
 
   const SavedPlaybackState({
     required this.queueTrackIds,
@@ -704,6 +705,7 @@ class SavedPlaybackState {
     this.sourceType = 'library',
     this.sourceId,
     required this.timestamp,
+    this.shuffleSessionData,
   });
 
   Map<String, dynamic> toMap() => {
@@ -720,6 +722,7 @@ class SavedPlaybackState {
     'sourceType': sourceType,
     'sourceId': sourceId,
     'timestamp': timestamp.millisecondsSinceEpoch,
+    'shuffleSessionData': shuffleSessionData,
   };
 
   factory SavedPlaybackState.fromMap(Map<String, dynamic> map) {
@@ -737,6 +740,7 @@ class SavedPlaybackState {
       sourceType: map['sourceType'] as String? ?? 'library',
       sourceId: map['sourceId'] as String?,
       timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp'] as int? ?? 0),
+      shuffleSessionData: map['shuffleSessionData'] != null ? Map<String, dynamic>.from(map['shuffleSessionData'] as Map) : null,
     );
   }
 }

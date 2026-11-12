@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/player_engine_state.dart';
+import '../models/shuffle_session.dart';
 import '../models/song.dart';
 import 'equalizer_service.dart';
 import 'artwork_cache_service.dart';
@@ -58,6 +59,7 @@ class AudioPlayerService {
   List<Song> _queue = [];
   List<Song> _originalQueue = [];
   final List<Song> _playbackHistory = [];
+  ShuffleSession? _shuffleSession;
   int _queueIndex = -1;
   bool _isGapless = true;
   int _consecutiveErrorCount = 0;
@@ -84,6 +86,7 @@ class AudioPlayerService {
   void Function(Duration position)? onPositionChanged;
   void Function(Duration duration)? onDurationChanged;
   void Function(Song currentSong)? onCurrentSongChanged;
+  void Function(List<Song> queue, int queueIndex)? onQueueChanged;
   void Function()? onTrackCompleted;
   void Function(String error)? onError;
   Future<void> Function({required bool keepPlaying})? onTaskRemoved;
@@ -593,6 +596,19 @@ class AudioPlayerService {
   List<Song> get queue => List.unmodifiable(_queue);
   List<Song> get originalQueue => List.unmodifiable(_originalQueue.isNotEmpty ? _originalQueue : _queue);
   int get queueIndex => _queueIndex;
+  ShuffleSession? get shuffleSession => _shuffleSession;
+
+  /// Enforces unique track IDs across queue operations to eliminate duplicate inflation.
+  static List<Song> deduplicateSongs(List<Song> songs) {
+    final seen = <String>{};
+    final result = <Song>[];
+    for (final s in songs) {
+      if (seen.add(s.id)) {
+        result.add(s);
+      }
+    }
+    return result;
+  }
   bool get isGapless => _isGapless;
   void setGapless(bool value) {
     _isGapless = value;
@@ -674,18 +690,28 @@ class AudioPlayerService {
     try {
       // 1. Update queue context safely
       if (queueContext != null && queueContext.isNotEmpty) {
+        final deduplicated = deduplicateSongs(queueContext);
         _originalQueue = originalQueueContext != null && originalQueueContext.isNotEmpty
-            ? List<Song>.from(originalQueueContext)
-            : List<Song>.from(queueContext);
+            ? deduplicateSongs(originalQueueContext)
+            : deduplicated;
         if (_isShuffleEnabled && !preserveQueueOrder) {
-          final rest = queueContext.where((s) => s.id != song.id).toList()..shuffle();
-          _queue = [song, ...rest];
+          _shuffleSession = ShuffleSession.create(
+            sourceTrackIds: _originalQueue.map((s) => s.id).toList(),
+            activeTrackId: song.id,
+            priorHistory: _playbackHistory.map((s) => s.id).toList(),
+          );
+          final songMap = {for (final s in _originalQueue) s.id: s};
+          _queue = _shuffleSession!.shuffledTrackIds
+              .map((id) => songMap[id])
+              .whereType<Song>()
+              .toList();
           _queueIndex = 0;
         } else {
-          _queue = List<Song>.from(queueContext);
+          _queue = deduplicated;
           final idx = _queue.indexWhere((s) => s.id == song.id);
           _queueIndex = idx >= 0 ? idx : 0;
         }
+        onQueueChanged?.call(_queue, _queueIndex);
       } else {
         if (!_originalQueue.any((s) => s.id == song.id)) {
           _originalQueue.add(song);
@@ -697,6 +723,7 @@ class AudioPlayerService {
           _queue.add(song);
           _queueIndex = _queue.length - 1;
         }
+        onQueueChanged?.call(_queue, _queueIndex);
       }
 
       // Record in history stack for robust Previous button navigation (up to 50 tracks)
@@ -1263,29 +1290,41 @@ class AudioPlayerService {
     _isShuffleEnabled = enable;
     if (enable) {
       if (_originalQueue.isEmpty && _queue.isNotEmpty) {
-        _originalQueue = List<Song>.from(_queue);
+        _originalQueue = deduplicateSongs(_queue);
       }
       if (_queue.isNotEmpty) {
-        final current = currentSong;
-        final rest = _originalQueue.where((s) => s.id != current?.id).toList()..shuffle();
-        if (current != null) {
-          _queue = [current, ...rest];
-          _queueIndex = 0;
-        } else {
-          _queue = rest;
-          _queueIndex = 0;
-        }
+        final current = currentSong ?? _queue[_queueIndex.clamp(0, _queue.length - 1)];
+        _shuffleSession = ShuffleSession.create(
+          sourceTrackIds: _originalQueue.map((s) => s.id).toList(),
+          activeTrackId: current.id,
+          priorHistory: _playbackHistory.map((s) => s.id).toList(),
+        );
+        final songMap = {for (final s in _originalQueue) s.id: s};
+        _queue = _shuffleSession!.shuffledTrackIds
+            .map((id) => songMap[id])
+            .whereType<Song>()
+            .toList();
+        _queueIndex = 0;
       }
     } else {
       final current = currentSong;
-      if (_originalQueue.isNotEmpty) {
+      if (_shuffleSession != null) {
+        final unshuffledIds = _shuffleSession!.computeUnshuffledOrder();
+        final songMap = {for (final s in _originalQueue) s.id: s};
+        _queue = unshuffledIds
+            .map((id) => songMap[id])
+            .whereType<Song>()
+            .toList();
+        _shuffleSession = null;
+      } else if (_originalQueue.isNotEmpty) {
         _queue = List<Song>.from(_originalQueue);
-        if (current != null) {
-          final idx = _queue.indexWhere((s) => s.id == current.id);
-          _queueIndex = idx >= 0 ? idx : 0;
-        }
+      }
+      if (current != null) {
+        final idx = _queue.indexWhere((s) => s.id == current.id);
+        _queueIndex = idx >= 0 ? idx : 0;
       }
     }
+    onQueueChanged?.call(_queue, _queueIndex);
     _syncNotificationState();
     sw.stop();
     PlaybackDiagnosticsService.instance.recordCommand(
@@ -1299,6 +1338,80 @@ class AudioPlayerService {
 
   void toggleShuffle({String caller = 'unknown'}) {
     setShuffle(!_isShuffleEnabled, caller: caller);
+  }
+
+  /// Re-rolls upcoming tracks from currentIndex + 1 onward.
+  void reshuffleUpcoming({String caller = 'reshuffle_button'}) {
+    final sw = Stopwatch()..start();
+    if (_shuffleSession != null) {
+      _shuffleSession!.reshuffleUpcoming();
+      final songMap = {for (final s in _originalQueue) s.id: s};
+      _queue = _shuffleSession!.shuffledTrackIds
+          .map((id) => songMap[id])
+          .whereType<Song>()
+          .toList();
+      _queueIndex = _shuffleSession!.currentIndex;
+      onQueueChanged?.call(_queue, _queueIndex);
+      _syncNotificationState();
+    } else {
+      setShuffle(true, caller: caller);
+    }
+    sw.stop();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'reshuffle',
+      caller: caller,
+      executionTimeMs: sw.elapsedMilliseconds,
+      status: 'success',
+      details: 'queueLength=${_queue.length}',
+    );
+  }
+
+  /// Adds a song with "Play Next" priority (immediately after currentIndex).
+  void addPlayNext(Song song) {
+    if (_queue.isEmpty) {
+      playSong(song);
+      return;
+    }
+    // Remove if already in queue to prevent duplicate inflation
+    _queue.removeWhere((s) => s.id == song.id);
+    _originalQueue.removeWhere((s) => s.id == song.id);
+
+    final insertIdx = (_queueIndex + 1).clamp(0, _queue.length);
+    _queue.insert(insertIdx, song);
+    _originalQueue.insert(insertIdx.clamp(0, _originalQueue.length), song);
+
+    _shuffleSession?.addPlayNext(song.id);
+    onQueueChanged?.call(_queue, _queueIndex);
+    _syncNotificationState();
+  }
+
+  /// Appends a song to the end of the queue.
+  void addToQueue(Song song) {
+    if (_queue.isEmpty) {
+      playSong(song);
+      return;
+    }
+    // Remove if already in queue to prevent duplicate inflation
+    _queue.removeWhere((s) => s.id == song.id);
+    _originalQueue.removeWhere((s) => s.id == song.id);
+
+    _queue.add(song);
+    _originalQueue.add(song);
+
+    _shuffleSession?.addToQueue(song.id);
+    onQueueChanged?.call(_queue, _queueIndex);
+    _syncNotificationState();
+  }
+
+  /// Jumps directly to a queue item while preserving the shuffle session.
+  Future<bool> playQueueItem(int index, {String caller = 'queue_tap'}) async {
+    if (index >= 0 && index < _queue.length) {
+      if (_shuffleSession != null) {
+        _shuffleSession!.jumpToTrack(_queue[index].id);
+      }
+      return skipToTrackIndex(index, caller: caller);
+    }
+    return false;
   }
 
   /// Central deadlock-free serialized skip coordinator.
@@ -1369,9 +1482,15 @@ class AudioPlayerService {
 
         // Small queues (2-4 songs) and large queues (1000+ songs):
         if (_queueIndex + 1 < _queue.length) {
+          if (_shuffleSession != null) {
+            _shuffleSession!.advanceToNext(loop: _repeatMode == PlaybackRepeatMode.all);
+          }
           await _skipToTrackIndexInternal(_queueIndex + 1, caller: caller);
         } else if (_repeatMode == PlaybackRepeatMode.all) {
           // Wrap around to start of queue
+          if (_shuffleSession != null) {
+            _shuffleSession!.advanceToNext(loop: true);
+          }
           await _skipToTrackIndexInternal(0, caller: caller);
         } else {
           // At end of queue with repeat off: stop cleanly
@@ -1400,7 +1519,19 @@ class AudioPlayerService {
           return;
         }
 
-        // Playback history stack guarantees true previous track traversal
+        // 1. ShuffleSession history check: guarantees true previous playback traversal
+        if (_shuffleSession != null && _shuffleSession!.history.isNotEmpty) {
+          final prevId = _shuffleSession!.popPrevious();
+          if (prevId != null) {
+            final qIdx = _queue.indexWhere((s) => s.id == prevId);
+            if (qIdx >= 0) {
+              await _skipToTrackIndexInternal(qIdx, caller: caller);
+              return;
+            }
+          }
+        }
+
+        // 2. Playback history stack fallback
         if (_playbackHistory.length > 1) {
           _playbackHistory.removeLast(); // current
           final prevSong = _playbackHistory.removeLast();
@@ -1449,28 +1580,38 @@ class AudioPlayerService {
 
   void setQueue(List<Song> newQueue, {int initialIndex = 0, String caller = 'unknown'}) {
     final sw = Stopwatch()..start();
-    _originalQueue = List<Song>.from(newQueue);
-    if (_isShuffleEnabled && newQueue.isNotEmpty) {
-      final current = (initialIndex >= 0 && initialIndex < newQueue.length)
-          ? newQueue[initialIndex]
-          : newQueue.first;
-      final rest = newQueue.where((s) => s.id != current.id).toList()..shuffle();
-      _queue = [current, ...rest];
+    final deduplicated = deduplicateSongs(newQueue);
+    _originalQueue = List<Song>.from(deduplicated);
+    if (_isShuffleEnabled && deduplicated.isNotEmpty) {
+      final current = (initialIndex >= 0 && initialIndex < deduplicated.length)
+          ? deduplicated[initialIndex]
+          : deduplicated.first;
+      _shuffleSession = ShuffleSession.create(
+        sourceTrackIds: _originalQueue.map((s) => s.id).toList(),
+        activeTrackId: current.id,
+        priorHistory: _playbackHistory.map((s) => s.id).toList(),
+      );
+      final songMap = {for (final s in _originalQueue) s.id: s};
+      _queue = _shuffleSession!.shuffledTrackIds
+          .map((id) => songMap[id])
+          .whereType<Song>()
+          .toList();
       _queueIndex = 0;
     } else {
-      _queue = List<Song>.from(newQueue);
+      _queue = List<Song>.from(deduplicated);
       _queueIndex = initialIndex.clamp(0, (_queue.length - 1).clamp(0, 999999));
     }
     if (_queue.isNotEmpty) {
       onCurrentSongChanged?.call(_queue[_queueIndex]);
     }
+    onQueueChanged?.call(_queue, _queueIndex);
     sw.stop();
     PlaybackDiagnosticsService.instance.recordCommand(
       command: 'loadQueue',
       caller: caller,
       executionTimeMs: sw.elapsedMilliseconds,
       status: 'success',
-      details: 'len=${newQueue.length} initIdx=$initialIndex',
+      details: 'len=${_queue.length} initIdx=$initialIndex',
     );
   }
 
@@ -1481,27 +1622,41 @@ class AudioPlayerService {
     required int activeIndex,
     List<Song>? originalQueue,
     bool isShuffle = false,
+    Map<String, dynamic>? shuffleSessionData,
     String caller = 'resume',
   }) {
     final sw = Stopwatch()..start();
-    _queue = List<Song>.from(queue);
+    _queue = deduplicateSongs(queue);
     _originalQueue = originalQueue != null && originalQueue.isNotEmpty
-        ? List<Song>.from(originalQueue)
-        : List<Song>.from(queue);
+        ? deduplicateSongs(originalQueue)
+        : List<Song>.from(_queue);
     _queueIndex = activeIndex.clamp(0, (_queue.length - 1).clamp(0, 999999));
     _isShuffleEnabled = isShuffle;
+
+    if (shuffleSessionData != null) {
+      try {
+        _shuffleSession = ShuffleSession.fromMap(shuffleSessionData);
+      } catch (_) {}
+    } else if (isShuffle && _originalQueue.isNotEmpty) {
+      _shuffleSession = ShuffleSession.create(
+        sourceTrackIds: _originalQueue.map((s) => s.id).toList(),
+        activeTrackId: currentSong?.id,
+      );
+    }
+
     if (_queue.isNotEmpty && _queueIndex >= 0 && _queueIndex < _queue.length) {
       onCurrentSongChanged?.call(_queue[_queueIndex]);
       _syncNotificationMediaItem(_queue[_queueIndex]);
       _syncNotificationState();
     }
+    onQueueChanged?.call(_queue, _queueIndex);
     sw.stop();
     PlaybackDiagnosticsService.instance.recordCommand(
       command: 'restoreQueue',
       caller: caller,
       executionTimeMs: sw.elapsedMilliseconds,
       status: 'success',
-      details: 'len=${queue.length} idx=$activeIndex isShuffle=$isShuffle',
+      details: 'len=${_queue.length} idx=$activeIndex isShuffle=$isShuffle',
       trackId: currentSong?.id,
       trackTitle: currentSong?.title,
     );
@@ -1515,9 +1670,16 @@ class AudioPlayerService {
     }
     final item = _queue.removeAt(oldIndex);
     _queue.insert(newIndex, item);
+
+    if (_shuffleSession != null) {
+      _shuffleSession!.reorderUpcoming(oldIndex, newIndex);
+    }
+
     if (current != null) {
       _queueIndex = _queue.indexWhere((s) => s.id == current.id);
     }
+    onQueueChanged?.call(_queue, _queueIndex);
+    _syncNotificationState();
   }
 
   void removeFromQueue(int index) {
@@ -1525,6 +1687,8 @@ class AudioPlayerService {
     final isRemovingCurrent = index == _queueIndex;
     final removed = _queue.removeAt(index);
     _originalQueue.removeWhere((s) => s.id == removed.id);
+    _shuffleSession?.removeTrack(removed.id);
+
     if (_queue.isEmpty) {
       stop();
       _queueIndex = -1;
@@ -1534,6 +1698,19 @@ class AudioPlayerService {
     } else if (index < _queueIndex) {
       _queueIndex--;
     }
+    onQueueChanged?.call(_queue, _queueIndex);
+    _syncNotificationState();
+  }
+
+  void insertIntoQueue(int index, Song song) {
+    final target = index.clamp(0, _queue.length);
+    _queue.insert(target, song);
+    _originalQueue.insert(target.clamp(0, _originalQueue.length), song);
+    if (target <= _queueIndex) {
+      _queueIndex++;
+    }
+    onQueueChanged?.call(_queue, _queueIndex);
+    _syncNotificationState();
   }
 
   void dispose() {

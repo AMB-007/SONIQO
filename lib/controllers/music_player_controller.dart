@@ -213,8 +213,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   @visibleForTesting
   void loadTestFixtureSongs(List<Song> songs) {
     _songs.clear();
-    _songs.addAll(songs);
-    _queue = List<Song>.from(songs);
+    final deduplicated = AudioPlayerService.deduplicateSongs(songs);
+    _songs.addAll(deduplicated);
+    _queue = List<Song>.from(deduplicated);
     _currentSong = _songs.isNotEmpty ? _songs.first : null;
     _queueIndex = 0;
     if (_queue.isNotEmpty) {
@@ -318,6 +319,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       sourceDescription: _playbackSourceDescription,
       sourceType: 'library',
       timestamp: DateTime.now(),
+      shuffleSessionData: _audioService.shuffleSession?.toMap(),
     );
 
     try {
@@ -497,6 +499,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         activeIndex: targetIdx,
         originalQueue: origQueueFinal,
         isShuffle: saved.isShuffleEnabled,
+        shuffleSessionData: saved.shuffleSessionData,
       );
 
       // Prepare audio engine in paused state and pre-seek to saved position
@@ -611,6 +614,13 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     };
 
+    _audioService.onQueueChanged = (newQueue, newIndex) {
+      _queue = List<Song>.from(newQueue);
+      _queueIndex = newIndex;
+      savePlaybackStateImmediate();
+      notifyListeners();
+    };
+
     _audioService.onTrackCompleted = () {
       _handleSongCompletion();
     };
@@ -681,6 +691,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   List<Song> get playbackQueue => List.unmodifiable(_queue);
   List<Song> get queue => playbackQueue;
   int get queueIndex => _queueIndex;
+  int get currentIndex => _queueIndex;
   Song? get currentSong => _currentSong;
   bool get isPlaying => _isPlaying;
   PlayerEngineState get engineState => _audioService.engineState;
@@ -1083,12 +1094,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _currentImportCancelToken = null;
 
       if (result.hasImported) {
-        _songs.insertAll(0, result.importedSongs);
+        final existingIds = _songs.map((s) => s.id).toSet();
+        final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
+        _songs.insertAll(0, newUnique);
         if (_currentSong == null || _currentSong!.isDemo) {
-          _currentSong = result.importedSongs.first;
+          _currentSong = _songs.isNotEmpty ? _songs.first : null;
         }
-        _queue = List<Song>.from(_songs);
-        _statusNotice = 'Imported ${result.importedSongs.length} track(s) from ${result.scannedLocation ?? 'folder'}.';
+        _queue = AudioPlayerService.deduplicateSongs(_songs);
+        _audioService.setQueue(_queue, initialIndex: _queueIndex);
+        _statusNotice = 'Imported ${newUnique.length} track(s) from ${result.scannedLocation ?? 'folder'}.';
 
         // Register folder location for future rescans
         if (result.scannedLocation != null) {
@@ -1149,12 +1163,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _currentImportCancelToken = null;
 
       if (result.hasImported) {
-        _songs.insertAll(0, result.importedSongs);
+        final existingIds = _songs.map((s) => s.id).toSet();
+        final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
+        _songs.insertAll(0, newUnique);
         if (_currentSong == null || _currentSong!.isDemo) {
-          _currentSong = result.importedSongs.first;
+          _currentSong = _songs.isNotEmpty ? _songs.first : null;
         }
-        _queue = List<Song>.from(_songs);
-        _statusNotice = 'Imported ${result.importedSongs.length} audio file(s).';
+        _queue = AudioPlayerService.deduplicateSongs(_songs);
+        _audioService.setQueue(_queue, initialIndex: _queueIndex);
+        _statusNotice = 'Imported ${newUnique.length} audio file(s).';
         _persistImportedSongs(result.importedSongs);
       } else if (result.wasCancelled) {
         _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
@@ -1207,12 +1224,15 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _currentImportCancelToken = null;
 
       if (result.hasImported) {
-        _songs.insertAll(0, result.importedSongs);
+        final existingIds = _songs.map((s) => s.id).toSet();
+        final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
+        _songs.insertAll(0, newUnique);
         if (_currentSong == null || _currentSong!.isDemo) {
-          _currentSong = result.importedSongs.first;
+          _currentSong = _songs.isNotEmpty ? _songs.first : null;
         }
-        _queue = List<Song>.from(_songs);
-        _statusNotice = 'Imported ${result.importedSongs.length} track(s) from device music folders.';
+        _queue = AudioPlayerService.deduplicateSongs(_songs);
+        _audioService.setQueue(_queue, initialIndex: _queueIndex);
+        _statusNotice = 'Imported ${newUnique.length} track(s) from device music folders.';
         _persistImportedSongs(result.importedSongs);
       } else if (result.wasCancelled) {
         _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
@@ -1624,7 +1644,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     if (queueContext != null && queueContext.isNotEmpty) {
-      _queue = List<Song>.from(queueContext);
+      _queue = AudioPlayerService.deduplicateSongs(queueContext);
       final idx = _queue.indexWhere((s) => s.id == song.id);
       _queueIndex = idx >= 0 ? idx : 0;
     } else {
@@ -1656,11 +1676,13 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       initialPosition: initialPosition,
       caller: caller,
     );
-    if (!ok) {
+    if (ok) {
+      _queue = List<Song>.from(_audioService.queue);
+      _queueIndex = _audioService.queueIndex;
+      _isPlaying = _audioService.isPlaying;
+    } else {
       _isPlaying = false;
       _playbackErrorMessage = 'Could not decode or play "${song.title}".';
-    } else {
-      _isPlaying = _audioService.isPlaying;
     }
 
     savePlaybackStateImmediate();
@@ -1758,28 +1780,37 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   void addSongsToQueue(List<Song> songs) {
     for (final song in songs) {
-      if (!_queue.any((s) => s.id == song.id)) {
-        _queue.add(song);
-      }
+      _audioService.addToQueue(song);
     }
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
     notifyListeners();
   }
 
   void playNext(Song song) {
-    if (_queue.isEmpty) {
-      _queue.add(song);
-      _queueIndex = 0;
-    } else {
-      final insertIndex = (_queueIndex + 1).clamp(0, _queue.length);
-      _queue.insert(insertIndex, song);
-    }
+    _audioService.addPlayNext(song);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
     _statusNotice = 'Playing next: ${song.title}';
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
   void addToQueue(Song song) {
-    _queue.add(song);
+    _audioService.addToQueue(song);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
     _statusNotice = 'Added to queue: ${song.title}';
+    savePlaybackStateImmediate();
+    notifyListeners();
+  }
+
+  void reshuffleUpcoming() {
+    _audioService.reshuffleUpcoming();
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    _statusNotice = 'Queue reshuffled';
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
@@ -1807,59 +1838,58 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   // Queue Operations
   void removeFromQueue(int index) {
     if (index < 0 || index >= _queue.length) return;
-    final removed = _queue.removeAt(index);
-    if (_currentSong?.id == removed.id) {
-      if (_queue.isNotEmpty) {
-        _queueIndex = _queueIndex.clamp(0, _queue.length - 1);
-        playSong(_queue[_queueIndex]);
-      } else {
-        _currentSong = null;
-        _isPlaying = false;
-        _audioService.stop();
-      }
-    } else if (index < _queueIndex) {
-      _queueIndex--;
-    }
+    _audioService.removeFromQueue(index);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    savePlaybackStateImmediate();
+    notifyListeners();
+  }
+
+  void insertIntoQueue(int index, Song song) {
+    _audioService.insertIntoQueue(index, song);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
   void reorderQueue(int oldIndex, int newIndex) {
-    if (oldIndex < 0 || oldIndex >= _queue.length) return;
-    if (oldIndex < newIndex) {
-      newIndex -= 1;
-    }
-    if (newIndex < 0 || newIndex >= _queue.length) return;
-    final item = _queue.removeAt(oldIndex);
-    _queue.insert(newIndex, item);
-    if (_currentSong != null) {
-      final activeIdx = _queue.indexWhere((s) => s.id == _currentSong!.id);
-      if (activeIdx != -1) {
-        _queueIndex = activeIdx;
-      }
-    }
+    _audioService.reorderQueue(oldIndex, newIndex);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
   /// Reorder queue using direct adjusted indices (used by modern onReorderItem callback)
   void reorderQueueDirect(int oldIndex, int newIndex) {
-    if (oldIndex < 0 || oldIndex >= _queue.length) return;
-    if (newIndex < 0 || newIndex >= _queue.length) return;
-    final item = _queue.removeAt(oldIndex);
-    _queue.insert(newIndex, item);
-    if (_currentSong != null) {
-      final activeIdx = _queue.indexWhere((s) => s.id == _currentSong!.id);
-      if (activeIdx != -1) {
-        _queueIndex = activeIdx;
-      }
-    }
+    _audioService.reorderQueue(oldIndex, newIndex);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    savePlaybackStateImmediate();
     notifyListeners();
   }
 
   void playQueueItem(int index) {
     if (index >= 0 && index < _queue.length) {
-      _queueIndex = index;
-      playSong(_queue[index]);
+      _audioService.playQueueItem(index);
+      _queue = List<Song>.from(_audioService.queue);
+      _queueIndex = _audioService.queueIndex;
+      _currentSong = _queue.isNotEmpty ? _queue[_queueIndex] : null;
+      savePlaybackStateImmediate();
+      notifyListeners();
     }
+  }
+
+  void restoreSavedQueue(List<Song> savedQueue, int activeIndex) {
+    _audioService.restoreQueue(queue: savedQueue, activeIndex: activeIndex, isShuffle: isShuffleEnabled);
+    _queue = List<Song>.from(_audioService.queue);
+    _queueIndex = _audioService.queueIndex;
+    if (_queue.isNotEmpty && _queueIndex < _queue.length) {
+      _currentSong = _queue[_queueIndex];
+    }
+    savePlaybackStateImmediate();
+    notifyListeners();
   }
 
   void clearQueue() {

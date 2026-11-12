@@ -967,109 +967,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   }
 
   void _showQueueBottomSheet(BuildContext context, MusicPlayerController controller) {
-    final theme = context.soniqo;
     showPremiumBottomSheet(
       context: context,
-      child: Container(
-        height: MediaQuery.of(context).size.height * 0.65,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Playback Queue (${controller.playbackQueue.length})',
-                  style: TextStyle(
-                    color: theme.textPrimary,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    _safeHaptic();
-                    controller.clearQueue();
-                    Navigator.of(context).pop();
-                  },
-                  child: Text('Clear', style: TextStyle(color: theme.accent)),
-                ),
-              ],
-            ),
-            Divider(color: theme.border),
-            Expanded(
-              child: controller.playbackQueue.isEmpty
-                  ? const PremiumEmptyState(
-                      title: 'Queue is Empty',
-                      message: 'Add songs to your queue to keep the music playing.',
-                    )
-                  : ReorderableListView.builder(
-                      itemCount: controller.playbackQueue.length,
-                      onReorderItem: (oldIndex, newIndex) {
-                        _safeHaptic();
-                        controller.reorderQueueDirect(oldIndex, newIndex);
-                      },
-                      itemBuilder: (context, idx) {
-                        final qSong = controller.playbackQueue[idx];
-                        final isCur = controller.currentSong?.id == qSong.id;
-                        return Dismissible(
-                          key: ValueKey('q_${qSong.id}_$idx'),
-                          direction: DismissDirection.endToStart,
-                          background: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 16),
-                            color: theme.accentDeep.withAlpha(50),
-                            child: Icon(Icons.delete_rounded, color: theme.accentDeep),
-                          ),
-                          onDismissed: (_) {
-                            _safeHaptic();
-                            controller.removeFromQueue(idx);
-                          },
-                          child: ListTile(
-                            leading: PremiumArtwork(
-                              artworkPath: qSong.artworkPath,
-                              artworkBytes: qSong.artworkBytes,
-                              size: 40,
-                              borderRadius: 6,
-                            ),
-                            title: Text(
-                              qSong.title,
-                              style: TextStyle(
-                                color: isCur ? theme.accent : theme.textPrimary,
-                                fontWeight: isCur ? FontWeight.w700 : FontWeight.w500,
-                                fontSize: 14,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              qSong.artist,
-                              style: TextStyle(color: theme.textSecondary, fontSize: 12),
-                              maxLines: 1,
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (isCur)
-                                  Icon(Icons.volume_up_rounded, color: theme.accent, size: 20),
-                                const SizedBox(width: 8),
-                                Icon(Icons.drag_handle_rounded, color: theme.textDisabled, size: 20),
-                              ],
-                            ),
-                            onTap: () {
-                              _safeHaptic();
-                              controller.playQueueItem(idx);
-                              Navigator.of(context).pop();
-                            },
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
+      child: _ThemedQueueSheet(controller: controller),
     );
   }
 
@@ -1100,6 +1000,426 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       progress: progress,
       rotationAnimation: _vinylAnimController,
       reduceEffects: isReducedMotion || controller.reduceEffects,
+    );
+  }
+}
+
+class _PlayingBarsIndicator extends StatefulWidget {
+  final Color color;
+  final bool isPlaying;
+  final bool reduceEffects;
+
+  const _PlayingBarsIndicator({
+    required this.color,
+    required this.isPlaying,
+    required this.reduceEffects,
+  });
+
+  @override
+  State<_PlayingBarsIndicator> createState() => _PlayingBarsIndicatorState();
+}
+
+class _PlayingBarsIndicatorState extends State<_PlayingBarsIndicator>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
+    if (widget.isPlaying && !widget.reduceEffects) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _PlayingBarsIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isPlaying && !widget.reduceEffects) {
+      if (!_controller.isAnimating) _controller.repeat(reverse: true);
+    } else {
+      if (_controller.isAnimating) _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.isPlaying) {
+      return Icon(Icons.volume_up_rounded, color: widget.color, size: 18);
+    }
+    if (widget.reduceEffects) {
+      return Icon(Icons.graphic_eq_rounded, color: widget.color, size: 18);
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        final h1 = 6.0 + 8.0 * (0.5 + 0.5 * math.sin(t * math.pi * 2));
+        final h2 = 6.0 + 10.0 * (0.5 + 0.5 * math.sin((t + 0.33) * math.pi * 2));
+        final h3 = 6.0 + 7.0 * (0.5 + 0.5 * math.sin((t + 0.66) * math.pi * 2));
+        return SizedBox(
+          width: 18,
+          height: 18,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _buildBar(h1),
+              _buildBar(h2),
+              _buildBar(h3),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBar(double height) {
+    return Container(
+      width: 3,
+      height: height.clamp(4.0, 18.0),
+      decoration: BoxDecoration(
+        color: widget.color,
+        borderRadius: BorderRadius.circular(1.5),
+      ),
+    );
+  }
+}
+
+class _ThemedQueueSheet extends StatefulWidget {
+  final MusicPlayerController controller;
+
+  const _ThemedQueueSheet({required this.controller});
+
+  @override
+  State<_ThemedQueueSheet> createState() => _ThemedQueueSheetState();
+}
+
+class _ThemedQueueSheetState extends State<_ThemedQueueSheet> {
+  bool _showHistory = false;
+
+  void _safeHaptic() {
+    try {
+      HapticFeedback.lightImpact();
+    } catch (_) {}
+  }
+
+  String _formatRemaining(Duration d) {
+    if (d <= Duration.zero) return '0m';
+    final hours = d.inHours;
+    final minutes = d.inMinutes % 60;
+    if (hours > 0) {
+      return '${hours}h ${minutes}m';
+    }
+    return '${minutes}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.soniqo;
+    final controller = widget.controller;
+
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final queue = controller.playbackQueue;
+        final curIdx = controller.currentIndex.clamp(0, queue.isEmpty ? 0 : queue.length - 1).toInt();
+        final totalCount = queue.length;
+
+        var remainingDuration = Duration.zero;
+        if (queue.isNotEmpty && curIdx >= 0 && curIdx < queue.length) {
+          for (int i = curIdx; i < queue.length; i++) {
+            remainingDuration += queue[i].duration;
+          }
+        }
+
+        final playedCount = curIdx;
+        final upcomingCount = (queue.length - curIdx).clamp(0, queue.length).toInt();
+
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.72,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: theme.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Queue ($totalCount)',
+                          style: TextStyle(
+                            color: theme.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${controller.playbackSourceDescription} • ${_formatRemaining(remainingDuration)} remaining',
+                          style: TextStyle(
+                            color: theme.textSecondary,
+                            fontSize: 12,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.shuffle_rounded,
+                      size: 20,
+                      color: controller.isShuffleEnabled ? theme.accent : theme.textSecondary,
+                    ),
+                    tooltip: 'Reshuffle upcoming',
+                    onPressed: () {
+                      _safeHaptic();
+                      controller.reshuffleUpcoming();
+                      ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Queue reshuffled'),
+                          behavior: SnackBarBehavior.floating,
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                  TextButton(
+                    onPressed: queue.isEmpty
+                        ? null
+                        : () {
+                            _safeHaptic();
+                            final savedQueue = List<Song>.from(controller.playbackQueue);
+                            final savedIndex = controller.currentIndex;
+                            controller.clearQueue();
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text('Queue cleared'),
+                                behavior: SnackBarBehavior.floating,
+                                duration: const Duration(seconds: 4),
+                                action: SnackBarAction(
+                                  label: 'Undo',
+                                  textColor: theme.accent,
+                                  onPressed: () {
+                                    controller.restoreSavedQueue(savedQueue, savedIndex);
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                    child: Text('Clear', style: TextStyle(color: theme.accentDeep, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+              Divider(color: theme.border, height: 16),
+              Expanded(
+                child: queue.isEmpty
+                    ? const PremiumEmptyState(
+                        title: 'Queue is Empty',
+                        message: 'Add songs to your queue to keep the music playing.',
+                      )
+                    : Column(
+                        children: [
+                          if (playedCount > 0) ...[
+                            InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () {
+                                setState(() {
+                                  _showHistory = !_showHistory;
+                                });
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      _showHistory ? Icons.expand_more_rounded : Icons.chevron_right_rounded,
+                                      color: theme.textSecondary,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Played ($playedCount)',
+                                      style: TextStyle(
+                                        color: theme.textSecondary,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (_showHistory)
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxHeight: 140),
+                                child: ListView.builder(
+                                  shrinkWrap: true,
+                                  itemCount: playedCount,
+                                  itemBuilder: (context, hIdx) {
+                                    final hSong = queue[hIdx];
+                                    return Opacity(
+                                      opacity: 0.55,
+                                      child: ListTile(
+                                        dense: true,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                        leading: PremiumArtwork(
+                                          artworkPath: hSong.artworkPath,
+                                          artworkBytes: hSong.artworkBytes,
+                                          size: 32,
+                                          borderRadius: 4,
+                                        ),
+                                        title: Text(
+                                          hSong.title,
+                                          style: TextStyle(color: theme.textPrimary, fontSize: 13),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        subtitle: Text(
+                                          hSong.artist,
+                                          style: TextStyle(color: theme.textSecondary, fontSize: 11),
+                                          maxLines: 1,
+                                        ),
+                                        onTap: () {
+                                          _safeHaptic();
+                                          controller.playQueueItem(hIdx);
+                                        },
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            Divider(color: theme.border.withAlpha(80), height: 8),
+                          ],
+                          Expanded(
+                            child: ReorderableListView.builder(
+                              itemCount: upcomingCount,
+                              onReorderItem: (oldRelIdx, newRelIdx) {
+                                _safeHaptic();
+                                final oldAbs = curIdx + oldRelIdx;
+                                final newAbs = curIdx + newRelIdx;
+                                controller.reorderQueueDirect(oldAbs, newAbs);
+                              },
+                              itemBuilder: (context, relIdx) {
+                                final absIdx = curIdx + relIdx;
+                                final qSong = queue[absIdx];
+                                final isCur = relIdx == 0;
+
+                                return Dismissible(
+                                  key: ValueKey('q_${qSong.id}_$absIdx'),
+                                  direction: DismissDirection.endToStart,
+                                  background: Container(
+                                    alignment: Alignment.centerRight,
+                                    padding: const EdgeInsets.only(right: 16),
+                                    color: theme.accentDeep.withAlpha(50),
+                                    child: Icon(Icons.delete_rounded, color: theme.accentDeep),
+                                  ),
+                                  onDismissed: (_) {
+                                    _safeHaptic();
+                                    final removedSong = qSong;
+                                    final removedIdx = absIdx;
+                                    controller.removeFromQueue(removedIdx);
+                                    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Removed "${removedSong.title}" from queue'),
+                                        behavior: SnackBarBehavior.floating,
+                                        duration: const Duration(seconds: 4),
+                                        action: SnackBarAction(
+                                          label: 'Undo',
+                                          textColor: theme.accent,
+                                          onPressed: () {
+                                            controller.insertIntoQueue(removedIdx, removedSong);
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                    leading: PremiumArtwork(
+                                      artworkPath: qSong.artworkPath,
+                                      artworkBytes: qSong.artworkBytes,
+                                      size: 40,
+                                      borderRadius: 6,
+                                    ),
+                                    title: Text(
+                                      qSong.title,
+                                      style: TextStyle(
+                                        color: isCur ? theme.accent : theme.textPrimary,
+                                        fontWeight: isCur ? FontWeight.w700 : FontWeight.w500,
+                                        fontSize: 14,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    subtitle: Text(
+                                      qSong.artist,
+                                      style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                                      maxLines: 1,
+                                    ),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (isCur) ...[
+                                          _PlayingBarsIndicator(
+                                            color: theme.accent,
+                                            isPlaying: controller.isPlaying,
+                                            reduceEffects: controller.reduceEffects,
+                                          ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                        ReorderableDragStartListener(
+                                          index: relIdx,
+                                          child: Icon(Icons.drag_handle_rounded, color: theme.textDisabled, size: 20),
+                                        ),
+                                      ],
+                                    ),
+                                    onTap: () {
+                                      _safeHaptic();
+                                      controller.playQueueItem(absIdx);
+                                    },
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

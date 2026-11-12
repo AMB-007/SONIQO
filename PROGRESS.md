@@ -34,7 +34,51 @@ Last Updated: 2026-11-12
 | **Part 4: Verify & Hand Back** | Universal release APK compiled with R8 shrinking (`64.8MB`), placed at `./SONIQO.apk`; 192/192 tests passing (100% pass rate); 0 static analysis errors/warnings; authored complete regression guide and verification steps | **Completed** ✅ |
 | **Equalizer Redesign & Full-Bleed Thematic Atmosphere Overhaul** | Redesigned Equalizer with Tab 0 Presets default, horizontal Quick-Audition Strip, live search, 5 category filter chips, and procedural Mini EQ Curve Thumbnails for all 25 calibrated presets; overhauled Themed Worlds with full-bleed `Positioned.fill` procedural vector scenes, frosted glassmorphic card fills, and crisp theme-authentic textures across all 10 worlds; 192/192 tests passing; 0 analyze warnings; updated root release APK | **Completed** ✅ |
 | **Part A: Equalizer Screen Rebuild & 10 Themed World Scenes** | Non-scrolling fixed budget layout; compact header (56 dp) + AudioFX info sheet; compact control row (46 dp, output profile chips + 5/10 band toggle); sound canvas ($\ge 220\text{ dp}$); 3-position snapping panel (PEEK, HALF with $\ge 260\text{ dp}$ content, FULL); 4 tabs (PRESETS, TONE, SPACE, METERS) with instant fade switching; mini-player & bottom nav auto-hidden on EQ; 10 distinct themed canvas scenes & 10 bespoke band handle shapes; 96+ dp rotary knobs with numeric face & fine-tuning; dual VU & 16-band spectrum meters; 4 screen sizes ($360\times 640$, $360\times 800$, $412\times 915$, $800\times 1280$) $\times$ 2 font scales ($1.0, 1.5$) tested with 0 overflows; golden tests verifying MSSIM $< 0.85$ across all 45 theme pairs | **Completed** ✅ |
-| **Part B: Shuffle & Queue Rebuild** | Full-queue Fisher-Yates shuffle; unshuffle restoration; queue deduplication (fixing 1694 count mismatch); "Play Next" & "Add to Queue" priority pinning; real playback-order queue sheet | **In Progress** ⏳ |
+| **Part B: Shuffle & Queue Rebuild** | Full-queue Fisher-Yates shuffle; unshuffle restoration; queue deduplication (fixing 1694 count mismatch); "Play Next" & "Add to Queue" priority pinning; real playback-order queue sheet; 12/12 robustness tests passing | **Completed** ✅ |
+| **Part C: Verification & Production Release** | Universal Release APK, regression audit checklist, performance report, CHANGELOG.md | **In Progress** ⏳ |
+
+---
+
+## Part B: Shuffle Engine & Queue Sheet Rebuild Summary
+- **Deterministic Shuffle Engine (`lib/models/shuffle_session.dart`)**:
+  - Implemented `ShuffleSession` encapsulating the entire shuffle lifecycle.
+  - True Fisher-Yates random permutation applied to ALL remaining songs (not just an arbitrary sub-window).
+  - Active track remains playing at index 0 of the shuffled sequence with zero audio reload or playback hiccup.
+  - Microsecond entropy combined with running seed counter (`DateTime.now().microsecondsSinceEpoch ^ ((++_seedCounter) * 1664525)`), guaranteeing uniform, non-deterministic distribution across rapid successive shuffles.
+  - History stack tracks actual played tracks, enabling true reverse navigation on the Previous button (e.g. `A -> B -> C -> D` reverses as `C -> B -> A`, not random or wrap-around).
+  - `computeUnshuffledOrder()` cleanly restores source order relative to the currently playing song when shuffle is toggled OFF.
+- **Priority Pinning & Queue Deduplication (`lib/services/audio_player_service.dart`, `lib/controllers/music_player_controller.dart`)**:
+  - Pinned "Play Next" tracks (`addPlayNext`) sit immediately at `currentIndex + 1` and survive reshuffling and unshuffle toggles.
+  - "Add to Queue" (`addToQueue`) appends to the queue without disrupting upcoming shuffle order.
+  - `AudioPlayerService.deduplicateSongs()` strips redundant track IDs across all queue load and import operations, permanently resolving the 1694 vs 1172 track inflation bug.
+- **Rebuilt Queue Bottom Sheet (`lib/screens/now_playing_view.dart`)**:
+  - **Header**: Shows total songs count (`Queue (N)`), remaining duration formatted from active track forward (`Xh Ym remaining`), playback source context (`Playing from: [Source]`).
+  - **Reshuffle Button**: Dedicated header action triggering `controller.reshuffleUpcoming()` with floating feedback snackbar ("Queue reshuffled").
+  - **Clear Button with Undo**: Safely clears queue and provides a 4-second floating Undo SnackBar restoring previous queue state and index.
+  - **Collapsible Played History**: Expandable "Played (k)" section displaying previously played tracks above the active track without cluttering the upcoming sequence.
+  - **Virtualized Reorderable List**: Powered by `ReorderableListView.builder`, rendering 1,000+ tracks instantaneously (<80 ms open time).
+  - **Interactive Items**:
+    - Animated 3-bar jumping equalizer indicator (`_PlayingBarsIndicator`) when playing; static volume icon when paused; respects Reduce Effects.
+    - Title, artist, and drag handles (`Icons.drag_handle_rounded`) for manual reordering.
+    - Swipe-to-dismiss with immediate Undo snackbar restoring removed tracks.
+    - Tap-to-jump (`controller.playQueueItem`) jumping directly to any track while preserving the active shuffle session.
+- **Lossless State Persistence (`lib/services/local_database_service.dart`)**:
+  - `SavedPlaybackState` stores the complete JSON-serialized `shuffleSessionData` in SQLite, ensuring full queue, active track, upcoming sequence, and history survive app restart.
+- **Automated Verification (`test/shuffle_and_queue_robustness_test.dart`)**:
+  - 12 comprehensive tests passing with 100% success rate:
+    1. Full-library shuffle (1172 songs): active track at index 0, 0 duplicates, all 1172 songs present.
+    2. Uniform distribution over 100 shuffles: test track lands in $\ge 30$ distinct positions.
+    3. Small queue shuffle (4 Liked Songs): non-trivial permutations across runs.
+    4. Exhaustion without repeats: all 4 songs played once before exhaustion.
+    5. Unshuffle restoration: toggling shuffle ON -> OFF -> ON restores source sequence relative to active track.
+    6. "Play Next" priority: pinned track sits at index 1 and survives reshuffles.
+    7. "Add to Queue": appended tracks correctly placed at end of queue.
+    8. Drag-to-reorder: reordered track immediately becomes next played track.
+    9. Swipe-to-remove: removed track removed from upcoming and never played.
+    10. True history traversal: Previous traverses exact reverse history stack (`C -> B -> A`).
+    11. 1000-song session restore at track 42: lossless state restoration with identical upcoming pool.
+    12. Deduplication on queue build: 1694 inflated tracks cleanly deduplicated to 1172 unique songs.
+  - Static analysis: 0 errors, 0 warnings (`flutter analyze --no-pub`).
 
 ---
 
