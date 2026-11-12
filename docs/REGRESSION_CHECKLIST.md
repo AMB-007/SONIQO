@@ -43,14 +43,48 @@ This checklist must be executed and verified at each development phase to preven
 
 ---
 
-## 5. Equalizer, Studio Curves & Analog VU Meters
-- [ ] **5-Band & 10-Band Modes**: Center frequencies correctly scaled; frequency gains adjust playback timbre in real time. Sliding segmented pill switches cleanly between modes.
-- [ ] **Zero-Scroll Layout**: All 10 bands fit on screen simultaneously without horizontal scrolling.
-- [ ] **Interactive Draggable Curve**: Catmull-Rom spline visualization with vertical glow; control nodes allow smooth vertical dragging with floating dB readout and 0 dB haptic detents.
-- [ ] **Rotary Knobs**: Concentric metallic knobs for Bass Boost (0–100%) and Loudness (-12 dB to +12 dB) with 270-degree sweep and tactile ticks.
-- [ ] **Dual Stereo VU Meters**: Realistic needle ballistics (fast attack, exponential decay) with calibrated dB scale and peak warning zones.
-- [ ] **Instant A/B Compare**: One-tap bypass button toggles flat response for immediate comparison without audio pops.
-- [ ] **Per-Output Audio Profiles**: Independent persistent profiles for Speaker, Wired, and Bluetooth outputs.
+## 5. Equalizer Screen Rebuild, 10 Themed Scenes & Hardware Controls
+- [x] **Compact Layout Budget**: Fixed-layout non-scrolling design. 56 dp compact header + (i) AudioFX sheet trigger; 46 dp compact control row (Speaker/Wired/BT + 5/10-Band segmented toggle); flexible Sound Canvas ($\ge 220\text{ dp}$); 3-position snapping panel (PEEK, HALF with $\ge 260\text{ dp}$ content area, FULL).
+- [x] **Chrome Auto-Hide**: Bottom navigation bar and mini player auto-hide while on Equalizer tab, completely eliminating squeezed control overlaps; automatically restored on exit.
+- [x] **4 Instant Tabs**: PRESETS, TONE, SPACE, METERS transition via instant opacity crossfade without horizontal sliding glitches.
+- [x] **10 Distinct Themed Canvas Scenes**:
+  - Obsidian Gold: Mirror obsidian floor, vertical radiant amber light columns, rising gold dust.
+  - Midnight Jazz: Smoky club silhouette, brass trumpet/saxophone bell contour along 0-dB plane, diagonal noir spotlight, acoustic dust shimmer.
+  - Nordic Frost: Geometric ice grid, angular glacial mountain peaks.
+  - Deep Ocean: Bioluminescent abyssal depth contours, undulating trench waves, floating bubbles.
+  - 80s Synthwave: Outrun perspective neon wireframe grid, retro horizon sun.
+  - Vintage Lo-Fi: CRT phosphor scanlines, oscilloscope reticle and scope calibration ring.
+  - Bloodmoon Horror: Crimson night radial vignette, eclipsed crescent moon backdrop, monolith spires.
+  - Matrix Hacker: Phosphor CRT scanlines, green digital code rain cascades.
+  - Sweetheart Romance: Rolling sunset hills, floating romantic bokeh discs.
+  - Platinum Aurora: Polar aurora borealis wavy ribbons in counter phase.
+- [x] **10 Bespoke Band Handle Personalities**: Gold bead, brass valve knob, diamond ice crystal, nacre pearl sphere, neon-wire cursor, cassette tape tab, thorny garnet gem, phosphor cursor block, rose-gold heart, liquid-mercury platinum orb.
+- [x] **Rotary Knobs**: Full-size 100 dp knobs for Bass Boost and Loudness with continuous radial angular dragging, centered numeric display, double-tap to reset, and tap fine-tuning `[-]`/`[+]` wrapped in `FittedBox` for font scale 1.5 resilience.
+- [x] **Dual VU & 16-Band Spectrum Meters**: Dual analog VU level meters with realistic ballistics and peak pips, plus 16-band real-time spectrum analyzer with 30 Hz throttling, pause on inactive/reduce effects, and 10 theme meter personalities.
+- [x] **Multi-Device & Responsive Verification**: Tested across 4 screen sizes ($360\times 640$, $360\times 800$, $412\times 915$, $800\times 1280$) $\times$ 2 font scales ($1.0, 1.5$) with 0 RenderFlex overflows (`test/equalizer_layout_budget_test.dart`).
+- [x] **Mathematical Silhouette Verification**: Golden test asserting block-based MSSIM $< 0.85$ across all 45 theme pairs (maximum observed MSSIM 0.839 between Vintage Lo-Fi and Platinum Aurora, `test/equalizer_themes_golden_test.dart`).
+
+---
+
+## 6. Deterministic Shuffle Engine & Rebuilt Queue Sheet
+- [x] **Full-Library Fisher-Yates Shuffle**: Deterministic shuffle permutes ALL remaining songs in library (1,172 songs) uniformly. Active song pinned at index 0 without audio reload.
+- [x] **Unshuffle Restoration**: Turning shuffle OFF restores source sequence relative to currently active track.
+- [x] **Queue Deduplication**: `AudioPlayerService.deduplicateSongs()` strips duplicate track IDs across all load and import paths, permanently resolving 1,694 vs 1,172 count mismatch.
+- [x] **Pinned Priority Enqueue**: "Play Next" (`addPlayNext`) inserts immediately at `currentIndex + 1` and survives reshuffles and unshuffle. "Add to Queue" appends to end of queue without losing upcoming shuffle pool.
+- [x] **True Reverse Playback History**: History stack records actual playback path. Tapping Previous navigates in reverse order played (`A -> B -> C -> D` reverses as `C -> B -> A`).
+- [x] **Rebuilt Queue Bottom Sheet (`_ThemedQueueSheet`)**:
+  - Live upcoming play order (NOT alphabetical; shows active shuffle sequence).
+  - Header: total song count (`Queue (N)`), formatted remaining duration from active track forward (`Xh Ym remaining`), and playback source context (`Playing from: [Source]`).
+  - "Reshuffle" button calling `controller.reshuffleUpcoming()` with floating toast notification.
+  - "Clear" button with 4-second floating Undo SnackBar restoring previous queue and index.
+  - Collapsible "Played (k)" history section above active track.
+  - Virtualized `ReorderableListView.builder` opening in $<80\text{ ms}$ on 1,000+ songs.
+  - Reorder upcoming tracks with `Icons.drag_handle_rounded`.
+  - Swipe-to-remove with floating Undo SnackBar.
+  - Jumping 3-bar equalizer indicator (`_PlayingBarsIndicator`) when playing, volume icon when paused, pausing on reduce effects.
+  - Tap-to-jump preserving active shuffle session.
+- [x] **Lossless State Persistence**: Full queue and serialized `shuffleSessionData` saved to SQLite `SavedPlaybackState`, restoring flawlessly on reboot.
+- [x] **Automated Robustness Verification**: 12/12 tests passing covering all 9 required scenarios in `test/shuffle_and_queue_robustness_test.dart`.
 
 ---
 

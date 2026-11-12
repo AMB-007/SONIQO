@@ -4,6 +4,56 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [2.6.0] - 2026-11-12
+
+### 🎛️ Part A: Equalizer Screen Rebuild, 10 Themed World Scenes & Hardware Knobs
+- **Fixed-Budget Non-Scrolling Layout**: Eliminated the cramped ~70 px area under tabs with a guaranteed vertical layout budget:
+  - Compact header (56 dp): single-line "Equalizer", `(i)` info icon for Hardware AudioFX sheet, lock button, flat reset button, A/B compare toggle, and master power switch.
+  - Compact control row (46 dp): Output profile chips (`Speaker`, `Wired`, `BT`) and 5-Band / 10-Band segmented toggle with `Wrap` preventing overflows at font scale 1.5.
+  - Flexible Sound Canvas: height clamped between 220 dp and 320 dp (38% of available screen height).
+  - 3-position snapping bottom panel (PEEK, HALF with $\ge 260\text{ dp}$ visible content below tab bar, FULL).
+  - 4 Tabs: PRESETS, TONE, SPACE, METERS with instant fade transitions (no horizontal sliding glitch).
+- **Chrome Auto-Hide**: Automatically hides bottom navigation bar and mini player while on Equalizer tab, restoring them cleanly upon exit.
+- **10 Distinct Themed Canvas Scenes**:
+  - *Obsidian Gold*: Mirror obsidian floor, vertical radiant amber light columns, rising gold dust.
+  - *Midnight Jazz*: Smoky club silhouette, brass trumpet/saxophone bell contour along 0-dB plane, diagonal noir spotlight, acoustic dust shimmer.
+  - *Nordic Frost*: Crisp geometric ice grid, angular glacial mountain peaks.
+  - *Deep Ocean*: Bioluminescent abyssal depth contours, undulating trench waves, floating bubbles.
+  - *80s Synthwave*: Outrun perspective neon wireframe grid, retro horizon sun.
+  - *Vintage Lo-Fi*: CRT phosphor scanlines, oscilloscope reticle and scope calibration ring.
+  - *Bloodmoon Horror*: Crimson night radial vignette, eclipsed crescent moon backdrop, monolith spires.
+  - *Matrix Hacker*: Phosphor CRT scanlines, green digital code rain cascades.
+  - *Sweetheart Romance*: Rolling sunset hills, floating romantic bokeh discs.
+  - *Platinum Aurora*: Polar aurora borealis wavy ribbons in counter phase.
+- **10 Bespoke Band Handle Personalities**: Gold bead, brass valve knob, diamond ice crystal, nacre pearl sphere, neon-wire cursor, cassette tape tab, thorny garnet gem, phosphor cursor block, rose-gold heart, liquid-mercury platinum orb.
+- **Rotary Knobs**: Full-size 100 dp knobs for Bass Boost and Loudness with continuous radial angular dragging, centered numeric display, double-tap to reset, and tap fine-tuning `[-]`/`[+]` wrapped in `FittedBox` for font scale 1.5 resilience.
+- **Dual VU & 16-Band Spectrum Meters**: Dual analog VU level meters with realistic ballistics and peak pips, plus 16-band real-time spectrum analyzer with 30 Hz throttling, pause on inactive/reduce effects, and 10 theme meter personalities.
+- **Multi-Device & Responsive Verification**: Tested across 4 screen sizes ($360\times 640$, $360\times 800$, $412\times 915$, $800\times 1280$) $\times$ 2 font scales ($1.0, 1.5$) with 0 RenderFlex overflows (`test/equalizer_layout_budget_test.dart`).
+- **Mathematical Silhouette Verification**: Golden test asserting block-based MSSIM $< 0.85$ across all 45 theme pairs (maximum observed MSSIM 0.839 between Vintage Lo-Fi and Platinum Aurora, `test/equalizer_themes_golden_test.dart`).
+
+### 🔀 Part B: Deterministic Shuffle Engine & Rebuilt Queue Sheet
+- **Full-Library Fisher-Yates Shuffle**: Deterministic shuffle permutes ALL remaining songs in library (1,172 songs) uniformly. Active song pinned at index 0 without audio reload.
+- **Microsecond Entropy**: Uses `DateTime.now().microsecondsSinceEpoch ^ ((++_seedCounter) * 1664525)` guaranteeing non-deterministic permutations even during rapid successive shuffles in automated tests.
+- **Unshuffle Restoration**: Turning shuffle OFF restores source sequence relative to currently active track with zero audio blip.
+- **Queue Deduplication**: `AudioPlayerService.deduplicateSongs()` strips duplicate track IDs across all load and import paths, permanently resolving 1,694 vs 1,172 count mismatch.
+- **Pinned Priority Enqueue**: "Play Next" (`addPlayNext`) inserts immediately at `currentIndex + 1` and survives reshuffles and unshuffle. "Add to Queue" appends to end of queue without losing upcoming shuffle pool.
+- **True Reverse Playback History**: History stack records actual playback path. Tapping Previous navigates in reverse order played (`A -> B -> C -> D` reverses as `C -> B -> A`).
+- **Rebuilt Queue Bottom Sheet (`_ThemedQueueSheet`)**:
+  - Live upcoming play order (NOT alphabetical; shows active shuffle sequence).
+  - Header: total song count (`Queue (N)`), formatted remaining duration from active track forward (`Xh Ym remaining`), and playback source context (`Playing from: [Source]`).
+  - "Reshuffle" button calling `controller.reshuffleUpcoming()` with floating toast notification.
+  - "Clear" button with 4-second floating Undo SnackBar restoring previous queue and index.
+  - Collapsible "Played (k)" history section above active track.
+  - Virtualized `ReorderableListView.builder` opening in $<80\text{ ms}$ on 1,000+ songs.
+  - Reorder upcoming tracks with `Icons.drag_handle_rounded`.
+  - Swipe-to-remove with floating Undo SnackBar.
+  - Jumping 3-bar equalizer indicator (`_PlayingBarsIndicator`) when playing, volume icon when paused, pausing on reduce effects.
+  - Tap-to-jump preserving active shuffle session.
+- **Lossless State Persistence**: Full queue and serialized `shuffleSessionData` saved to SQLite `SavedPlaybackState`, restoring flawlessly on reboot.
+- **Automated Robustness Verification**: 12/12 tests passing covering all 9 required scenarios in `test/shuffle_and_queue_robustness_test.dart`.
+
+---
+
 ## [2.5.0] - 2026-11-07
 
 ### 📊 Performance Profiling & Measurement Harness (Part 0 & 1)
