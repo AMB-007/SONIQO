@@ -276,6 +276,22 @@ class ArtworkCacheService {
     } catch (_) {}
   }
 
+  /// Safely resolves an artwork file even across APK upgrades where internal app storage paths change.
+  static File? recoverArtworkFile(String? path) {
+    if (path == null || path.isEmpty) return null;
+    final f = File(path);
+    if (f.existsSync() && f.lengthSync() > 0) return f;
+    try {
+      final cacheDir = getSyncCacheDirectory();
+      final basename = path.split(RegExp(r'[/\\]')).last;
+      final recovered = File('${cacheDir.path}${Platform.pathSeparator}$basename');
+      if (recovered.existsSync() && recovered.lengthSync() > 0) {
+        return recovered;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   /// Ensures a fallback cover image exists on disk for media session notifications.
   static Future<String?> ensureDefaultArtworkFile() async {
     try {

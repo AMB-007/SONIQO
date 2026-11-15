@@ -6,6 +6,7 @@ Last Updated: 2026-11-15
 
 | Phase | Description | Status |
 |---|---|---|
+| **v3.1.0 Haunted Occult EQ & Polish** | Equalizer Tab Purge (removed Tone/Space/Meters, curated 7 essential presets, Haunted Wave Flora visualizer, responsive wrap control row); Settings "Reduce Effects" purged; auto-advance volume drop fixed; cross-upgrade artwork recovery; notification favorite button & instant sync; Now Playing occult artifact shroud & ritual vector controls; 0 analyze issues, 10/10 layout budget tests passing, release APK updated | **Completed** ✅ |
 | **Phase 0** | Critical Bug Fixes & Audit (Next-button bug, Theme audit, Equalizer audit, Palette icon removal, Regression checklist) | **Completed** ✅ |
 | **Phase 1** | Theme Engine Rewrite (One source of truth, ThemePack model, ThemeExtension, Splash screen, Skin Level, Live Gallery) | **Completed** ✅ |
 | **Phase 2** | The 10 Themed Worlds (Tokens, Contrast WCAG AA, Hero scenes, Disc skins, Ambient shaders, Typography, Icons, Copy) | **Completed** ✅ |

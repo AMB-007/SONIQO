@@ -561,6 +561,13 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _initAudioListeners() {
+    _audioService.isFavoriteChecker = (songId) => isFavorite(songId);
+    _audioService.onToggleFavorite = () {
+      if (_currentSong != null) {
+        toggleFavorite(_currentSong!.id);
+      }
+    };
+
     _audioService.onStateChanged = (state) {
       _isPlaying = state;
       WidgetService.instance.syncWidget(song: _currentSong, isPlaying: state);
@@ -2021,6 +2028,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     _localDb.setFavorite(songId, !isFav).catchError((_) {});
+    _audioService.syncNotification();
 
     final song = _songs.firstWhere(
       (s) => s.id == songId,

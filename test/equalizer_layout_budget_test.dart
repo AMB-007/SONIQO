@@ -10,7 +10,7 @@ import 'package:music_player/services/local_database_service.dart';
 import 'package:music_player/theme/theme_manager.dart';
 import 'package:music_player/widgets/equalizer_curve_painter.dart';
 import 'package:music_player/widgets/music_player_scope.dart';
-import 'package:music_player/widgets/rotary_knob.dart';
+import 'package:music_player/widgets/haunted_wave_flora.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -168,37 +168,17 @@ void main() {
           expect(find.text('5-Band'), findsOneWidget);
           expect(find.text('10-Band'), findsOneWidget);
 
-          // 4. Verify Panel Tabs
-          expect(find.text('Presets'), findsWidgets);
-          expect(find.text('Tone'), findsWidgets);
-          expect(find.text('Space'), findsWidgets);
-          expect(find.text('Meters'), findsWidgets);
+          // 4. Verify Haunted Wave Flora visualizer is present & active
+          expect(find.byType(HauntedWaveFloraVisualizer), findsOneWidget);
 
-          // Switch to Tone Tab and assert Knobs are visible and hit-testable
-          await tester.tap(find.text('Tone').first);
+          // 5. Verify curated high-impact presets & custom save option
+          expect(find.text('Flat'), findsWidgets);
+          expect(find.text('+ Save Current'), findsOneWidget);
+
+          // Tap a curated preset and verify selection
+          await tester.tap(find.text('Flat').first);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 350));
-
-          final knobs = find.byType(RotaryKnob);
-          expect(knobs, findsNWidgets(2));
-          for (final knob in tester.widgetList<RotaryKnob>(knobs)) {
-            expect(knob.size, greaterThanOrEqualTo(96.0), reason: 'Knob must be at least 96 dp');
-          }
-
-          // Switch to Space Tab and assert controls are on-screen
-          await tester.tap(find.text('Space').first);
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 350));
-          expect(find.text('3D Soundstage & Spatializer'), findsOneWidget);
-          expect(find.text('Studio'), findsOneWidget);
-          expect(find.text('Arena'), findsOneWidget);
-
-          // Switch to Meters Tab and assert VU meters are on-screen
-          await tester.tap(find.text('Meters').first);
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 350));
-          expect(find.text('STEREO LEVEL (VU)'), findsOneWidget);
-          expect(find.text('REALTIME SPECTRUM (31Hz - 16kHz)'), findsOneWidget);
 
           // Flush any pending async timers
           await tester.pump(const Duration(milliseconds: 350));

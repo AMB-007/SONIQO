@@ -1,10 +1,10 @@
 import 'themed_surface.dart';
 import 'themed_icon.dart';
 import 'themed_song_tile_decorator.dart';
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/song.dart';
+import '../services/artwork_cache_service.dart';
 import '../theme/theme_manager.dart';
 import 'soniqo_brand_assets.dart';
 import 'song_actions_bottom_sheet.dart';
@@ -408,8 +408,8 @@ class PremiumArtwork extends StatelessWidget {
       // 2. Local disk file
       final effectivePath = artworkPath ?? song?.artworkPath;
       if (effectivePath != null && effectivePath.isNotEmpty) {
-        final file = File(effectivePath);
-        if (file.existsSync() && file.lengthSync() > 0) {
+        final file = ArtworkCacheService.recoverArtworkFile(effectivePath);
+        if (file != null && file.existsSync() && file.lengthSync() > 0) {
           final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
           final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
 

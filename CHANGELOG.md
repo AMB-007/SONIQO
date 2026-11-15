@@ -4,6 +4,29 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.1.0] - 2026-11-15 - Haunted Occult Monolith & Playback Polish
+
+### 🎛️ Equalizer Redesign & Haunted Spectral Wave Flora
+- **Tone, Space & Meters Tab Purge**: Completely excised bulky nested tabs (`Tone`, `Space`, `Meters`) to streamline the Equalizer interface into a sleek, focused sound manipulation console.
+- **Curated Essential Presets**: Curated 25+ overwhelming presets down to 7 core high-impact frequency curves (`Flat`, `Bass Boost`, `Rock`, `Vocal Clarity`, `Acoustic`, `Electronic`, `Deep Bass`) alongside instant Custom Preset creation and persistence.
+- **Haunted Spectral Wave Flora Visualizer**: Added dynamic real-time procedural wave flora visualizer pulsating with sub-bass harmonics and occult botanical tendrils.
+- **Responsive Layout Budget**: Upgraded control row to an adaptive wrapping structure with guaranteed zero-overflow rendering across all portrait screens ($360\times 640$ to $800\times 1280$) even at 1.5x accessibility text scales.
+
+### ⚡ Playback Polish & Hardware Audio Engine Fixes
+- **Auto-Advance Volume Restoration**: Fixed volume dip bug occurring during automatic song transitions by enforcing player volume restoration (`_volume`) and re-applying `EqualizerService` AudioFX settings upon track completion and index switches.
+- **Crossfade Volume Reset**: Ensured smooth return to target volume when exiting track crossfade intervals.
+- **Notification Like Button & Instant Sync**: Integrated custom `toggleFavorite` action into the Android Media Notification with vector icons (`ic_favorite`, `ic_favorite_border`) and optimistic zero-latency play/pause state synchronization.
+- **Persistent Artwork Recovery Across Updates**: Added cross-upgrade fallback resolution (`ArtworkCacheService.recoverArtworkFile`) to recover cached covers if base application directory paths migrate during APK updates.
+
+### 🖤 Haunted Occult Gothic Aesthetics & Purge
+- **Purged "Reduce Effects" Option**: Cleanly removed obsolete "Reduce Effects: Turn off vinyl spin..." toggle from Settings view.
+- **Purged Turntable / Vinyl Mode**: Excised all remaining turntable modes and needle animations from Now Playing.
+- **Haunted Occult Shroud for Album Artwork**: Enshrined album artwork within razor hairline frames and 4 corner ritual talismans (`⌜ ⌝ ⌞ ⌟`).
+- **Gothic Ritual Transport Iconography**: Replaced standard controls with custom vector occult icons (ritual dagger playhead, dual bone monolith pause bars, barbed harpoon stelas for skip, intersecting scythe blades for shuffle, and hexagonal ouroboros loop for repeat).
+- **Zero Crosses in Seek Bar**: Cleaned seekbar playhead and tick marks to be purely geometric needles without cross iconography.
+
+---
+
 ## [3.0.0] - 2026-11-15 - SONIQO MONO Rewrite
 
 ### ⚡ Playback Engine Hardening & Bug Elimination

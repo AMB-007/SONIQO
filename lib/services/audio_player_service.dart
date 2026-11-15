@@ -99,6 +99,8 @@ class AudioPlayerService {
   void Function(String error)? onError;
   void Function(String notice)? onStatusNotice;
   Future<void> Function({required bool keepPlaying})? onTaskRemoved;
+  void Function()? onToggleFavorite;
+  bool Function(String songId)? isFavoriteChecker;
 
   AudioPlayerService() {
     assert(() {
@@ -380,6 +382,7 @@ class AudioPlayerService {
       };
       handler.onTaskRemovedCallback = ({required bool keepPlaying}) async =>
           onTaskRemoved?.call(keepPlaying: keepPlaying);
+      handler.onToggleFavorite = () async => onToggleFavorite?.call();
     }
     return handler;
   }
@@ -387,6 +390,8 @@ class AudioPlayerService {
   void _initAudioHandlerBridge() {
     _getAudioHandler();
   }
+
+  void syncNotification() => _syncNotificationState();
 
   void _syncNotificationState() {
     final handler = _getAudioHandler();
@@ -398,6 +403,10 @@ class AudioPlayerService {
       PlaybackRepeatMode.one => AudioServiceRepeatMode.one,
     };
 
+    final isFav = (currentSong != null && isFavoriteChecker != null)
+        ? isFavoriteChecker!(currentSong!.id)
+        : false;
+
     handler.updatePlaybackState(
       isPlaying: _isPlaying,
       position: _position,
@@ -408,6 +417,7 @@ class AudioPlayerService {
       hasPrevious: _queue.length > 1,
       hasNext: _queue.length > 1,
       isShuffle: _isShuffleEnabled,
+      isFavorite: isFav,
       repeatMode: audioRepeatMode,
     );
   }
@@ -573,6 +583,8 @@ class AudioPlayerService {
         if (remaining <= Duration(seconds: _crossfadeSeconds) && remaining > Duration.zero) {
           final factor = remaining.inMilliseconds / (_crossfadeSeconds * 1000);
           _player.setVolume((_volume * factor).clamp(0.0, 1.0)).catchError((_) {});
+        } else {
+          _player.setVolume(_volume).catchError((_) {});
         }
       }
     }, onError: (err) {
@@ -654,6 +666,8 @@ class AudioPlayerService {
         onCurrentSongChanged?.call(nextSong);
         _syncNotificationMediaItem(nextSong);
         _syncNotificationState();
+        unawaited(_player.setVolume(_volume).catchError((_) {}));
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
 
         // Lookahead buffer: append at most ONE subsequent track into native player queue
         if (_queueIndex + 1 < _queue.length) {
@@ -1669,11 +1683,13 @@ class AudioPlayerService {
         trackTitle: currentSong?.title,
       );
       onTrackCompleted?.call();
-      unawaited(_player.setVolume(_volume).catchError((_) {}));
+      await _player.setVolume(_volume).catchError((_) {});
       if (!_isGapless) {
         await Future.delayed(const Duration(milliseconds: 200));
       }
       await playNext(caller: 'auto_advance');
+      await _player.setVolume(_volume).catchError((_) {});
+      unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
     } finally {
       _isHandlingCompletion = false;
     }

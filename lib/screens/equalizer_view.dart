@@ -233,7 +233,7 @@ class _EqualizerViewState extends State<EqualizerView> {
     double totalWidth,
     double totalHeight,
   ) {
-    final flexibleCanvasHeight = (totalHeight * 0.38).clamp(200.0, 300.0);
+    final flexibleCanvasHeight = (totalHeight * 0.38).clamp(220.0, 300.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -419,13 +419,13 @@ class _EqualizerViewState extends State<EqualizerView> {
                 children: [
                   Flexible(
                     child: Text(
-                      '⸸ EQUALIZER ⸸',
+                      'Equalizer',
                       style: TextStyle(
                         fontFamily: AppTypography.monoFont,
                         color: theme.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 1.5,
+                        letterSpacing: 1.0,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -522,28 +522,25 @@ class _EqualizerViewState extends State<EqualizerView> {
   /// Compact control row: Output profile chips + 5/10-Band sliding toggle
   Widget _buildCompactControlRow(SoniqoTheme theme) {
     return Container(
-      height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isNarrow = constraints.maxWidth < 360;
-          return Row(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    _buildOutputChip(AudioOutputProfile.speaker, Icons.volume_up_rounded, 'Speaker', theme),
-                    const SizedBox(width: 4),
-                    _buildOutputChip(AudioOutputProfile.wired, Icons.headphones_rounded, 'Wired', theme),
-                    const SizedBox(width: 4),
-                    _buildOutputChip(AudioOutputProfile.bluetooth, Icons.bluetooth_rounded, isNarrow ? 'BT' : 'Bluetooth', theme),
-                  ],
-                ),
-              ),
-              _buildBandModeSegment(theme),
+              _buildOutputChip(AudioOutputProfile.speaker, Icons.volume_up_rounded, 'Speaker', theme),
+              const SizedBox(width: 3),
+              _buildOutputChip(AudioOutputProfile.wired, Icons.headphones_rounded, 'Wired', theme),
+              const SizedBox(width: 3),
+              _buildOutputChip(AudioOutputProfile.bluetooth, Icons.bluetooth_rounded, 'BT', theme),
             ],
-          );
-        },
+          ),
+          _buildBandModeSegment(theme),
+        ],
       ),
     );
   }
@@ -557,7 +554,7 @@ class _EqualizerViewState extends State<EqualizerView> {
       },
       borderRadius: BorderRadius.zero,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
         decoration: BoxDecoration(
           color: isSelected ? theme.accent : theme.surface,
           borderRadius: BorderRadius.zero,
@@ -666,18 +663,22 @@ class _EqualizerViewState extends State<EqualizerView> {
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩',
-                style: TextStyle(
-                  fontFamily: AppTypography.monoFont,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.5,
-                  color: theme.textSecondary,
+              Expanded(
+                child: Text(
+                  '⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTypography.monoFont,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    color: theme.textSecondary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               InkWell(
                 onTap: () => _showSavePresetDialog(context, theme),
                 child: Container(
@@ -690,12 +691,12 @@ class _EqualizerViewState extends State<EqualizerView> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '+ SAVE CUSTOM',
+                        '+ Save Current',
                         style: TextStyle(
                           fontFamily: AppTypography.monoFont,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
+                          letterSpacing: 0.8,
                           color: theme.accent,
                         ),
                       ),
