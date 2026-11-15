@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import '../models/editable_audio_tags.dart';
 import '../models/song.dart';
 import '../theme/theme_manager.dart';
-import '../theme/themed_worlds.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 
@@ -94,7 +93,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to pick image: $e'),
-            backgroundColor: ThemeManager.instance.activeWorld.accentDeep,
+            backgroundColor: ThemeManager.instance.activeTheme.accentDeep,
           ),
         );
       }
@@ -123,7 +122,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
           scaffoldMessenger.showSnackBar(
             SnackBar(
               content: Text('Updated ${widget.batchSongs!.length} tracks successfully'),
-              backgroundColor: ThemeManager.instance.activeWorld.surfaceRaised,
+              backgroundColor: ThemeManager.instance.activeTheme.surfaceRaised,
             ),
           );
           nav.pop(true);
@@ -152,7 +151,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       ? 'Saved tags & audio file successfully'
                       : 'Saved metadata to SONIQO library',
                 ),
-                backgroundColor: ThemeManager.instance.activeWorld.surfaceRaised,
+                backgroundColor: ThemeManager.instance.activeTheme.surfaceRaised,
               ),
             );
             nav.pop(true);
@@ -160,7 +159,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
             scaffoldMessenger.showSnackBar(
               SnackBar(
                 content: Text(result.errorMessage ?? 'Could not save tags'),
-                backgroundColor: ThemeManager.instance.activeWorld.accentDeep,
+                backgroundColor: ThemeManager.instance.activeTheme.accentDeep,
               ),
             );
           }
@@ -171,7 +170,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text('Save error: $e'),
-            backgroundColor: ThemeManager.instance.activeWorld.accentDeep,
+            backgroundColor: ThemeManager.instance.activeTheme.accentDeep,
           ),
         );
       }
@@ -184,23 +183,23 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
 
   @override
   Widget build(BuildContext context) {
-    final world = ThemeManager.instance.activeWorld;
+    final theme = context.soniqo;
     final path = widget.song.filePath ?? '';
     final ext = path.isNotEmpty ? path.split('.').last.toUpperCase() : 'AUDIO';
 
     return Scaffold(
-      backgroundColor: world.background,
+      backgroundColor: theme.background,
       appBar: AppBar(
-        backgroundColor: world.surface,
+        backgroundColor: theme.surface,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.close_rounded, color: world.textPrimary),
+          icon: Icon(Icons.close_rounded, color: theme.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           widget.isBatch ? 'Batch Tag Editor' : 'Audio Tag & Artwork Editor',
           style: TextStyle(
-            color: world.textPrimary,
+            color: theme.textPrimary,
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
@@ -214,14 +213,14 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                     height: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      valueColor: AlwaysStoppedAnimation<Color>(world.accent),
+                      valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
                     ),
                   )
                 : TextButton(
                     onPressed: _saveTags,
                     style: TextButton.styleFrom(
-                      backgroundColor: world.accent,
-                      foregroundColor: world.onAccent,
+                      backgroundColor: theme.accent,
+                      foregroundColor: theme.onAccent,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -231,7 +230,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       'Save',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: world.onAccent,
+                        color: theme.onAccent,
                       ),
                     ),
                   ),
@@ -254,15 +253,15 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       width: 140,
                       height: 140,
                       decoration: BoxDecoration(
-                        color: world.surfaceRaised,
+                        color: theme.surfaceRaised,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: world.border,
+                          color: theme.border,
                           width: 1.2,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: world.background.withValues(alpha: 0.3),
+                            color: theme.background.withValues(alpha: 0.3),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -275,7 +274,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                                 child: Icon(
                                   Icons.music_note_rounded,
                                   size: 48,
-                                  color: world.textSecondary,
+                                  color: theme.textSecondary,
                                 ),
                               )
                             : _newArtworkBytes != null
@@ -300,11 +299,11 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: world.accent,
+                          color: theme.accent,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: world.background.withValues(alpha: 0.4),
+                              color: theme.background.withValues(alpha: 0.4),
                               blurRadius: 6,
                             ),
                           ],
@@ -312,7 +311,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                         child: Icon(
                           Icons.camera_alt_rounded,
                           size: 18,
-                          color: world.onAccent,
+                          color: theme.onAccent,
                         ),
                       ),
                     ),
@@ -326,8 +325,8 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
               children: [
                 TextButton.icon(
                   onPressed: _pickArtwork,
-                  icon: Icon(Icons.image_outlined, size: 16, color: world.accent),
-                  label: Text('Change Cover', style: TextStyle(color: world.accent, fontSize: 13)),
+                  icon: Icon(Icons.image_outlined, size: 16, color: theme.accent),
+                  label: Text('Change Cover', style: TextStyle(color: theme.accent, fontSize: 13)),
                 ),
                 if (widget.song.artworkPath != null || _newArtworkBytes != null) ...[
                   const SizedBox(width: 8),
@@ -338,8 +337,8 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                         _newArtworkBytes = null;
                       });
                     },
-                    icon: Icon(Icons.delete_outline, size: 16, color: world.accentDeep),
-                    label: Text('Remove Cover', style: TextStyle(color: world.accentDeep, fontSize: 13)),
+                    icon: Icon(Icons.delete_outline, size: 16, color: theme.accentDeep),
+                    label: Text('Remove Cover', style: TextStyle(color: theme.accentDeep, fontSize: 13)),
                   ),
                 ],
               ],
@@ -350,18 +349,18 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: world.surfaceRaised,
+                  color: theme.surfaceRaised,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: world.border),
+                  border: Border.all(color: theme.border),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.layers_rounded, color: world.accent, size: 20),
+                    Icon(Icons.layers_rounded, color: theme.accent, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Batch editing ${widget.batchSongs!.length} tracks. Values left unchanged will remain preserved.',
-                        style: TextStyle(color: world.textSecondary, fontSize: 12.5),
+                        style: TextStyle(color: theme.textSecondary, fontSize: 12.5),
                       ),
                     ),
                   ],
@@ -376,7 +375,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                 controller: _titleController,
                 label: 'Title',
                 icon: Icons.title_rounded,
-                world: world,
+                theme: theme,
               ),
               const SizedBox(height: 16),
             ],
@@ -384,21 +383,21 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
               controller: _artistController,
               label: 'Artist',
               icon: Icons.person_rounded,
-              world: world,
+              theme: theme,
             ),
             const SizedBox(height: 16),
             _buildField(
               controller: _albumArtistController,
               label: 'Album Artist',
               icon: Icons.people_outline_rounded,
-              world: world,
+              theme: theme,
             ),
             const SizedBox(height: 16),
             _buildField(
               controller: _albumController,
               label: 'Album',
               icon: Icons.album_rounded,
-              world: world,
+              theme: theme,
             ),
             const SizedBox(height: 16),
             Row(
@@ -409,7 +408,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                     label: 'Year',
                     icon: Icons.calendar_today_rounded,
                     keyboardType: TextInputType.number,
-                    world: world,
+                    theme: theme,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -418,7 +417,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                     controller: _genreController,
                     label: 'Genre',
                     icon: Icons.category_rounded,
-                    world: world,
+                    theme: theme,
                   ),
                 ),
               ],
@@ -433,7 +432,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       label: 'Track #',
                       icon: Icons.format_list_numbered_rounded,
                       keyboardType: TextInputType.number,
-                      world: world,
+                      theme: theme,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -443,7 +442,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       label: 'Disc #',
                       icon: Icons.disc_full_rounded,
                       keyboardType: TextInputType.number,
-                      world: world,
+                      theme: theme,
                     ),
                   ),
                 ],
@@ -457,9 +456,9 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: world.surfaceRaised,
+                color: theme.surfaceRaised,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: world.border, width: 0.8),
+                border: Border.all(color: theme.border, width: 0.8),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,14 +468,14 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: world.accent.withValues(alpha: 0.15),
+                          color: theme.accent.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: world.accent.withValues(alpha: 0.4)),
+                          border: Border.all(color: theme.accent.withValues(alpha: 0.4)),
                         ),
                         child: Text(
                           ext,
                           style: TextStyle(
-                            color: world.accent,
+                            color: theme.accent,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.8,
@@ -487,7 +486,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       Text(
                         'File Details',
                         style: TextStyle(
-                          color: world.textPrimary,
+                          color: theme.textPrimary,
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -498,7 +497,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                   Text(
                     path,
                     style: TextStyle(
-                      color: world.textSecondary,
+                      color: theme.textSecondary,
                       fontSize: 11.5,
                       fontFamily: 'monospace',
                     ),
@@ -509,7 +508,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                   Text(
                     'Safe copy-verify-write pipeline active. Physical file tags and SONIQO database records update synchronously.',
                     style: TextStyle(
-                      color: world.textSecondary.withValues(alpha: 0.8),
+                      color: theme.textSecondary.withValues(alpha: 0.8),
                       fontSize: 11,
                     ),
                   ),
@@ -526,7 +525,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
     required TextEditingController controller,
     required String label,
     required IconData icon,
-    required ThemedWorld world,
+    required SoniqoTheme theme,
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Column(
@@ -535,7 +534,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
         Text(
           label,
           style: TextStyle(
-            color: world.textSecondary,
+            color: theme.textSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -545,24 +544,24 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
           controller: controller,
           keyboardType: keyboardType,
           style: TextStyle(
-            color: world.textPrimary,
+            color: theme.textPrimary,
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
-          cursorColor: world.accent,
+          cursorColor: theme.accent,
           decoration: InputDecoration(
             isDense: true,
             filled: true,
-            fillColor: world.surfaceRaised,
-            prefixIcon: Icon(icon, size: 18, color: world.textSecondary),
+            fillColor: theme.surfaceRaised,
+            prefixIcon: Icon(icon, size: 18, color: theme.textSecondary),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: world.border, width: 0.8),
+              borderSide: BorderSide(color: theme.border, width: 0.8),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: world.accent, width: 1.4),
+              borderSide: BorderSide(color: theme.accent, width: 1.4),
             ),
           ),
         ),

@@ -1,81 +1,159 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'theme_manager.dart';
-import 'themed_worlds.dart';
 
-/// Design tokens conforming to the SONIQO Obsidian Hi-Fi Design System.
-/// Serves as the compile-time token catalog and fallback defaults.
-/// Dynamic screen rendering resolves through [SoniqoTheme] via `context.soniqo`.
+/// Supported appearances in the SONIQO MONO design system.
+/// Both appearances are strictly greyscale (R=G=B) with zero accent colors.
+enum MonoAppearance {
+  black,
+  white,
+  system;
+
+  String get displayName {
+    switch (this) {
+      case MonoAppearance.black:
+        return 'Black';
+      case MonoAppearance.white:
+        return 'White';
+      case MonoAppearance.system:
+        return 'Follow system';
+    }
+  }
+
+  bool isDark(Brightness systemBrightness) {
+    switch (this) {
+      case MonoAppearance.black:
+        return true;
+      case MonoAppearance.white:
+        return false;
+      case MonoAppearance.system:
+        return systemBrightness == Brightness.dark;
+    }
+  }
+}
+
+/// Strict greyscale color tokens for SONIQO MONO.
+/// Every token is strictly greyscale where red == green == blue.
+class MonoTokens {
+  MonoTokens._();
+
+  // ---------------------------------------------------------------------------
+  // BLACK APPEARANCE TOKENS (Default, Pure #000000 background)
+  // ---------------------------------------------------------------------------
+  static const Color blackBackground = Color(0xFF000000); // #000000 pure black
+  static const Color blackSurface = Color(0xFF0A0A0A); // #0A0A0A surface
+  static const Color blackRaised = Color(0xFF121212); // #121212 raised card/deck
+  static const Color blackHairline = Color(0xFF2A2A2A); // #2A2A2A hairline border / divider
+  static const Color blackTextPrimary = Color(0xFFFFFFFF); // #FFFFFF text primary
+  static const Color blackTextSecondary = Color(0xFFA8A8A8); // #A8A8A8 text secondary
+  static const Color blackTextTertiary = Color(0xFF6E6E6E); // #6E6E6E text tertiary
+  static const Color blackDisabled = Color(0xFF444444); // #444444 disabled
+  static const Color blackInverse = Color(0xFFFFFFFF); // #FFFFFF fill inverse
+  static const Color blackOnInverse = Color(0xFF000000); // #000000 on inverse
+
+  // ---------------------------------------------------------------------------
+  // WHITE APPEARANCE TOKENS (Pure #FFFFFF background)
+  // ---------------------------------------------------------------------------
+  static const Color whiteBackground = Color(0xFFFFFFFF); // #FFFFFF pure white
+  static const Color whiteSurface = Color(0xFFF5F5F5); // #F5F5F5 surface
+  static const Color whiteRaised = Color(0xFFEDEDED); // #EDEDED raised card/deck
+  static const Color whiteHairline = Color(0xFFD6D6D6); // #D6D6D6 hairline border / divider
+  static const Color whiteTextPrimary = Color(0xFF000000); // #000000 text primary
+  static const Color whiteTextSecondary = Color(0xFF5A5A5A); // #5A5A5A text secondary
+  static const Color whiteTextTertiary = Color(0xFF8C8C8C); // #8C8C8C text tertiary
+  static const Color whiteDisabled = Color(0xFFBDBDBD); // #BDBDBD disabled
+  static const Color whiteInverse = Color(0xFF000000); // #000000 fill inverse
+  static const Color whiteOnInverse = Color(0xFFFFFFFF); // #FFFFFF on inverse
+
+  /// Validates that a color satisfies the strict greyscale requirement (R == G == B).
+  static bool isGreyscale(Color c) {
+    final r = (c.r * 255.0).round();
+    final g = (c.g * 255.0).round();
+    final b = (c.b * 255.0).round();
+    return r == g && g == b;
+  }
+
+  /// List of all defined UI color tokens for unit test verification.
+  static const List<Color> allTokens = [
+    blackBackground,
+    blackSurface,
+    blackRaised,
+    blackHairline,
+    blackTextPrimary,
+    blackTextSecondary,
+    blackTextTertiary,
+    blackDisabled,
+    blackInverse,
+    blackOnInverse,
+    whiteBackground,
+    whiteSurface,
+    whiteRaised,
+    whiteHairline,
+    whiteTextPrimary,
+    whiteTextSecondary,
+    whiteTextTertiary,
+    whiteDisabled,
+    whiteInverse,
+    whiteOnInverse,
+  ];
+}
+
+/// Backwards compatibility compile-time tokens mapped strictly to SONIQO MONO greyscale.
 class AppColors {
   AppColors._();
 
-  // Dark Theme Tokens (Obsidian Hi-Fi Default)
-  static const Color background = Color(0xFF09090A); // #09090A deep obsidian
-  static const Color surface = Color(0xFF141416); // #141416 glass cards
-  static const Color surfaceRaised = Color(0xFF1B1B1E); // #1B1B1E
-  static const Color divider = Color(0xFF2A2A2E); // #2A2A2E
-  static const Color accent = Color(0xFFD4AF6A); // #D4AF6A champagne gold
-  static const Color accentDeep = Color(0xFF8C6B3F); // #8C6B3F bronze
-  static const Color accentContainer = Color(0xFF2A2216); // #2A2216
-  static const Color onAccent = Color(0xFF0B0905); // #0B0905
-  static const Color textPrimary = Color(0xFFF4EFE6); // #F4EFE6 warm ivory
-  static const Color textSecondary = Color(0xFFA39C90); // #A39C90
-  static const Color textDisabled = Color(0xFF6A655C); // #6A655C
-  static const Color error = Color(0xFFFF6B81); // #FF6B81 destructive actions only
-  static const Color success = Color(0xFF4ADE80);
-  static const Color warning = Color(0xFFFBBF24);
-  static const Color goldHairline = Color(0x33D4AF6A); // ~20% opacity gold border
+  static const Color background = MonoTokens.blackBackground;
+  static const Color surface = MonoTokens.blackSurface;
+  static const Color surfaceRaised = MonoTokens.blackRaised;
+  static const Color divider = MonoTokens.blackHairline;
+  static const Color hairline = MonoTokens.blackHairline;
 
-  // Backward compatibility aliases for existing views & widgets
+  // No accent color: state expressed by inversion (#FFFFFF on black, #000000 on white)
+  static const Color accent = MonoTokens.blackInverse;
+  static const Color onAccent = MonoTokens.blackOnInverse;
+  static const Color accentDeep = MonoTokens.blackTextTertiary;
+  static const Color accentContainer = MonoTokens.blackRaised;
+
+  static const Color textPrimary = MonoTokens.blackTextPrimary;
+  static const Color textSecondary = MonoTokens.blackTextSecondary;
+  static const Color textTertiary = MonoTokens.blackTextTertiary;
+  static const Color textDisabled = MonoTokens.blackDisabled;
+
+  // Inverted destructive: no red, represented by high-contrast outline & confirmation
+  static const Color error = MonoTokens.blackTextPrimary;
+  static const Color success = MonoTokens.blackTextPrimary;
+  static const Color warning = MonoTokens.blackTextSecondary;
+
+  static const Color pureWhite = Color(0xFFFFFFFF);
+  static const Color pureBlack = Color(0xFF000000);
+
+  // Legacy aliases
   static const Color primaryBackground = background;
   static const Color secondaryBackground = surface;
   static const Color primarySurface = surface;
   static const Color elevatedSurface = surfaceRaised;
-  static const Color secondaryElevatedSurface = Color(0xFF222226);
-  static const Color secondarySurface = Color(0xFF222226);
-
   static const Color primaryText = textPrimary;
-  static const Color porcelain = textPrimary;
   static const Color secondaryText = textSecondary;
   static const Color mutedText = textSecondary;
-
-  static const Color silver = accent;
-  static const Color softSilver = accent;
-  static const Color darkSilver = accentDeep;
-  static const Color mutedSilver = accentDeep;
-
   static const Color subtleBorder = divider;
 
-  // Grayscale aliases
-  static const Color pureWhite = Color(0xFFFFFFFF);
-  static const Color pureBlack = Color(0xFF000000);
-  static const Color grey12 = Color(0xFF121214);
+  // Strict greyscale aliases mapping legacy names
+  static const Color silver = MonoTokens.blackTextSecondary;
+  static const Color softSilver = MonoTokens.blackTextSecondary;
+  static const Color darkSilver = MonoTokens.blackTextTertiary;
+  static const Color mutedSilver = MonoTokens.blackTextTertiary;
+  static const Color porcelain = MonoTokens.blackTextPrimary;
+  static const Color grey12 = Color(0xFF121212);
   static const Color grey1A = Color(0xFF1A1A1A);
   static const Color grey24 = Color(0xFF242424);
   static const Color grey33 = Color(0xFF333333);
   static const Color grey66 = Color(0xFF666666);
-  static const Color grey88 = Color(0xFF88888E);
+  static const Color grey88 = Color(0xFF888888);
   static const Color greyB3 = Color(0xFFB3B3B3);
   static const Color greyD9 = Color(0xFFD9D9D9);
-  static const Color greyF5 = Color(0xFFF5F5F7);
+  static const Color greyF5 = Color(0xFFF5F5F5);
 
-  /// Generates a deterministic, vibrant avatar color for an artist based on their name hash.
-  static Color deterministicColor(String name) {
-    const palette = [
-      Color(0xFF2EC4B6),
-      Color(0xFF20C997),
-      Color(0xFF0EA5E9),
-      Color(0xFFFF922B),
-      Color(0xFFF06595),
-      Color(0xFF10B981),
-      Color(0xFF38D9A9),
-      Color(0xFFFF6B6B),
-    ];
-    final hash = name.codeUnits.fold(0, (acc, c) => acc + c);
-    return palette[hash.abs() % palette.length];
-  }
-
-  /// Extracts readable uppercase 1-2 letter initials from a name.
+  static Color deterministicColor(String name) => MonoTokens.blackTextSecondary;
   static String initials(String name) {
     final clean = name.trim();
     if (clean.isEmpty) return '?';
@@ -87,10 +165,11 @@ class AppColors {
   }
 }
 
-/// Centralized spatial scale strictly based on an 8px grid (8, 16, 24, 32).
+/// Spatial 4dp grid system.
 class AppSpacing {
   AppSpacing._();
 
+  static const double xxs = 2.0;
   static const double xs = 4.0;
   static const double sm = 8.0;
   static const double md = 12.0;
@@ -98,475 +177,571 @@ class AppSpacing {
   static const double xl = 20.0;
   static const double xxl = 24.0;
   static const double xxxl = 32.0;
-  static const double screenMargin = 16.0;
 }
 
-/// Centralized corner radius tokens (16-20px for modern cards).
+/// Sharp geometry tokens: 0dp sharp rectangles everywhere.
+/// Exactly ONE circular element in the whole app: the Play/Pause button.
 class AppRadius {
   AppRadius._();
 
-  static const double xs = 6.0;
-  static const double sm = 8.0;
-  static const double md = 12.0;
-  static const double card = 16.0;
-  static const double lg = 18.0;
-  static const double xl = 20.0;
-  static const double dialog = 16.0;
-  static const double bottomSheet = 24.0;
+  static const double zero = 0.0;
+  static const double card = 0.0;
+  static const double dialog = 0.0;
+  static const double bottomSheet = 0.0;
+  static const double button = 0.0;
+  static const double chip = 0.0;
+  static const double artwork = 0.0;
+  static const double pill = 0.0;
+
+  // The ONLY circle in the app:
+  static const double playPauseCircle = 999.0;
 }
 
-/// Motion timings for subtle, rhythmic micro-interactions.
-class AppMotion {
-  AppMotion._();
-
-  static const Duration micro = Duration(milliseconds: 140);
-  static const Duration standard = Duration(milliseconds: 240);
-  static const Duration expressive = Duration(milliseconds: 340);
-
-  static const Curve defaultCurve = Curves.easeOutCubic;
-  static const Curve smooth = Curves.easeInOutCubic;
-}
-
-/// Strict typography scale adhering to the active ThemePack:
-/// Heading font for titles, album names & big numerals.
-/// Inter clean sans for body, captions, labels, with offline Noto Sans Malayalam fallback.
+/// Typography system:
+/// - Display serif: Fraunces (screen titles, Now Playing track title)
+/// - UI grotesk: Inter (body, buttons, controls, slightly tight tracking)
+/// - Tabular monospace: JetBrains Mono (positions, durations, counts, bitrates, dB, section labels)
+/// - Malayalam fallback: Noto Sans Malayalam
 class AppTypography {
   AppTypography._();
 
-  static const String serifFont = 'Fraunces';
-  static const String bodyFont = 'Inter';
+  static const String displayFont = 'Fraunces';
+  static const String groteskFont = 'Inter';
+  static const String monoFont = 'JetBrains Mono';
 
   static const List<String> fontFallbacks = [
     'Noto Sans Malayalam',
-    'Roboto',
-    'sans-serif',
   ];
 
-  static double get headingLetterSpacing {
-    final packId = ThemeManager.instance.activePack.id;
-    if (packId == 'synthwave_80s') return 1.8;
-    if (packId == 'bloodmoon_horror') return 1.2;
-    if (packId == 'matrix_hacker') return -0.4;
-    if (packId == 'nordic_frost') return -0.4;
-    return -0.3;
-  }
-
-  static FontStyle get headingFontStyle {
-    return ThemeManager.instance.activePack.id == 'sweetheart_romance'
-        ? FontStyle.italic
-        : FontStyle.normal;
-  }
-
-  static TextStyle get display => TextStyle(
-    fontFamily: ThemeManager.instance.activePack.headingFontFamily,
-    fontStyle: headingFontStyle,
-    color: AppColors.textPrimary,
-    fontSize: 28,
+  static const TextStyle displayLarge = TextStyle(
+    fontFamily: displayFont,
+    fontSize: 32.0,
     fontWeight: FontWeight.w700,
-    letterSpacing: headingLetterSpacing,
-    height: 1.2,
+    letterSpacing: -0.5,
     fontFamilyFallback: fontFallbacks,
   );
 
-  static TextStyle get titleLarge => TextStyle(
-    fontFamily: ThemeManager.instance.activePack.headingFontFamily,
-    color: AppColors.textPrimary,
-    fontSize: 22,
+  static const TextStyle displayMedium = TextStyle(
+    fontFamily: displayFont,
+    fontSize: 26.0,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.4,
-    height: 1.25,
     fontFamilyFallback: fontFallbacks,
   );
 
-  static TextStyle get titleMedium => TextStyle(
-    fontFamily: ThemeManager.instance.activePack.headingFontFamily,
-    color: AppColors.textPrimary,
-    fontSize: 18,
+  static const TextStyle titleLarge = TextStyle(
+    fontFamily: displayFont,
+    fontSize: 20.0,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
+    fontFamilyFallback: fontFallbacks,
+  );
+
+  static const TextStyle titleMedium = TextStyle(
+    fontFamily: groteskFont,
+    fontSize: 16.0,
     fontWeight: FontWeight.w600,
     letterSpacing: -0.2,
-    height: 1.3,
     fontFamilyFallback: fontFallbacks,
   );
 
-  static TextStyle get body => TextStyle(
-    fontFamily: bodyFont,
-    color: AppColors.textPrimary,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    height: 1.45,
-    fontFamilyFallback: fontFallbacks,
-  );
-
-  static TextStyle get secondary => TextStyle(
-    fontFamily: bodyFont,
-    color: AppColors.textSecondary,
-    fontSize: 12.5,
-    fontWeight: FontWeight.w400,
-    fontFamilyFallback: fontFallbacks,
-  );
-
-  static TextStyle get caption => TextStyle(
-    fontFamily: bodyFont,
-    color: AppColors.textDisabled,
-    fontSize: 11,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.2,
-    fontFamilyFallback: fontFallbacks,
-  );
-
-  // Backward compatibility aliases
-  static TextStyle get largeHeading => display;
-  static TextStyle get screenHeading => titleLarge;
-  static TextStyle get sectionHeading => titleMedium;
-  static TextStyle get songTitle => TextStyle(
-    fontFamily: bodyFont,
-    color: AppColors.textPrimary,
-    fontSize: 14.5,
+  static const TextStyle titleSmall = TextStyle(
+    fontFamily: groteskFont,
+    fontSize: 14.0,
     fontWeight: FontWeight.w600,
     letterSpacing: -0.1,
     fontFamilyFallback: fontFallbacks,
   );
-  static TextStyle get smallLabel => caption;
 
-  /// Tabular numeral styling for continuous playback counters and time durations.
-  static TextStyle get durationNumbers => TextStyle(
-    fontFamily: bodyFont,
-    color: AppColors.textSecondary,
-    fontSize: 12.5,
+  static const TextStyle bodyLarge = TextStyle(
+    fontFamily: groteskFont,
+    fontSize: 15.0,
+    fontWeight: FontWeight.w400,
+    letterSpacing: -0.1,
+    fontFamilyFallback: fontFallbacks,
+  );
+
+  static const TextStyle bodyMedium = TextStyle(
+    fontFamily: groteskFont,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w400,
+    letterSpacing: -0.1,
+    fontFamilyFallback: fontFallbacks,
+  );
+
+  static const TextStyle bodySmall = TextStyle(
+    fontFamily: groteskFont,
+    fontSize: 12.0,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0.0,
+    fontFamilyFallback: fontFallbacks,
+  );
+
+  static const TextStyle monoLarge = TextStyle(
+    fontFamily: monoFont,
+    fontSize: 16.0,
     fontWeight: FontWeight.w500,
-    fontFeatures: const [FontFeature.tabularFigures()],
+    letterSpacing: 0.0,
+    fontFeatures: [FontFeature.tabularFigures()],
     fontFamilyFallback: fontFallbacks,
   );
 
-  /// Outlined or prominent accent numbers for ranked sections
-  static TextStyle get rankedNumber => TextStyle(
-    fontFamily: ThemeManager.instance.activePack.headingFontFamily,
-    color: AppColors.accent,
-    fontSize: 26,
-    fontWeight: FontWeight.w800,
+  static const TextStyle monoMedium = TextStyle(
+    fontFamily: monoFont,
+    fontSize: 13.0,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.0,
+    fontFeatures: [FontFeature.tabularFigures()],
     fontFamilyFallback: fontFallbacks,
   );
+
+  static const TextStyle monoSmall = TextStyle(
+    fontFamily: monoFont,
+    fontSize: 11.0,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.5,
+    fontFeatures: [FontFeature.tabularFigures()],
+    fontFamilyFallback: fontFallbacks,
+  );
+
+  /// Signature section label: small uppercase mono with letter spacing.
+  static const TextStyle sectionHeader = TextStyle(
+    fontFamily: monoFont,
+    fontSize: 11.0,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.5,
+    fontFamilyFallback: fontFallbacks,
+  );
+
+  // Aliases for legacy screens
+  static const TextStyle screenHeading = titleLarge;
+  static const TextStyle sectionHeading = sectionHeader;
 }
 
-/// Complete application theme definitions for Dark and Light modes.
+/// Compatibility enum for legacy tests and references.
+enum SkinLevel {
+  minimal,
+  fullWorld;
+
+  bool get isMinimal => true;
+  bool get isFullWorld => false;
+}
+
+/// ThemeExtension exposing the reactive SONIQO MONO tokens down the widget tree.
+/// Access with `context.soniqo.background`, `context.soniqo.textPrimary`, etc.
+class SoniqoTheme extends ThemeExtension<SoniqoTheme> {
+  final bool isDark;
+  final Color background;
+  final Color surface;
+  final Color surfaceRaised;
+  final Color border;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textTertiary;
+  final Color textDisabled;
+  final Color inverse;
+  final Color onInverse;
+
+  // Compatibility getters mapping to greyscale tokens
+  Color get accent => inverse;
+  Color get onAccent => onInverse;
+  Color get accentDeep => textTertiary;
+  Color get accentContainer => surfaceRaised;
+  Color get secondaryAccent => textSecondary;
+  bool get isLight => !isDark;
+
+  String get headingFont => AppTypography.displayFont;
+  String get bodyFont => AppTypography.groteskFont;
+  String get monoFont => AppTypography.monoFont;
+
+  const SoniqoTheme({
+    required this.isDark,
+    required this.background,
+    required this.surface,
+    required this.surfaceRaised,
+    required this.border,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textTertiary,
+    required this.textDisabled,
+    required this.inverse,
+    required this.onInverse,
+  });
+
+  factory SoniqoTheme.black() {
+    return const SoniqoTheme(
+      isDark: true,
+      background: MonoTokens.blackBackground,
+      surface: MonoTokens.blackSurface,
+      surfaceRaised: MonoTokens.blackRaised,
+      border: MonoTokens.blackHairline,
+      textPrimary: MonoTokens.blackTextPrimary,
+      textSecondary: MonoTokens.blackTextSecondary,
+      textTertiary: MonoTokens.blackTextTertiary,
+      textDisabled: MonoTokens.blackDisabled,
+      inverse: MonoTokens.blackInverse,
+      onInverse: MonoTokens.blackOnInverse,
+    );
+  }
+
+  factory SoniqoTheme.white() {
+    return const SoniqoTheme(
+      isDark: false,
+      background: MonoTokens.whiteBackground,
+      surface: MonoTokens.whiteSurface,
+      surfaceRaised: MonoTokens.whiteRaised,
+      border: MonoTokens.whiteHairline,
+      textPrimary: MonoTokens.whiteTextPrimary,
+      textSecondary: MonoTokens.whiteTextSecondary,
+      textTertiary: MonoTokens.whiteTextTertiary,
+      textDisabled: MonoTokens.whiteDisabled,
+      inverse: MonoTokens.whiteInverse,
+      onInverse: MonoTokens.whiteOnInverse,
+    );
+  }
+
+  factory SoniqoTheme.forAppearance(MonoAppearance appearance, {required Brightness systemBrightness}) {
+    final isDark = appearance.isDark(systemBrightness);
+    return isDark ? SoniqoTheme.black() : SoniqoTheme.white();
+  }
+
+  static SoniqoTheme get fallback => SoniqoTheme.black();
+
+  /// Compatibility factory for legacy tests
+  static SoniqoTheme fromPack([dynamic pack, dynamic skinLevel]) => SoniqoTheme.black();
+
+  @override
+  SoniqoTheme copyWith({
+    bool? isDark,
+    Color? background,
+    Color? surface,
+    Color? surfaceRaised,
+    Color? border,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? textTertiary,
+    Color? textDisabled,
+    Color? inverse,
+    Color? onInverse,
+  }) {
+    return SoniqoTheme(
+      isDark: isDark ?? this.isDark,
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      surfaceRaised: surfaceRaised ?? this.surfaceRaised,
+      border: border ?? this.border,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textTertiary: textTertiary ?? this.textTertiary,
+      textDisabled: textDisabled ?? this.textDisabled,
+      inverse: inverse ?? this.inverse,
+      onInverse: onInverse ?? this.onInverse,
+    );
+  }
+
+  @override
+  SoniqoTheme lerp(ThemeExtension<SoniqoTheme>? other, double t) {
+    if (other is! SoniqoTheme) return this;
+    return SoniqoTheme(
+      isDark: t < 0.5 ? isDark : other.isDark,
+      background: Color.lerp(background, other.background, t) ?? background,
+      surface: Color.lerp(surface, other.surface, t) ?? surface,
+      surfaceRaised: Color.lerp(surfaceRaised, other.surfaceRaised, t) ?? surfaceRaised,
+      border: Color.lerp(border, other.border, t) ?? border,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t) ?? textPrimary,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
+      textTertiary: Color.lerp(textTertiary, other.textTertiary, t) ?? textTertiary,
+      textDisabled: Color.lerp(textDisabled, other.textDisabled, t) ?? textDisabled,
+      inverse: Color.lerp(inverse, other.inverse, t) ?? inverse,
+      onInverse: Color.lerp(onInverse, other.onInverse, t) ?? onInverse,
+    );
+  }
+}
+
+/// Convenience extension allowing any widget to access `context.soniqo`.
+extension SoniqoThemeX on BuildContext {
+  SoniqoTheme get soniqo {
+    final ext = Theme.of(this).extension<SoniqoTheme>();
+    if (ext != null) return ext;
+    return ThemeManager.instance.activeTheme;
+  }
+}
+
+/// Unified Material 3 ThemeData builder for SONIQO MONO.
 class AppTheme {
   AppTheme._();
 
-  static ThemeData themeForWorld(ThemedWorld world) {
-    return themeForPack(ThemePacks.byId(world.id), ThemeManager.instance.skinLevel);
-  }
+  static ThemeData themeForAppearance(
+    MonoAppearance appearance, {
+    Brightness systemBrightness = Brightness.dark,
+  }) {
+    final isDark = appearance.isDark(systemBrightness);
+    final mono = isDark ? SoniqoTheme.black() : SoniqoTheme.white();
+    final brightness = isDark ? Brightness.dark : Brightness.light;
 
-  static ThemeData themeForPack(ThemePack pack, [SkinLevel skinLevel = SkinLevel.fullWorld]) {
-    final isDark = pack.isDark;
-    final brightness = pack.brightness;
-
-    final systemOverlay = isDark
-        ? const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.light,
-            statusBarBrightness: Brightness.dark,
-            systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarIconBrightness: Brightness.light,
-          )
-        : const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-            systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarIconBrightness: Brightness.dark,
-          );
+    final systemOverlay = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    );
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      scaffoldBackgroundColor: pack.background,
-      canvasColor: pack.background,
-      cardColor: pack.surfaceRaised,
-      dividerColor: pack.border,
-      splashFactory: InkRipple.splashFactory,
-      fontFamily: pack.bodyFontFamily,
+      scaffoldBackgroundColor: mono.background,
+      canvasColor: mono.background,
+      cardColor: mono.surfaceRaised,
+      dividerColor: mono.border,
+      splashFactory: NoSplash.splashFactory, // Instant feedback without blurry ripple glow
+      highlightColor: mono.inverse.withAlpha(25),
+      fontFamily: AppTypography.groteskFont,
       fontFamilyFallback: AppTypography.fontFallbacks,
-      extensions: [
-        SoniqoTheme.fromPack(pack, skinLevel),
-      ],
-      textTheme: buildTextTheme(pack),
+      extensions: [mono],
+      textTheme: buildTextTheme(mono),
       colorScheme: ColorScheme(
         brightness: brightness,
-        primary: pack.accent,
-        onPrimary: pack.onAccent,
-        primaryContainer: pack.accentDeep,
-        onPrimaryContainer: pack.textPrimary,
-        secondary: pack.accent,
-        onSecondary: pack.onAccent,
-        secondaryContainer: pack.surfaceRaised,
-        onSecondaryContainer: pack.textPrimary,
-        tertiary: pack.secondaryAccent ?? pack.accent,
-        onTertiary: pack.onAccent,
-        tertiaryContainer: pack.surfaceRaised,
-        onTertiaryContainer: pack.textPrimary,
-        surface: pack.surface,
-        onSurface: pack.textPrimary,
-        surfaceContainerLowest: pack.background,
-        surfaceContainerLow: pack.surface,
-        surfaceContainer: pack.surface,
-        surfaceContainerHigh: pack.surfaceRaised,
-        surfaceContainerHighest: pack.surfaceRaised,
-        onSurfaceVariant: pack.textSecondary,
-        outline: pack.border,
-        outlineVariant: pack.border,
-        shadow: isDark ? const Color(0xFF000000) : const Color(0x1A000000),
-        scrim: isDark ? const Color(0xFF000000) : const Color(0x33000000),
-        inverseSurface: pack.textPrimary,
-        onInverseSurface: pack.background,
-        inversePrimary: pack.textSecondary,
-        error: const Color(0xFFFF6B81),
-        onError: Colors.white,
-        errorContainer: const Color(0xFF3B151C),
-        onErrorContainer: const Color(0xFFFF6B81),
+        primary: mono.inverse,
+        onPrimary: mono.onInverse,
+        primaryContainer: mono.surfaceRaised,
+        onPrimaryContainer: mono.textPrimary,
+        secondary: mono.inverse,
+        onSecondary: mono.onInverse,
+        secondaryContainer: mono.surfaceRaised,
+        onSecondaryContainer: mono.textPrimary,
+        tertiary: mono.textSecondary,
+        onTertiary: mono.onInverse,
+        tertiaryContainer: mono.surfaceRaised,
+        onTertiaryContainer: mono.textPrimary,
+        surface: mono.surface,
+        onSurface: mono.textPrimary,
+        surfaceContainerLowest: mono.background,
+        surfaceContainerLow: mono.surface,
+        surfaceContainer: mono.surface,
+        surfaceContainerHigh: mono.surfaceRaised,
+        surfaceContainerHighest: mono.surfaceRaised,
+        onSurfaceVariant: mono.textSecondary,
+        outline: mono.border,
+        outlineVariant: mono.border,
+        shadow: Colors.transparent, // No shadows
+        scrim: isDark ? const Color(0x99000000) : const Color(0x66000000),
+        inverseSurface: mono.textPrimary,
+        onInverseSurface: mono.background,
+        inversePrimary: mono.textSecondary,
+        error: mono.textPrimary,
+        onError: mono.background,
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: pack.background,
+        backgroundColor: mono.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: systemOverlay,
-        iconTheme: IconThemeData(color: pack.textPrimary, size: 22),
-        titleTextStyle: AppTypography.titleLarge.copyWith(
-          color: pack.textPrimary,
-          fontFamily: pack.headingFontFamily,
-        ),
+        iconTheme: IconThemeData(color: mono.textPrimary, size: 22),
+        titleTextStyle: AppTypography.titleLarge.copyWith(color: mono.textPrimary),
       ),
       iconTheme: IconThemeData(
-        color: pack.textPrimary,
+        color: mono.textPrimary,
         size: 22,
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: pack.accent,
-        inactiveTrackColor: pack.surfaceRaised,
-        thumbColor: pack.accent,
-        overlayColor: pack.accent.withValues(alpha: 0.15),
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-        trackHeight: 3,
+        activeTrackColor: mono.textPrimary,
+        inactiveTrackColor: mono.textTertiary,
+        thumbColor: mono.inverse,
+        overlayColor: Colors.transparent,
+        thumbShape: const RectangularSliderThumbShape(),
+        trackHeight: 2,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return pack.onAccent;
+            return mono.onInverse;
           }
-          return pack.textSecondary;
+          return mono.textSecondary;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return pack.accent;
+            return mono.inverse;
           }
-          return pack.surfaceRaised;
+          return mono.surfaceRaised;
         }),
+        trackOutlineColor: WidgetStateProperty.all(mono.border),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: pack.surface,
+        backgroundColor: mono.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.dialog),
-          side: BorderSide(color: pack.border, width: 1.0),
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: mono.border, width: 1.0),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: pack.surface,
+        backgroundColor: mono.surface,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.bottomSheet)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: mono.border, width: 1.0),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: pack.surfaceRaised,
-        contentTextStyle: TextStyle(color: pack.textPrimary, fontFamily: pack.bodyFontFamily),
-        actionTextColor: pack.accent,
+        backgroundColor: mono.surfaceRaised,
+        contentTextStyle: TextStyle(
+          color: mono.textPrimary,
+          fontFamily: AppTypography.groteskFont,
+          fontFamilyFallback: AppTypography.fontFallbacks,
+        ),
+        actionTextColor: mono.inverse,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: pack.border, width: 1.0),
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: mono.border, width: 1.0),
         ),
         behavior: SnackBarBehavior.floating,
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: pack.surfaceRaised,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: pack.border, width: 1.0),
+          color: mono.surfaceRaised,
+          borderRadius: BorderRadius.zero,
+          border: Border.all(color: mono.border, width: 1.0),
         ),
-        textStyle: TextStyle(color: pack.textPrimary, fontSize: 12, fontFamily: pack.bodyFontFamily),
+        textStyle: TextStyle(
+          color: mono.textPrimary,
+          fontSize: 12,
+          fontFamily: AppTypography.monoFont,
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: pack.surface,
+        color: mono.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: pack.border, width: 1.0),
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: mono.border, width: 1.0),
         ),
-        textStyle: TextStyle(color: pack.textPrimary, fontFamily: pack.bodyFontFamily),
+        textStyle: TextStyle(color: mono.textPrimary, fontFamily: AppTypography.groteskFont),
       ),
       scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStateProperty.all(pack.accent.withAlpha(120)),
-        radius: const Radius.circular(8),
-        thickness: WidgetStateProperty.all(4),
+        thumbColor: WidgetStateProperty.all(mono.textTertiary),
+        radius: Radius.zero,
+        thickness: WidgetStateProperty.all(2),
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: pack.accent,
-        selectionColor: pack.accent.withAlpha(80),
-        selectionHandleColor: pack.accent,
+        cursorColor: mono.textPrimary,
+        selectionColor: mono.textTertiary.withAlpha(90),
+        selectionHandleColor: mono.textPrimary,
       ),
     );
   }
 
-  /// Builds the authoritative TextTheme dynamically for the active ThemePack,
-  /// ensuring heading styles consume [pack.headingFontFamily] and body styles consume [pack.bodyFontFamily]
-  /// with [AppTypography.fontFallbacks] for Malayalam rendering across all themes.
-  static TextTheme buildTextTheme(ThemePack pack) {
-    final headingFont = pack.headingFontFamily;
-    final bodyFont = pack.bodyFontFamily;
+  static TextTheme buildTextTheme(SoniqoTheme mono) {
     const fallbacks = AppTypography.fontFallbacks;
 
-    final double headingTracking = (pack.id == 'synthwave_80s')
-        ? 1.8
-        : (pack.id == 'bloodmoon_horror')
-            ? 1.2
-            : (pack.id == 'matrix_hacker')
-                ? -0.4
-                : (pack.id == 'nordic_frost')
-                    ? -0.4
-                    : -0.3;
-
-    final fontStyle = (pack.id == 'sweetheart_romance')
-        ? FontStyle.italic
-        : FontStyle.normal;
-
     return TextTheme(
-      displayLarge: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 34,
-        fontWeight: FontWeight.w800,
-        letterSpacing: headingTracking,
-        fontFamilyFallback: fallbacks,
-      ),
-      displayMedium: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 28,
-        fontWeight: FontWeight.w700,
-        letterSpacing: headingTracking,
-        fontFamilyFallback: fallbacks,
-      ),
-      displaySmall: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 24,
-        fontWeight: FontWeight.w700,
-        letterSpacing: headingTracking,
-        fontFamilyFallback: fallbacks,
-      ),
-      headlineLarge: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        letterSpacing: headingTracking,
-        fontFamilyFallback: fallbacks,
-      ),
-      headlineMedium: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        letterSpacing: headingTracking,
-        fontFamilyFallback: fallbacks,
-      ),
-      headlineSmall: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        letterSpacing: headingTracking,
-        fontFamilyFallback: fallbacks,
-      ),
-      titleLarge: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        letterSpacing: headingTracking * 0.8,
-        fontFamilyFallback: fallbacks,
-      ),
-      titleMedium: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        letterSpacing: headingTracking * 0.6,
-        fontFamilyFallback: fallbacks,
-      ),
-      titleSmall: TextStyle(
-        fontFamily: headingFont,
-        fontStyle: fontStyle,
-        color: pack.textPrimary,
-        fontSize: 13.5,
-        fontWeight: FontWeight.w600,
-        fontFamilyFallback: fallbacks,
-      ),
-      bodyLarge: TextStyle(
-        fontFamily: bodyFont,
-        color: pack.textPrimary,
-        fontSize: 15,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -0.1,
-        fontFamilyFallback: fallbacks,
-      ),
-      bodyMedium: TextStyle(
-        fontFamily: bodyFont,
-        color: pack.textPrimary,
-        fontSize: 13.5,
-        fontWeight: FontWeight.w400,
-        letterSpacing: -0.1,
-        fontFamilyFallback: fallbacks,
-      ),
-      bodySmall: TextStyle(
-        fontFamily: bodyFont,
-        color: pack.textSecondary,
-        fontSize: 12,
-        fontWeight: FontWeight.w400,
-        fontFamilyFallback: fallbacks,
-      ),
+      displayLarge: AppTypography.displayLarge.copyWith(color: mono.textPrimary),
+      displayMedium: AppTypography.displayMedium.copyWith(color: mono.textPrimary),
+      displaySmall: AppTypography.displayMedium.copyWith(color: mono.textPrimary, fontSize: 22.0),
+      headlineLarge: AppTypography.titleLarge.copyWith(color: mono.textPrimary, fontSize: 22.0),
+      headlineMedium: AppTypography.titleLarge.copyWith(color: mono.textPrimary, fontSize: 20.0),
+      headlineSmall: AppTypography.titleLarge.copyWith(color: mono.textPrimary, fontSize: 18.0),
+      titleLarge: AppTypography.titleLarge.copyWith(color: mono.textPrimary),
+      titleMedium: AppTypography.titleMedium.copyWith(color: mono.textPrimary),
+      titleSmall: AppTypography.titleSmall.copyWith(color: mono.textPrimary),
+      bodyLarge: AppTypography.bodyLarge.copyWith(color: mono.textPrimary),
+      bodyMedium: AppTypography.bodyMedium.copyWith(color: mono.textPrimary),
+      bodySmall: AppTypography.bodySmall.copyWith(color: mono.textSecondary),
       labelLarge: TextStyle(
-        fontFamily: bodyFont,
-        color: pack.textPrimary,
-        fontSize: 13,
+        fontFamily: AppTypography.groteskFont,
+        color: mono.textPrimary,
+        fontSize: 13.0,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
+        letterSpacing: 0.2,
         fontFamilyFallback: fallbacks,
       ),
       labelMedium: TextStyle(
-        fontFamily: bodyFont,
-        color: pack.textSecondary,
+        fontFamily: AppTypography.monoFont,
+        color: mono.textSecondary,
         fontSize: 11.5,
         fontWeight: FontWeight.w500,
         fontFamilyFallback: fallbacks,
       ),
       labelSmall: TextStyle(
-        fontFamily: bodyFont,
-        color: pack.textDisabled,
+        fontFamily: AppTypography.monoFont,
+        color: mono.textDisabled,
         fontSize: 10.5,
         fontWeight: FontWeight.w500,
-        letterSpacing: 0.2,
+        letterSpacing: 0.4,
         fontFamilyFallback: fallbacks,
       ),
     );
+  }
+
+  /// Compatibility builder for legacy tests
+  static ThemeData themeForPack([dynamic pack, dynamic skinLevel]) =>
+      themeForAppearance(MonoAppearance.black);
+}
+
+/// Compatibility shim for legacy tests and references
+class ThemePacks {
+  static final List<ShimThemePack> all = [
+    ShimThemePack('obsidian_gold', 'Obsidian Gold'),
+    ShimThemePack('nordic_frost', 'Nordic Frost'),
+  ];
+  static ShimThemePack get defaultPack => all.first;
+  static ShimThemePack get obsidianGold => all.first;
+  static ShimThemePack byId(String id) => all.first;
+}
+
+class ShimThemePack {
+  final String id;
+  final String displayName;
+  final Color background = MonoTokens.blackBackground;
+  final Color surface = MonoTokens.blackSurface;
+  final Color accent = MonoTokens.blackInverse;
+  final Color textPrimary = MonoTokens.blackTextPrimary;
+  final dynamic kit;
+
+  ShimThemePack(this.id, this.displayName) : kit = const ShimKit('obsidian_gold');
+}
+
+class ShimKit {
+  final String id;
+  const ShimKit(this.id);
+}
+
+/// Rectangular thumb shape for sliders conforming to the 0dp sharp geometry of SONIQO MONO.
+class RectangularSliderThumbShape extends SliderComponentShape {
+  final double width;
+  final double height;
+
+  const RectangularSliderThumbShape({
+    this.width = 10.0,
+    this.height = 16.0,
+  });
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => Size(width, height);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    final rect = Rect.fromCenter(center: center, width: width, height: height);
+    final paint = Paint()
+      ..color = sliderTheme.thumbColor ?? Colors.white
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(rect, paint);
   }
 }

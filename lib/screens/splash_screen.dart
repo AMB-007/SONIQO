@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/theme_pack.dart';
+import '../theme/app_theme.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/soniqo_brand_assets.dart';
 import 'music_main_shell.dart';

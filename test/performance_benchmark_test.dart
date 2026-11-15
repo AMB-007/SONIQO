@@ -73,16 +73,13 @@ void main() {
       expect(timeSecondRead, lessThan(timeFirstRead), reason: 'Cached read must be instantaneous O(1)');
     });
 
-    test('All 10 Theme Worlds build distinct WorldKit instances and colors', () {
-      for (final pack in ThemePacks.all) {
-        final kit = pack.kit;
-        expect(kit, isNotNull);
-        expect(kit.id, pack.id);
-        expect(pack.background, isNotNull);
-        expect(pack.surface, isNotNull);
-        expect(pack.accent, isNotNull);
-        expect(pack.textPrimary, isNotNull);
-      }
+    test('SONIQO MONO tokens construct valid greyscale themes', () {
+      final black = SoniqoTheme.black();
+      final white = SoniqoTheme.white();
+      expect(black.isDark, isTrue);
+      expect(white.isDark, isFalse);
+      expect(MonoTokens.isGreyscale(black.background), isTrue);
+      expect(MonoTokens.isGreyscale(white.background), isTrue);
     });
   });
 }

@@ -15,7 +15,6 @@ import '../widgets/soniqo_brand_assets.dart';
 import 'duplicates_tool_view.dart';
 import 'performance_log_view.dart';
 import 'playback_log_view.dart';
-import 'theme_gallery_view.dart';
 
 /// Application Settings view providing full local control over playback, library,
 /// storage cache, data backups, exclusions, and offline privacy.
@@ -100,8 +99,8 @@ class _SettingsViewState extends State<SettingsView> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         children: [
-          // 0. Appearance & Worlds
-          const PremiumSectionHeader(title: 'Appearance & Worlds'),
+          // 0. Appearance
+          const PremiumSectionHeader(title: 'Appearance'),
           Container(
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
@@ -114,167 +113,80 @@ class _SettingsViewState extends State<SettingsView> {
               clipBehavior: Clip.antiAlias,
               child: Column(
               children: [
-                ListTile(
-                  leading: Icon(Icons.palette_outlined, color: theme.accent),
-                  title: Text(
-                    'Themed Worlds',
-                    style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    'Active: ${ThemeManager.instance.activeWorld.displayName}',
-                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
-                  ),
-                  trailing: Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ThemeGalleryView()),
-                    );
-                  },
-                ),
-                Divider(color: theme.border, height: 1),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.style_outlined, color: theme.accent, size: 22),
-                          const SizedBox(width: 16),
+                          Icon(Icons.contrast_rounded, color: theme.textPrimary, size: 20),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Skin Level',
-                                  style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                                  'Appearance Mode',
+                                  style: TextStyle(
+                                    color: theme.textPrimary,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: AppTypography.groteskFont,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  ThemeManager.instance.skinLevel == SkinLevel.fullWorld
-                                      ? 'Full World (ambient aura & tinted surfaces)'
-                                      : 'Minimal (neutral charcoal background, accent on controls)',
-                                  style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                                  'Strict greyscale design. Pure black or pure white.',
+                                  style: TextStyle(
+                                    color: theme.textSecondary,
+                                    fontSize: 12,
+                                    fontFamily: AppTypography.groteskFont,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       SizedBox(
                         width: double.infinity,
-                        child: SegmentedButton<SkinLevel>(
+                        child: SegmentedButton<MonoAppearance>(
                           segments: const [
-                            ButtonSegment<SkinLevel>(
-                              value: SkinLevel.fullWorld,
-                              icon: Icon(Icons.palette_outlined, size: 16),
-                              label: Text('Full World', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ButtonSegment<MonoAppearance>(
+                              value: MonoAppearance.black,
+                              label: Text('Black', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                             ),
-                            ButtonSegment<SkinLevel>(
-                              value: SkinLevel.minimal,
-                              icon: Icon(Icons.contrast_rounded, size: 16),
-                              label: Text('Minimal', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ButtonSegment<MonoAppearance>(
+                              value: MonoAppearance.white,
+                              label: Text('White', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            ),
+                            ButtonSegment<MonoAppearance>(
+                              value: MonoAppearance.system,
+                              label: Text('System', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                             ),
                           ],
-                          selected: {ThemeManager.instance.skinLevel},
-                          onSelectionChanged: (Set<SkinLevel> newSelection) {
-                            final selected = newSelection.first;
-                            ThemeManager.instance.setSkinLevel(
-                              selected,
+                          selected: {ThemeManager.instance.appearance},
+                          onSelectionChanged: (Set<MonoAppearance> selection) {
+                            ThemeManager.instance.setAppearance(
+                              selection.first,
                               onSavePref: (k, v) => controller.setSetting(k, v),
                             );
-                            controller.setSetting('soniqo_skin_level_explicit', 'true');
                             setState(() {});
                           },
                           style: ButtonStyle(
                             visualDensity: VisualDensity.compact,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: WidgetStateProperty.all(
+                              const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                            ),
                             backgroundColor: WidgetStateProperty.resolveWith((states) {
-                              if (states.contains(WidgetState.selected)) {
-                                return theme.accent;
-                              }
+                              if (states.contains(WidgetState.selected)) return theme.inverse;
                               return theme.surface;
                             }),
                             foregroundColor: WidgetStateProperty.resolveWith((states) {
-                              if (states.contains(WidgetState.selected)) {
-                                return theme.onAccent;
-                              }
-                              return theme.textSecondary;
-                            }),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(color: theme.border, height: 1),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Effects Quality',
-                              style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.accentContainer,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              controller.effectsQuality == EffectsQuality.auto
-                                  ? (controller.isEffectiveLiteQuality ? 'Auto (Lite)' : 'Auto (60fps)')
-                                  : controller.effectsQuality.name.toUpperCase(),
-                              style: TextStyle(color: theme.accent, fontSize: 11, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Automatically scales particles, blur, and shaders based on real-time frame rates.',
-                        style: TextStyle(color: theme.textSecondary, fontSize: 12),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<EffectsQuality>(
-                          segments: const [
-                            ButtonSegment<EffectsQuality>(
-                              value: EffectsQuality.auto,
-                              label: Text('Auto', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                            ),
-                            ButtonSegment<EffectsQuality>(
-                              value: EffectsQuality.high,
-                              label: Text('High', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                            ),
-                            ButtonSegment<EffectsQuality>(
-                              value: EffectsQuality.lite,
-                              label: Text('Lite', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                            ),
-                          ],
-                          selected: {controller.effectsQuality},
-                          onSelectionChanged: (Set<EffectsQuality> newSelection) {
-                            controller.setEffectsQuality(newSelection.first);
-                            setState(() {});
-                          },
-                          style: ButtonStyle(
-                            visualDensity: VisualDensity.compact,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            backgroundColor: WidgetStateProperty.resolveWith((states) {
-                              if (states.contains(WidgetState.selected)) return theme.accent;
-                              return theme.surface;
-                            }),
-                            foregroundColor: WidgetStateProperty.resolveWith((states) {
-                              if (states.contains(WidgetState.selected)) return theme.onAccent;
+                              if (states.contains(WidgetState.selected)) return theme.onInverse;
                               return theme.textSecondary;
                             }),
                           ),
@@ -285,77 +197,31 @@ class _SettingsViewState extends State<SettingsView> {
                 ),
                 Divider(color: theme.border, height: 1),
                 SwitchListTile.adaptive(
-                  value: ThemeManager.instance.autoNightSwitchEnabled,
-                  activeThumbColor: theme.onAccent,
-                  activeTrackColor: theme.accent.withAlpha(120),
+                  value: controller.reduceMotion,
+                  activeThumbColor: theme.onInverse,
+                  activeTrackColor: theme.inverse,
                   inactiveThumbColor: theme.textDisabled,
                   inactiveTrackColor: theme.surface,
                   title: Text(
-                    'Auto Night Theme',
-                    style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                    'Reduce Motion',
+                    style: TextStyle(
+                      color: theme.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: AppTypography.groteskFont,
+                    ),
                   ),
                   subtitle: Text(
-                    'Automatically switch to Midnight Jazz after 9:00 PM',
-                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                    'Replaces animations with instant transitions. Also follows Android system settings.',
+                    style: TextStyle(
+                      color: theme.textSecondary,
+                      fontSize: 12,
+                      fontFamily: AppTypography.groteskFont,
+                    ),
                   ),
                   onChanged: (val) {
-                    ThemeManager.instance.setAutoNightSwitch(
-                      val,
-                      onSavePref: (k, v) => controller.setSetting(k, v),
-                    );
-                  },
-                ),
-                Divider(color: theme.border, height: 1),
-                SwitchListTile.adaptive(
-                  value: ThemeManager.instance.isIconChangeEnabled,
-                  activeThumbColor: theme.onAccent,
-                  activeTrackColor: theme.accent.withAlpha(120),
-                  inactiveThumbColor: theme.textDisabled,
-                  inactiveTrackColor: theme.surface,
-                  title: Text(
-                    'Change App Icon with Theme',
-                    style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    'Dynamically update launcher icon to match selected world',
-                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
-                  ),
-                  onChanged: (val) {
-                    if (val) {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          backgroundColor: theme.surfaceRaised,
-                          title: Text('Dynamic App Icon', style: TextStyle(color: theme.textPrimary)),
-                          content: Text(
-                            'Note: Switching launcher icons uses Android component aliases. On some launchers, the change may take a few seconds or reset home screen placement.',
-                            style: TextStyle(color: theme.textSecondary, fontSize: 13),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(ctx).pop(),
-                              child: Text('Cancel', style: TextStyle(color: theme.textSecondary)),
-                            ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: theme.accent, foregroundColor: theme.onAccent),
-                              onPressed: () {
-                                Navigator.of(ctx).pop();
-                                ThemeManager.instance.setIconChangeEnabled(
-                                  true,
-                                  onSavePref: (k, v) => controller.setSetting(k, v),
-                                );
-                              },
-                              child: const Text('Enable'),
-                            ),
-                          ],
-                        ),
-                      );
-                    } else {
-                      ThemeManager.instance.setIconChangeEnabled(
-                        false,
-                        onSavePref: (k, v) => controller.setSetting(k, v),
-                      );
-                    }
+                    controller.setReduceMotion(val);
+                    setState(() {});
                   },
                 ),
               ],

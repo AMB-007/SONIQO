@@ -229,30 +229,17 @@ class MainActivity : AudioServiceActivity() {
             }
         }
 
-        val THEME_CHANNEL = "com.soniqo.theme/launcher_icon"
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, THEME_CHANNEL).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "setLauncherIcon" -> {
-                    val themeId = call.argument<String>("themeId") ?: "default"
-                    val success = switchLauncherIcon(themeId)
-                    result.success(success)
-                }
-                else -> result.notImplemented()
-            }
-        }
-
         val WIDGET_CHANNEL = "com.soniqo.widget"
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "updateWidget" -> {
-                    val title = call.argument<String>("title") ?: "SONIQO Hi-Fi"
+                    val title = call.argument<String>("title") ?: "SONIQO"
                     val artist = call.argument<String>("artist") ?: "Offline Music Player"
                     val isPlaying = call.argument<Boolean>("isPlaying") ?: false
-                    val accentHex = call.argument<String>("accentHex") ?: "#D4AF6A"
-                    val bgHex = call.argument<String>("bgHex") ?: "#141416"
-                    val textHex = call.argument<String>("textHex") ?: "#F4EFE6"
+                    val accentHex = call.argument<String>("accentHex") ?: "#FFFFFF"
+                    val bgHex = call.argument<String>("bgHex") ?: "#000000"
+                    val textHex = call.argument<String>("textHex") ?: "#FFFFFF"
                     val artworkPath = call.argument<String>("artworkPath")
-                    val themeName = call.argument<String>("themeName") ?: "Obsidian Gold"
 
                     SoniqoWidgetUpdater.title = title
                     SoniqoWidgetUpdater.artist = artist
@@ -263,7 +250,6 @@ class MainActivity : AudioServiceActivity() {
                         SoniqoWidgetUpdater.textColor = android.graphics.Color.parseColor(textHex)
                     } catch (_: Exception) {}
                     SoniqoWidgetUpdater.artworkPath = artworkPath
-                    SoniqoWidgetUpdater.themeName = themeName
                     SoniqoWidgetUpdater.updateAll(this@MainActivity)
                     result.success(true)
                 }
@@ -310,43 +296,6 @@ class MainActivity : AudioServiceActivity() {
                 }
                 else -> result.notImplemented()
             }
-        }
-    }
-
-    private fun switchLauncherIcon(themeId: String): Boolean {
-        try {
-            val pm = packageManager
-            val pkg = packageName
-            val aliases = mapOf(
-                "default" to "$pkg.MainActivity",
-                "obsidian_gold" to "$pkg.MainActivityObsidianGold",
-                "midnight_jazz" to "$pkg.MainActivityMidnightJazz",
-                "nordic_frost" to "$pkg.MainActivityNordicFrost",
-                "deep_ocean" to "$pkg.MainActivityDeepOcean",
-                "synthwave_80s" to "$pkg.MainActivitySynthwave80s",
-                "vintage_lofi" to "$pkg.MainActivityVintageLofi",
-                "bloodmoon_horror" to "$pkg.MainActivityBloodmoonHorror",
-                "matrix_hacker" to "$pkg.MainActivityMatrixHacker",
-                "sweetheart_romance" to "$pkg.MainActivitySweetheartRomance"
-            )
-
-            val targetAlias = aliases[themeId] ?: "$pkg.MainActivity"
-
-            for ((_, className) in aliases) {
-                val state = if (className == targetAlias) {
-                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                } else {
-                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                }
-                pm.setComponentEnabledSetting(
-                    android.content.ComponentName(pkg, className),
-                    state,
-                    android.content.pm.PackageManager.DONT_KILL_APP
-                )
-            }
-            return true
-        } catch (_: Exception) {
-            return false
         }
     }
 

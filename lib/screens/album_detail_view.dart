@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/song.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
-import '../theme/theme_pack.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
-import '../widgets/tilt_sheen_layer.dart';
 import 'song_tag_editor_view.dart';
 
 /// Editorial Liner-Note Album experience displaying gatefold sleeve art,
@@ -137,29 +136,20 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
                         ),
                       ),
 
-                      // Front Jacket with Spine Highlight
-                      TiltSheenLayer(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          width: 125,
-                          height: 125,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [
-                              BoxShadow(
-                                color: theme.background.withValues(alpha: 0.5),
-                                blurRadius: 16,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: PremiumArtwork(
-                            artworkPath: repArt,
-                            artworkBytes: repBytes,
-                            size: 125,
-                            borderRadius: 12,
-                            fallbackIcon: Icons.album_rounded,
-                          ),
+                      // Front Jacket Square Artwork
+                      Container(
+                        width: 125,
+                        height: 125,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.zero,
+                          border: Border.all(color: theme.border, width: 1.0),
+                        ),
+                        child: PremiumArtwork(
+                          artworkPath: repArt,
+                          artworkBytes: repBytes,
+                          size: 125,
+                          borderRadius: 0,
+                          fallbackIcon: Icons.album_rounded,
                         ),
                       ),
                     ],

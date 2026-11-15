@@ -13,14 +13,13 @@ import android.widget.RemoteViews
 import java.io.File
 
 object SoniqoWidgetUpdater {
-    var title: String = "SONIQO Hi-Fi"
+    var title: String = "SONIQO"
     var artist: String = "Offline Music Player"
     var isPlaying: Boolean = false
-    var accentColor: Int = Color.parseColor("#D4AF6A")
-    var backgroundColor: Int = Color.parseColor("#141416")
-    var textColor: Int = Color.parseColor("#F4EFE6")
+    var accentColor: Int = Color.parseColor("#FFFFFF")
+    var backgroundColor: Int = Color.parseColor("#000000")
+    var textColor: Int = Color.parseColor("#FFFFFF")
     var artworkPath: String? = null
-    var themeName: String = "Obsidian Gold"
 
     fun updateAll(context: Context) {
         val appWidgetManager = AppWidgetManager.getInstance(context)
@@ -74,7 +73,7 @@ object SoniqoWidgetUpdater {
     fun updateTurntableWidget(context: Context, manager: AppWidgetManager, widgetId: Int) {
         val views = RemoteViews(context.packageName, R.layout.widget_turntable)
 
-        views.setTextViewText(R.id.widget_turntable_badge, "SONIQO • ${themeName.uppercase()}")
+        views.setTextViewText(R.id.widget_turntable_badge, "SONIQO • MONO")
         views.setTextColor(R.id.widget_turntable_badge, accentColor)
         views.setTextViewText(R.id.widget_turntable_title, title)
         views.setTextViewText(R.id.widget_turntable_artist, artist)

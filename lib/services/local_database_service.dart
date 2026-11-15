@@ -76,6 +76,7 @@ class LocalDatabaseService {
         await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_play_count ON songs (play_count DESC);');
         await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_norm_path ON songs (normalized_path);');
         await _purgeDemoRecords(db);
+        await _purgeLegacyThemeSettings(db);
       },
     );
   }
@@ -207,6 +208,26 @@ class LocalDatabaseService {
       await db.delete('app_settings', where: "key = 'last_played_song_id' AND value LIKE 'demo_%'");
     } catch (e) {
       debugPrint('[LocalDB] _purgeDemoRecords notice: $e');
+    }
+  }
+
+  /// Purges legacy multi-theme preference keys and cached hero/shader settings.
+  static Future<void> _purgeLegacyThemeSettings(Database db) async {
+    try {
+      await db.delete('app_settings',
+          where: "key LIKE 'soniqo_%theme%' OR key LIKE 'soniqo_%skin%' OR key LIKE 'soniqo_%effects%' OR key LIKE 'soniqo_%icon%' OR key LIKE 'soniqo_%night%'");
+    } catch (e) {
+      debugPrint('[LocalDB] _purgeLegacyThemeSettings notice: $e');
+    }
+  }
+
+  /// Public entry point to ensure legacy theme keys are purged from user databases.
+  Future<void> purgeLegacyThemeSettings() async {
+    try {
+      final db = await database;
+      await _purgeLegacyThemeSettings(db);
+    } catch (e) {
+      debugPrint('[LocalDB] purgeLegacyThemeSettings notice: $e');
     }
   }
 

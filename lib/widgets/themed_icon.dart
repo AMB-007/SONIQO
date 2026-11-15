@@ -1,6 +1,5 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../theme/theme_manager.dart';
+import '../theme/app_theme.dart';
 
 /// Semantic token representing standard player and navigation iconography.
 enum SoniqoIcon {
@@ -38,10 +37,8 @@ enum SoniqoIcon {
   mood,
 }
 
-/// Unified, theme-reactive icon component.
-/// In Full Skin Level mode (SkinLevel.fullWorld), renders bespoke vector silhouette symbol packs
-/// procedurally drawn in code for each of the 10 themed worlds.
-/// In Minimal Skin Level mode (SkinLevel.minimal), cleanly falls back to clean, linear Material icons.
+/// Unified 1.5px monoline vector icon component for SONIQO MONO.
+/// Features sharp geometry, consistent 1.5px hairline strokes, and zero decorative glow.
 class ThemedIcon extends StatelessWidget {
   final SoniqoIcon icon;
   final double size;
@@ -58,98 +55,30 @@ class ThemedIcon extends StatelessWidget {
     this.semanticLabel,
   });
 
-  bool _hasCustomVectorSymbol(SoniqoIcon icon) {
-    switch (icon) {
-      case SoniqoIcon.play:
-      case SoniqoIcon.pause:
-      case SoniqoIcon.playCircle:
-      case SoniqoIcon.pauseCircle:
-      case SoniqoIcon.next:
-      case SoniqoIcon.previous:
-      case SoniqoIcon.shuffle:
-      case SoniqoIcon.repeat:
-      case SoniqoIcon.repeatOne:
-      case SoniqoIcon.favorite:
-      case SoniqoIcon.favoriteFilled:
-      case SoniqoIcon.equalizer:
-        return true;
-      default:
-        return false;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final pack = ThemeManager.instance.activePack;
-    final skinLevel = ThemeManager.instance.skinLevel;
-    final iconConfig = pack.iconStyle;
-    final resolvedColor = color ?? context.soniqo.textPrimary;
-    final shouldGlow = glow ?? (iconConfig.glowStrength > 0.0);
+    final theme = context.soniqo;
+    final resolvedColor = color ?? theme.textPrimary;
 
     Widget iconWidget;
-
-    // 1. Full Skin Level: Bespoke procedural vector symbol silhouette pack per theme
-    if (skinLevel == SkinLevel.fullWorld && _hasCustomVectorSymbol(icon)) {
+    if (_hasCustomVector(icon)) {
       iconWidget = SizedBox(
         width: size,
         height: size,
         child: CustomPaint(
           size: Size(size, size),
-          painter: _ThemedSymbolPainter(
+          painter: _MonoVectorIconPainter(
             icon: icon,
-            themeId: pack.id,
             color: resolvedColor,
+            strokeWidth: 1.5,
           ),
         ),
       );
-    }
-    // 2. Matrix Hacker pixelated terminal typography
-    else if (iconConfig.isPixelated && _resolvePixelGlyph(icon) != null) {
-      final pixelText = _resolvePixelGlyph(icon)!;
-      iconWidget = Text(
-        pixelText,
-        style: TextStyle(
-          fontFamily: 'JetBrains Mono',
-          color: resolvedColor,
-          fontSize: size * 0.82,
-          fontWeight: FontWeight.w700,
-          height: 1.0,
-        ),
-      );
-    }
-    // 3. Minimal Skin Level / Fallback: Clean minimalist linear Material icons
-    else {
+    } else {
       iconWidget = Icon(
-        _resolveIconData(icon, iconConfig.cornerRounding),
+        _resolveFallbackIcon(icon),
         size: size,
         color: resolvedColor,
-      );
-    }
-
-    // 80s Synthwave forward slant skew
-    if (iconConfig.skewAngle != 0.0) {
-      final rad = -iconConfig.skewAngle * (math.pi / 180.0);
-      iconWidget = Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.skewX(rad),
-        child: iconWidget,
-      );
-    }
-
-    // Neon glow halo
-    if (shouldGlow && iconConfig.glowStrength > 0.0) {
-      iconWidget = Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: pack.accent.withValues(alpha: (iconConfig.glowStrength * 0.45).clamp(0.0, 0.6)),
-              blurRadius: iconConfig.glowStrength * 12.0,
-              spreadRadius: 1.0,
-            ),
-          ],
-        ),
-        child: iconWidget,
       );
     }
 
@@ -163,96 +92,84 @@ class ThemedIcon extends StatelessWidget {
     return iconWidget;
   }
 
-  String? _resolvePixelGlyph(SoniqoIcon icon) {
+  bool _hasCustomVector(SoniqoIcon icon) {
     switch (icon) {
-      case SoniqoIcon.close:
-        return '✕';
-      case SoniqoIcon.check:
-        return '✓';
+      case SoniqoIcon.play:
+      case SoniqoIcon.pause:
+      case SoniqoIcon.playCircle:
+      case SoniqoIcon.pauseCircle:
+      case SoniqoIcon.next:
+      case SoniqoIcon.previous:
+      case SoniqoIcon.shuffle:
+      case SoniqoIcon.repeat:
+      case SoniqoIcon.repeatOne:
+      case SoniqoIcon.favorite:
+      case SoniqoIcon.favoriteFilled:
+      case SoniqoIcon.equalizer:
+      case SoniqoIcon.playlist:
+        return true;
       default:
-        return null;
+        return false;
     }
   }
 
-  IconData _resolveIconData(SoniqoIcon icon, double cornerRounding) {
-    final isSharp = cornerRounding <= 1.0;
-
+  IconData _resolveFallbackIcon(SoniqoIcon icon) {
     switch (icon) {
       case SoniqoIcon.home:
-        return isSharp ? Icons.home : Icons.home_rounded;
-      case SoniqoIcon.play:
-        return isSharp ? Icons.play_arrow : Icons.play_arrow_rounded;
-      case SoniqoIcon.pause:
-        return isSharp ? Icons.pause : Icons.pause_rounded;
-      case SoniqoIcon.playCircle:
-        return isSharp ? Icons.play_circle_filled : Icons.play_circle_filled_rounded;
-      case SoniqoIcon.pauseCircle:
-        return isSharp ? Icons.pause_circle_filled : Icons.pause_circle_filled_rounded;
-      case SoniqoIcon.next:
-        return isSharp ? Icons.skip_next : Icons.skip_next_rounded;
-      case SoniqoIcon.previous:
-        return isSharp ? Icons.skip_previous : Icons.skip_previous_rounded;
-      case SoniqoIcon.shuffle:
-        return isSharp ? Icons.shuffle : Icons.shuffle_rounded;
-      case SoniqoIcon.repeat:
-        return isSharp ? Icons.repeat : Icons.repeat_rounded;
-      case SoniqoIcon.repeatOne:
-        return isSharp ? Icons.repeat_one : Icons.repeat_one_rounded;
-      case SoniqoIcon.favorite:
-        return isSharp ? Icons.favorite_border : Icons.favorite_border_rounded;
-      case SoniqoIcon.favoriteFilled:
-        return isSharp ? Icons.favorite : Icons.favorite_rounded;
-      case SoniqoIcon.equalizer:
-        return isSharp ? Icons.equalizer : Icons.equalizer_rounded;
-      case SoniqoIcon.settings:
-        return isSharp ? Icons.tune : Icons.tune_rounded;
+        return Icons.home_outlined;
       case SoniqoIcon.library:
-        return isSharp ? Icons.library_music : Icons.library_music_rounded;
+        return Icons.library_music_outlined;
       case SoniqoIcon.search:
-        return isSharp ? Icons.search : Icons.search_rounded;
-      case SoniqoIcon.playlist:
-        return isSharp ? Icons.queue_music : Icons.queue_music_rounded;
+        return Icons.search;
       case SoniqoIcon.album:
-        return isSharp ? Icons.album : Icons.album_rounded;
+        return Icons.album_outlined;
       case SoniqoIcon.artist:
-        return isSharp ? Icons.person : Icons.person_rounded;
+        return Icons.person_outline;
       case SoniqoIcon.folder:
-        return isSharp ? Icons.folder : Icons.folder_rounded;
+        return Icons.folder_outlined;
+      case SoniqoIcon.settings:
+        return Icons.tune;
       case SoniqoIcon.sleepTimer:
-        return isSharp ? Icons.bedtime : Icons.bedtime_rounded;
+        return Icons.bedtime_outlined;
       case SoniqoIcon.volume:
-        return isSharp ? Icons.volume_up : Icons.volume_up_rounded;
+        return Icons.volume_up_outlined;
       case SoniqoIcon.share:
-        return isSharp ? Icons.share : Icons.share_rounded;
+        return Icons.share_outlined;
       case SoniqoIcon.more:
-        return isSharp ? Icons.more_vert : Icons.more_vert_rounded;
+        return Icons.more_vert;
       case SoniqoIcon.back:
-        return isSharp ? Icons.arrow_back : Icons.arrow_back_rounded;
+        return Icons.arrow_back;
       case SoniqoIcon.close:
-        return isSharp ? Icons.close : Icons.close_rounded;
+        return Icons.close;
       case SoniqoIcon.check:
-        return isSharp ? Icons.check : Icons.check_rounded;
+        return Icons.check;
       case SoniqoIcon.speaker:
-        return isSharp ? Icons.speaker : Icons.speaker_rounded;
+        return Icons.speaker_outlined;
       case SoniqoIcon.wired:
-        return isSharp ? Icons.headphones : Icons.headphones_rounded;
+        return Icons.headphones_outlined;
       case SoniqoIcon.bluetooth:
-        return isSharp ? Icons.bluetooth_audio : Icons.bluetooth_audio_rounded;
+        return Icons.bluetooth_audio;
       case SoniqoIcon.importMusic:
-        return isSharp ? Icons.drive_folder_upload : Icons.drive_folder_upload_rounded;
+        return Icons.drive_folder_upload_outlined;
       case SoniqoIcon.mood:
-        return isSharp ? Icons.auto_awesome : Icons.auto_awesome_rounded;
+        return Icons.auto_awesome;
+      default:
+        return Icons.circle;
     }
   }
 }
 
-/// An accessible button wrapping [ThemedIcon] ensuring at least a 48x48dp touch target.
+typedef MonoIcon = ThemedIcon;
+
+/// Accessible button wrapping [ThemedIcon] ensuring at least a 48x48dp touch target.
 class ThemedIconButton extends StatelessWidget {
   final SoniqoIcon icon;
   final VoidCallback? onPressed;
   final double size;
   final Color? color;
   final String? tooltip;
+  final bool isSelected;
+  final bool showIndicatorDot;
 
   const ThemedIconButton({
     super.key,
@@ -261,441 +178,265 @@ class ThemedIconButton extends StatelessWidget {
     this.size = 22.0,
     this.color,
     this.tooltip,
+    this.isSelected = false,
+    this.showIndicatorDot = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      icon: ThemedIcon(
-        icon: icon,
-        size: size,
-        color: color,
-        semanticLabel: tooltip,
+    final theme = context.soniqo;
+    final resolvedColor = color ?? (isSelected ? theme.inverse : theme.textSecondary);
+
+    return InkWell(
+      onTap: onPressed,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: theme.inverse.withAlpha(25),
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ThemedIcon(
+              icon: icon,
+              size: size,
+              color: resolvedColor,
+              semanticLabel: tooltip,
+            ),
+            if (showIndicatorDot && isSelected) ...[
+              const SizedBox(height: 3),
+              Container(
+                width: 3,
+                height: 3,
+                color: resolvedColor,
+              ),
+            ],
+          ],
+        ),
       ),
-      tooltip: tooltip,
-      onPressed: onPressed,
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      padding: EdgeInsets.zero,
     );
   }
 }
 
-/// Procedural vector symbol silhouette renderer for 10 themed worlds.
-class _ThemedSymbolPainter extends CustomPainter {
+/// Original 1.5px monoline vector icon painter for transport & key controls.
+class _MonoVectorIconPainter extends CustomPainter {
   final SoniqoIcon icon;
-  final String themeId;
   final Color color;
+  final double strokeWidth;
 
-  _ThemedSymbolPainter({
+  _MonoVectorIconPainter({
     required this.icon,
-    required this.themeId,
     required this.color,
+    required this.strokeWidth,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    final strokePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter;
+
     final fillPaint = Paint()
       ..color = color
       ..style = PaintingStyle.fill;
 
-    final strokePaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (size.width * 0.08).clamp(1.4, 2.8)
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+    final w = size.width;
+    final h = size.height;
 
     switch (icon) {
       case SoniqoIcon.play:
-      case SoniqoIcon.playCircle:
-        _paintThemedPlay(canvas, size, fillPaint, strokePaint);
-        break;
-      case SoniqoIcon.pause:
-      case SoniqoIcon.pauseCircle:
-        _paintThemedPause(canvas, size, fillPaint);
-        break;
-      case SoniqoIcon.next:
-        _paintThemedNext(canvas, size, fillPaint);
-        break;
-      case SoniqoIcon.previous:
-        _paintThemedPrevious(canvas, size, fillPaint);
-        break;
-      case SoniqoIcon.shuffle:
-        _paintThemedShuffle(canvas, size, strokePaint);
-        break;
-      case SoniqoIcon.repeat:
-      case SoniqoIcon.repeatOne:
-        _paintThemedRepeat(canvas, size, strokePaint, isOne: icon == SoniqoIcon.repeatOne);
-        break;
-      case SoniqoIcon.favorite:
-        _paintThemedFavorite(canvas, size, strokePaint, isFilled: false);
-        break;
-      case SoniqoIcon.favoriteFilled:
-        _paintThemedFavorite(canvas, size, fillPaint, isFilled: true);
-        break;
-      case SoniqoIcon.equalizer:
-        _paintThemedEqualizer(canvas, size, fillPaint);
-        break;
-      default:
-        break;
-    }
-  }
-
-  void _paintThemedPlay(Canvas canvas, Size size, Paint fillPaint, Paint strokePaint) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path();
-
-    switch (themeId) {
-      case 'obsidian_gold':
-        // Beveled precision gold wedge
-        path.moveTo(w * 0.28, h * 0.18);
-        path.lineTo(w * 0.78, h * 0.50);
-        path.lineTo(w * 0.28, h * 0.82);
-        path.lineTo(w * 0.22, h * 0.74);
-        path.lineTo(w * 0.22, h * 0.26);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'midnight_jazz':
-        // Brass trumpet-bell acoustic curve
-        path.moveTo(w * 0.25, h * 0.20);
-        path.quadraticBezierTo(w * 0.46, h * 0.36, w * 0.78, h * 0.50);
-        path.quadraticBezierTo(w * 0.46, h * 0.64, w * 0.25, h * 0.80);
-        path.quadraticBezierTo(w * 0.30, h * 0.50, w * 0.25, h * 0.20);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'nordic_frost':
-        // 60-degree crystalline prism shard
-        path.moveTo(w * 0.26, h * 0.16);
-        path.lineTo(w * 0.82, h * 0.50);
-        path.lineTo(w * 0.26, h * 0.84);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'deep_ocean':
-        // Fluid hydrodynamic manta fin wedge
-        path.moveTo(w * 0.24, h * 0.18);
-        path.cubicTo(w * 0.44, h * 0.32, w * 0.66, h * 0.44, w * 0.80, h * 0.50);
-        path.cubicTo(w * 0.66, h * 0.56, w * 0.44, h * 0.68, w * 0.24, h * 0.82);
-        path.quadraticBezierTo(w * 0.32, h * 0.50, w * 0.24, h * 0.18);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'synthwave_80s':
-        // Neon wireframe triangle
-        path.moveTo(w * 0.30, h * 0.20);
-        path.lineTo(w * 0.80, h * 0.50);
-        path.lineTo(w * 0.22, h * 0.80);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'vintage_lofi':
-        // Chunky blunt cassette tape play block
-        path.moveTo(w * 0.24, h * 0.22);
-        path.lineTo(w * 0.72, h * 0.47);
-        path.lineTo(w * 0.72, h * 0.53);
-        path.lineTo(w * 0.24, h * 0.78);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'bloodmoon_horror':
-        // Gothic dagger thorn
-        path.moveTo(w * 0.20, h * 0.20);
-        path.lineTo(w * 0.86, h * 0.50);
-        path.lineTo(w * 0.20, h * 0.80);
-        path.lineTo(w * 0.30, h * 0.50);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'sweetheart_romance':
-        // Soft rose petal play curve
-        path.moveTo(w * 0.26, h * 0.20);
-        path.quadraticBezierTo(w * 0.52, h * 0.28, w * 0.76, h * 0.50);
-        path.quadraticBezierTo(w * 0.52, h * 0.72, w * 0.26, h * 0.80);
-        path.quadraticBezierTo(w * 0.22, h * 0.50, w * 0.26, h * 0.20);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-
-      case 'platinum_aurora':
-      default:
-        // Liquid aerodynamic mercury capsule wedge
-        path.moveTo(w * 0.28, h * 0.20);
-        path.cubicTo(w * 0.50, h * 0.32, w * 0.70, h * 0.42, w * 0.80, h * 0.50);
-        path.cubicTo(w * 0.70, h * 0.58, w * 0.50, h * 0.68, w * 0.28, h * 0.80);
-        path.cubicTo(w * 0.22, h * 0.65, w * 0.22, h * 0.35, w * 0.28, h * 0.20);
-        path.close();
-        canvas.drawPath(path, fillPaint);
-        break;
-    }
-  }
-
-  void _paintThemedPause(Canvas canvas, Size size, Paint fillPaint) {
-    final w = size.width;
-    final h = size.height;
-
-    switch (themeId) {
-      case 'obsidian_gold':
-        // Twin beveled golden pillars
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.24, h * 0.20, w * 0.18, h * 0.60), const Radius.circular(2)),
-          fillPaint,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.58, h * 0.20, w * 0.18, h * 0.60), const Radius.circular(2)),
-          fillPaint,
-        );
-        break;
-
-      case 'nordic_frost':
-        // Twin crystalline icicles tapering downward
-        final p1 = Path()
-          ..moveTo(w * 0.24, h * 0.20)
-          ..lineTo(w * 0.40, h * 0.20)
-          ..lineTo(w * 0.34, h * 0.80)
+        // Sharp equilateral triangle
+        final path = Path()
+          ..moveTo(w * 0.28, h * 0.20)
+          ..lineTo(w * 0.78, h * 0.50)
           ..lineTo(w * 0.28, h * 0.80)
           ..close();
-        final p2 = Path()
-          ..moveTo(w * 0.60, h * 0.20)
-          ..lineTo(w * 0.76, h * 0.20)
-          ..lineTo(w * 0.70, h * 0.80)
-          ..lineTo(w * 0.64, h * 0.80)
-          ..close();
-        canvas.drawPath(p1, fillPaint);
-        canvas.drawPath(p2, fillPaint);
+        canvas.drawPath(path, fillPaint);
         break;
 
-      case 'bloodmoon_horror':
-        // Twin gothic monolith spires with pointed tops
-        final sp1 = Path()
-          ..moveTo(w * 0.32, h * 0.16)
-          ..lineTo(w * 0.40, h * 0.24)
-          ..lineTo(w * 0.40, h * 0.80)
-          ..lineTo(w * 0.24, h * 0.80)
-          ..lineTo(w * 0.24, h * 0.24)
-          ..close();
-        final sp2 = Path()
-          ..moveTo(w * 0.68, h * 0.16)
-          ..lineTo(w * 0.76, h * 0.24)
-          ..lineTo(w * 0.76, h * 0.80)
-          ..lineTo(w * 0.60, h * 0.80)
-          ..lineTo(w * 0.60, h * 0.24)
-          ..close();
-        canvas.drawPath(sp1, fillPaint);
-        canvas.drawPath(sp2, fillPaint);
+      case SoniqoIcon.pause:
+        // Dual 1.5px vertical bars
+        final barW = (w * 0.16).clamp(2.0, 4.0);
+        canvas.drawRect(Rect.fromLTWH(w * 0.28, h * 0.20, barW, h * 0.60), fillPaint);
+        canvas.drawRect(Rect.fromLTWH(w * 0.56, h * 0.20, barW, h * 0.60), fillPaint);
         break;
 
-      case 'sweetheart_romance':
-      case 'platinum_aurora':
-      case 'deep_ocean':
+      case SoniqoIcon.playCircle:
+        // Circular play button (the only circle)
+        canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, strokePaint);
+        final playPath = Path()
+          ..moveTo(w * 0.40, h * 0.32)
+          ..lineTo(w * 0.70, h * 0.50)
+          ..lineTo(w * 0.40, h * 0.68)
+          ..close();
+        canvas.drawPath(playPath, fillPaint);
+        break;
+
+      case SoniqoIcon.pauseCircle:
+        canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, strokePaint);
+        final barW = (w * 0.12).clamp(2.0, 3.5);
+        canvas.drawRect(Rect.fromLTWH(w * 0.38, h * 0.32, barW, h * 0.36), fillPaint);
+        canvas.drawRect(Rect.fromLTWH(w * 0.52, h * 0.32, barW, h * 0.36), fillPaint);
+        break;
+
+      case SoniqoIcon.next:
+        // Skip right: triangle + end bar
+        final path = Path()
+          ..moveTo(w * 0.22, h * 0.22)
+          ..lineTo(w * 0.62, h * 0.50)
+          ..lineTo(w * 0.22, h * 0.78)
+          ..close();
+        canvas.drawPath(path, fillPaint);
+        canvas.drawRect(Rect.fromLTWH(w * 0.68, h * 0.22, 2.0, h * 0.56), fillPaint);
+        break;
+
+      case SoniqoIcon.previous:
+        // Skip left: start bar + triangle
+        canvas.drawRect(Rect.fromLTWH(w * 0.24, h * 0.22, 2.0, h * 0.56), fillPaint);
+        final path = Path()
+          ..moveTo(w * 0.78, h * 0.22)
+          ..lineTo(w * 0.38, h * 0.50)
+          ..lineTo(w * 0.78, h * 0.78)
+          ..close();
+        canvas.drawPath(path, fillPaint);
+        break;
+
+      case SoniqoIcon.shuffle:
+        // Crossing arrows (monoline 1.5px)
+        final path1 = Path()
+          ..moveTo(w * 0.18, h * 0.28)
+          ..lineTo(w * 0.42, h * 0.28)
+          ..lineTo(w * 0.62, h * 0.72)
+          ..lineTo(w * 0.82, h * 0.72);
+        canvas.drawPath(path1, strokePaint);
+
+        // Arrow head 1
+        canvas.drawLine(Offset(w * 0.72, h * 0.60), Offset(w * 0.82, h * 0.72), strokePaint);
+        canvas.drawLine(Offset(w * 0.72, h * 0.84), Offset(w * 0.82, h * 0.72), strokePaint);
+
+        final path2 = Path()
+          ..moveTo(w * 0.18, h * 0.72)
+          ..lineTo(w * 0.42, h * 0.72)
+          ..lineTo(w * 0.49, h * 0.56);
+        canvas.drawPath(path2, strokePaint);
+
+        final path3 = Path()
+          ..moveTo(w * 0.55, h * 0.44)
+          ..lineTo(w * 0.62, h * 0.28)
+          ..lineTo(w * 0.82, h * 0.28);
+        canvas.drawPath(path3, strokePaint);
+
+        // Arrow head 2
+        canvas.drawLine(Offset(w * 0.72, h * 0.16), Offset(w * 0.82, h * 0.28), strokePaint);
+        canvas.drawLine(Offset(w * 0.72, h * 0.40), Offset(w * 0.82, h * 0.28), strokePaint);
+        break;
+
+      case SoniqoIcon.repeat:
+      case SoniqoIcon.repeatOne:
+        // Looped rectangle arrows
+        final loopPath = Path()
+          ..moveTo(w * 0.22, h * 0.46)
+          ..lineTo(w * 0.22, h * 0.30)
+          ..lineTo(w * 0.78, h * 0.30)
+          ..lineTo(w * 0.78, h * 0.44);
+        canvas.drawPath(loopPath, strokePaint);
+
+        // Arrow top-right
+        canvas.drawLine(Offset(w * 0.68, h * 0.38), Offset(w * 0.78, h * 0.46), strokePaint);
+        canvas.drawLine(Offset(w * 0.88, h * 0.38), Offset(w * 0.78, h * 0.46), strokePaint);
+
+        final loopPathBottom = Path()
+          ..moveTo(w * 0.78, h * 0.54)
+          ..lineTo(w * 0.78, h * 0.70)
+          ..lineTo(w * 0.22, h * 0.70)
+          ..lineTo(w * 0.22, h * 0.56);
+        canvas.drawPath(loopPathBottom, strokePaint);
+
+        // Arrow bottom-left
+        canvas.drawLine(Offset(w * 0.12, h * 0.62), Offset(w * 0.22, h * 0.54), strokePaint);
+        canvas.drawLine(Offset(w * 0.32, h * 0.62), Offset(w * 0.22, h * 0.54), strokePaint);
+
+        if (icon == SoniqoIcon.repeatOne) {
+          // Tabular "1" badge in center
+          final textPainter = TextPainter(
+            text: TextSpan(
+              text: '1',
+              style: TextStyle(
+                fontFamily: AppTypography.monoFont,
+                fontSize: size.width * 0.42,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          textPainter.paint(
+            canvas,
+            Offset((w - textPainter.width) / 2, (h - textPainter.height) / 2),
+          );
+        }
+        break;
+
+      case SoniqoIcon.favorite:
+        // Monoline 1.5px heart outline
+        final path = Path()
+          ..moveTo(w * 0.50, h * 0.80)
+          ..cubicTo(w * 0.15, h * 0.52, 0.05, h * 0.32, 0.05, h * 0.22)
+          ..cubicTo(0.05, h * 0.08, w * 0.20, 0.04, w * 0.35, 0.04)
+          ..cubicTo(w * 0.43, 0.04, w * 0.48, h * 0.10, w * 0.50, h * 0.16)
+          ..cubicTo(w * 0.52, h * 0.10, w * 0.57, 0.04, w * 0.65, 0.04)
+          ..cubicTo(w * 0.80, 0.04, w * 0.95, h * 0.08, w * 0.95, h * 0.22)
+          ..cubicTo(w * 0.95, h * 0.32, w * 0.85, h * 0.52, w * 0.50, h * 0.80)
+          ..close();
+        canvas.drawPath(path, strokePaint);
+        break;
+
+      case SoniqoIcon.favoriteFilled:
+        // Inverted solid filled heart
+        final path = Path()
+          ..moveTo(w * 0.50, h * 0.80)
+          ..cubicTo(w * 0.15, h * 0.52, 0.05, h * 0.32, 0.05, h * 0.22)
+          ..cubicTo(0.05, h * 0.08, w * 0.20, 0.04, w * 0.35, 0.04)
+          ..cubicTo(w * 0.43, 0.04, w * 0.48, h * 0.10, w * 0.50, h * 0.16)
+          ..cubicTo(w * 0.52, h * 0.10, w * 0.57, 0.04, w * 0.65, 0.04)
+          ..cubicTo(w * 0.80, 0.04, w * 0.95, h * 0.08, w * 0.95, h * 0.22)
+          ..cubicTo(w * 0.95, h * 0.32, w * 0.85, h * 0.52, w * 0.50, h * 0.80)
+          ..close();
+        canvas.drawPath(path, fillPaint);
+        break;
+
+      case SoniqoIcon.equalizer:
+        // 3 vertical slider tracks with square indicator thumbs
+        canvas.drawLine(Offset(w * 0.25, h * 0.20), Offset(w * 0.25, h * 0.80), strokePaint);
+        canvas.drawRect(Rect.fromCenter(center: Offset(w * 0.25, h * 0.40), width: 6, height: 4), fillPaint);
+
+        canvas.drawLine(Offset(w * 0.50, h * 0.20), Offset(w * 0.50, h * 0.80), strokePaint);
+        canvas.drawRect(Rect.fromCenter(center: Offset(w * 0.50, h * 0.60), width: 6, height: 4), fillPaint);
+
+        canvas.drawLine(Offset(w * 0.75, h * 0.20), Offset(w * 0.75, h * 0.80), strokePaint);
+        canvas.drawRect(Rect.fromCenter(center: Offset(w * 0.75, h * 0.32), width: 6, height: 4), fillPaint);
+        break;
+
+      case SoniqoIcon.playlist:
+        // 3 horizontal hairline rows with note glyph
+        canvas.drawLine(Offset(w * 0.18, h * 0.30), Offset(w * 0.60, h * 0.30), strokePaint);
+        canvas.drawLine(Offset(w * 0.18, h * 0.50), Offset(w * 0.60, h * 0.50), strokePaint);
+        canvas.drawLine(Offset(w * 0.18, h * 0.70), Offset(w * 0.48, h * 0.70), strokePaint);
+        // Note flag
+        canvas.drawLine(Offset(w * 0.76, h * 0.70), Offset(w * 0.76, h * 0.42), strokePaint);
+        canvas.drawRect(Rect.fromLTWH(w * 0.66, h * 0.64, 5, 4), fillPaint);
+        canvas.drawLine(Offset(w * 0.76, h * 0.42), Offset(w * 0.86, h * 0.38), strokePaint);
+        break;
+
       default:
-        // Soft rounded capsule bars
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.25, h * 0.20, w * 0.17, h * 0.60), Radius.circular(w * 0.08)),
-          fillPaint,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.58, h * 0.20, w * 0.17, h * 0.60), Radius.circular(w * 0.08)),
-          fillPaint,
-        );
         break;
     }
-  }
-
-  void _paintThemedNext(Canvas canvas, Size size, Paint fillPaint) {
-    final w = size.width;
-    final h = size.height;
-
-    // Themed play wedge + stop bar
-    final p = Path()
-      ..moveTo(w * 0.20, h * 0.22)
-      ..lineTo(w * 0.56, h * 0.50)
-      ..lineTo(w * 0.20, h * 0.78)
-      ..close();
-    canvas.drawPath(p, fillPaint);
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.66, h * 0.22, w * 0.14, h * 0.56), const Radius.circular(2)),
-      fillPaint,
-    );
-  }
-
-  void _paintThemedPrevious(Canvas canvas, Size size, Paint fillPaint) {
-    final w = size.width;
-    final h = size.height;
-
-    // Stop bar + reversed themed play wedge
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.20, h * 0.22, w * 0.14, h * 0.56), const Radius.circular(2)),
-      fillPaint,
-    );
-
-    final p = Path()
-      ..moveTo(w * 0.80, h * 0.22)
-      ..lineTo(w * 0.44, h * 0.50)
-      ..lineTo(w * 0.80, h * 0.78)
-      ..close();
-    canvas.drawPath(p, fillPaint);
-  }
-
-  void _paintThemedShuffle(Canvas canvas, Size size, Paint strokePaint) {
-    final w = size.width;
-    final h = size.height;
-
-    final p1 = Path()
-      ..moveTo(w * 0.18, h * 0.32)
-      ..cubicTo(w * 0.42, h * 0.32, w * 0.58, h * 0.68, w * 0.76, h * 0.68);
-    canvas.drawPath(p1, strokePaint);
-
-    final p2 = Path()
-      ..moveTo(w * 0.18, h * 0.68)
-      ..cubicTo(w * 0.42, h * 0.68, w * 0.58, h * 0.32, w * 0.76, h * 0.32);
-    canvas.drawPath(p2, strokePaint);
-
-    // Arrowheads
-    final fill = Paint()..color = color..style = PaintingStyle.fill;
-    final arr1 = Path()
-      ..moveTo(w * 0.74, h * 0.22)
-      ..lineTo(w * 0.88, h * 0.32)
-      ..lineTo(w * 0.74, h * 0.42)
-      ..close();
-    final arr2 = Path()
-      ..moveTo(w * 0.74, h * 0.58)
-      ..lineTo(w * 0.88, h * 0.68)
-      ..lineTo(w * 0.74, h * 0.78)
-      ..close();
-    canvas.drawPath(arr1, fill);
-    canvas.drawPath(arr2, fill);
-  }
-
-  void _paintThemedRepeat(Canvas canvas, Size size, Paint strokePaint, {bool isOne = false}) {
-    final w = size.width;
-    final h = size.height;
-
-    // Authentic dual looping arrows (clockwise repeat track)
-    final topTrack = Path()
-      ..moveTo(w * 0.28, h * 0.52)
-      ..lineTo(w * 0.28, h * 0.36)
-      ..arcToPoint(Offset(w * 0.40, h * 0.24), radius: Radius.circular(w * 0.12))
-      ..lineTo(w * 0.70, h * 0.24);
-    canvas.drawPath(topTrack, strokePaint);
-
-    final bottomTrack = Path()
-      ..moveTo(w * 0.72, h * 0.48)
-      ..lineTo(w * 0.72, h * 0.64)
-      ..arcToPoint(Offset(w * 0.60, h * 0.76), radius: Radius.circular(w * 0.12))
-      ..lineTo(w * 0.30, h * 0.76);
-    canvas.drawPath(bottomTrack, strokePaint);
-
-    // Arrowheads
-    final fill = Paint()..color = color..style = PaintingStyle.fill;
-    final topArrow = Path()
-      ..moveTo(w * 0.66, h * 0.14)
-      ..lineTo(w * 0.82, h * 0.24)
-      ..lineTo(w * 0.66, h * 0.34)
-      ..close();
-    canvas.drawPath(topArrow, fill);
-
-    final bottomArrow = Path()
-      ..moveTo(w * 0.34, h * 0.66)
-      ..lineTo(w * 0.18, h * 0.76)
-      ..lineTo(w * 0.34, h * 0.86)
-      ..close();
-    canvas.drawPath(bottomArrow, fill);
-
-    if (isOne) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: '1',
-          style: TextStyle(
-            color: color,
-            fontSize: w * 0.34,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(w * 0.50 - tp.width / 2, h * 0.50 - tp.height / 2));
-    }
-  }
-
-  void _paintThemedFavorite(Canvas canvas, Size size, Paint paint, {required bool isFilled}) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path();
-
-    switch (themeId) {
-      case 'obsidian_gold':
-        // Precision diamond faceted heart
-        path.moveTo(w * 0.50, h * 0.84);
-        path.lineTo(w * 0.18, h * 0.44);
-        path.lineTo(w * 0.18, h * 0.30);
-        path.lineTo(w * 0.34, h * 0.18);
-        path.lineTo(w * 0.50, h * 0.32);
-        path.lineTo(w * 0.66, h * 0.18);
-        path.lineTo(w * 0.82, h * 0.30);
-        path.lineTo(w * 0.82, h * 0.44);
-        path.close();
-        break;
-
-      case 'bloodmoon_horror':
-        // Gothic sharp thorn vampire heart
-        path.moveTo(w * 0.50, h * 0.88);
-        path.lineTo(w * 0.16, h * 0.46);
-        path.quadraticBezierTo(w * 0.14, h * 0.22, w * 0.34, h * 0.20);
-        path.lineTo(w * 0.50, h * 0.36);
-        path.lineTo(w * 0.66, h * 0.20);
-        path.quadraticBezierTo(w * 0.86, h * 0.22, w * 0.84, h * 0.46);
-        path.close();
-        break;
-
-      case 'sweetheart_romance':
-      default:
-        // Elegant curved romantic heart
-        path.moveTo(w * 0.50, h * 0.82);
-        path.cubicTo(w * 0.16, h * 0.52, w * 0.16, h * 0.24, w * 0.34, h * 0.20);
-        path.cubicTo(w * 0.44, h * 0.18, w * 0.50, h * 0.28, w * 0.50, h * 0.32);
-        path.cubicTo(w * 0.50, h * 0.28, w * 0.56, h * 0.18, w * 0.66, h * 0.20);
-        path.cubicTo(w * 0.84, h * 0.24, w * 0.84, h * 0.52, w * 0.50, h * 0.82);
-        path.close();
-        break;
-    }
-
-    canvas.drawPath(path, paint);
-  }
-
-  void _paintThemedEqualizer(Canvas canvas, Size size, Paint fillPaint) {
-    final w = size.width;
-    final h = size.height;
-
-    // 3 stepped frequency bars
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.20, h * 0.42, w * 0.16, h * 0.42), const Radius.circular(2)),
-      fillPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.42, h * 0.18, w * 0.16, h * 0.66), const Radius.circular(2)),
-      fillPaint,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.64, h * 0.30, w * 0.16, h * 0.54), const Radius.circular(2)),
-      fillPaint,
-    );
   }
 
   @override
-  bool shouldRepaint(covariant _ThemedSymbolPainter oldDelegate) {
-    return oldDelegate.icon != icon ||
-        oldDelegate.themeId != themeId ||
-        oldDelegate.color != color;
-  }
+  bool shouldRepaint(covariant _MonoVectorIconPainter oldDelegate) =>
+      oldDelegate.icon != icon || oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
 }

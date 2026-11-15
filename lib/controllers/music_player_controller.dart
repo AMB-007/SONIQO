@@ -253,6 +253,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  void setReduceMotion(bool value) => setReduceEffects(value);
+
   bool _gaplessPlayback = true;
   bool get gaplessPlayback => _gaplessPlayback;
 
@@ -1703,6 +1705,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _queueIndex = _audioService.queueIndex;
       _isPlaying = _audioService.isPlaying;
     } else {
+      _currentSong = song;
       _isPlaying = false;
       _playbackErrorMessage = 'Could not decode or play "${song.title}".';
     }

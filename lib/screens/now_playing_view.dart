@@ -1,6 +1,5 @@
 import '../theme/app_theme.dart';
 import '../widgets/themed_icon.dart';
-import '../widgets/themed_hero_scene.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,9 +13,7 @@ import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_actions_bottom_sheet.dart';
-import '../widgets/themed_player_decks.dart';
 import '../widgets/themed_progress_slider.dart';
-import '../widgets/tilt_sheen_layer.dart';
 import 'equalizer_view.dart';
 
 /// Full-screen luxury Monochrome Now Playing experience with dynamic ambient color,
@@ -33,14 +30,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   late final Animation<double> _favScaleAnimation;
   late final AnimationController _playPauseAnimController;
   late final AnimationController _vinylAnimController;
-  late final AnimationController _glowPulseAnimController;
   late final AnimationController _needleDropController;
 
   Color? _dominantColor;
   String? _lastSongId;
   bool _isVinylMode = false;
-  bool _isSeeking = false;
-  double? _seekPositionMs;
 
   @override
   void initState() {
@@ -69,10 +63,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       duration: const Duration(milliseconds: 500),
     );
 
-    _glowPulseAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    )..repeat(reverse: true);
     PerformanceMonitorService.instance.setCurrentScreen('Now Playing');
   }
 
@@ -82,7 +72,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     _playPauseAnimController.dispose();
     _vinylAnimController.dispose();
     _needleDropController.dispose();
-    _glowPulseAnimController.dispose();
     super.dispose();
   }
 
@@ -110,59 +99,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
   static void _safeHaptic() {
     try {
-      final world = ThemeManager.instance.activeWorld;
-      switch (world.id) {
-        case 'bloodmoon_horror':
-          // Bloodmoon Horror biological heartbeat double-pulse
-          HapticFeedback.lightImpact();
-          Future.delayed(const Duration(milliseconds: 140), () {
-            HapticFeedback.lightImpact();
-          });
-          break;
-        case 'vintage_lofi':
-          // Vintage Lo-Fi mechanical cassette key click-clack
-          HapticFeedback.selectionClick();
-          Future.delayed(const Duration(milliseconds: 90), () {
-            HapticFeedback.lightImpact();
-          });
-          break;
-        case 'matrix_hacker':
-          // Matrix Hacker crisp terminal keystroke tick
-          HapticFeedback.selectionClick();
-          break;
-        case 'synthwave_80s':
-          // Synthwave double burst
-          HapticFeedback.lightImpact();
-          Future.delayed(const Duration(milliseconds: 80), () {
-            HapticFeedback.lightImpact();
-          });
-          break;
-        case 'deep_ocean':
-          // Deep Ocean heavy sonar thud
-          HapticFeedback.mediumImpact();
-          break;
-        case 'midnight_jazz':
-          // Midnight Jazz warm brass valve tap
-          HapticFeedback.mediumImpact();
-          break;
-        case 'platinum_aurora':
-          // Platinum Aurora shimmer tick
-          HapticFeedback.selectionClick();
-          break;
-        case 'nordic_frost':
-          // Nordic Frost ice needle tap
-          HapticFeedback.lightImpact();
-          break;
-        case 'sweetheart_romance':
-          // Sweetheart Romance gentle soft pulse
-          HapticFeedback.lightImpact();
-          break;
-        case 'obsidian_gold':
-        default:
-          // Obsidian Gold silky luxury click
-          HapticFeedback.selectionClick();
-          break;
-      }
+      HapticFeedback.lightImpact();
     } catch (_) {}
   }
 
@@ -234,7 +171,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
     final isFav = controller.isFavorite(song.id);
     final dur = controller.currentDuration;
-    final durMs = dur.inMilliseconds.toDouble();
 
     return Scaffold(
       backgroundColor: theme.background,
@@ -246,37 +182,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
             Navigator.of(context).pop();
           }
         },
-        child: Stack(
-          children: [
-            // Procedural Hero Scene behind Now Playing (Full World only)
-            if (theme.skinLevel.isFullWorld)
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: ThemedHeroScene(
-                    height: double.infinity,
-                    opacity: 0.45,
-                  ),
-                ),
-              ),
-            Positioned.fill(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 500),
-                curve: Curves.easeInOut,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      (_dominantColor ?? theme.accentContainer).withAlpha(theme.skinLevel.isFullWorld ? 45 : 85),
-                      theme.surface.withAlpha(theme.skinLevel.isFullWorld ? 140 : 200),
-                      theme.background.withAlpha(theme.skinLevel.isFullWorld ? 220 : 255),
-                    ],
-                    stops: const [0.0, 0.42, 1.0],
-                  ),
-                ),
-              ),
-            ),
-            SafeArea(
+        child: Container(
+          color: theme.background,
+          child: SafeArea(
             child: Column(
               children: [
                 // 1. Custom Top Navigation Bar (Clean single line without icon crowding)
@@ -410,19 +318,18 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                       ),
                                       child: Hero(
                                         tag: 'now_playing_art_${song.id}',
-                                        child: TiltSheenLayer(
-                                          reduceEffects: isReducedMotion || controller.reduceEffects,
-                                          borderRadius: BorderRadius.circular(20),
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(20),
-                                            child: PremiumArtwork(
-                                              key: ValueKey('now_playing_art_${song.id}'),
-                                              artworkPath: song.artworkPath,
-                                              artworkBytes: song.artworkBytes,
-                                              size: side,
-                                              borderRadius: 20,
-                                              fallbackIcon: Icons.album_rounded,
-                                            ),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            border: Border.all(color: theme.border, width: 1.0),
+                                            borderRadius: BorderRadius.zero,
+                                          ),
+                                          child: PremiumArtwork(
+                                            key: ValueKey('now_playing_art_${song.id}'),
+                                            artworkPath: song.artworkPath,
+                                            artworkBytes: song.artworkBytes,
+                                            size: side,
+                                            borderRadius: 0,
+                                            fallbackIcon: Icons.album_rounded,
                                           ),
                                         ),
                                       ),
@@ -535,75 +442,18 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                   ),
                 ),
 
-                // 4. Seekbar and Tabular Timestamps (Isolated RepaintBoundary to eliminate 60fps full-tree rebuilds)
+                // 4. Signature Ruler Seek Bar (calibrated ruler ticks, playhead needle, scrub haptics)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: RepaintBoundary(
                     child: ValueListenableBuilder<Duration>(
                       valueListenable: controller.positionNotifier,
                       builder: (context, livePos, _) {
-                        final effectivePos = _isSeeking && _seekPositionMs != null
-                            ? Duration(milliseconds: _seekPositionMs!.round())
-                            : livePos;
-                        final currentPosMs = effectivePos.inMilliseconds.toDouble();
-                        final currentSliderVal = durMs > 0 ? currentPosMs.clamp(0.0, durMs) : 0.0;
-                        final currentSliderMax = durMs > 0 ? durMs : 1.0;
-
-                        final activeWorld = ThemeManager.instance.activeWorld;
-
-                        return Column(
-                          children: [
-                            SliderTheme(
-                              data: ThemedProgressSlider.resolveTheme(context, world: activeWorld),
-                              child: Slider(
-                                value: currentSliderVal,
-                                min: 0.0,
-                                max: currentSliderMax,
-                                onChangeStart: (val) {
-                                  setState(() {
-                                    _isSeeking = true;
-                                    _seekPositionMs = val;
-                                  });
-                                },
-                                onChanged: (val) {
-                                  setState(() {
-                                    _seekPositionMs = val;
-                                  });
-                                },
-                                onChangeEnd: (val) {
-                                  setState(() {
-                                    _isSeeking = false;
-                                    _seekPositionMs = null;
-                                  });
-                                  controller.seekTo(Duration(milliseconds: val.toInt()));
-                                },
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    _formatPosition(effectivePos),
-                                    style: TextStyle(
-                                      color: theme.textSecondary,
-                                      fontSize: 12,
-                                      fontFeatures: const [FontFeature.tabularFigures()],
-                                    ),
-                                  ),
-                                  Text(
-                                    _formatDuration(dur),
-                                    style: TextStyle(
-                                      color: theme.textSecondary,
-                                      fontSize: 12,
-                                      fontFeatures: const [FontFeature.tabularFigures()],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        return RulerSeekBar(
+                          position: livePos,
+                          duration: dur,
+                          isPlaying: controller.isPlaying,
+                          onSeek: (target) => controller.seekTo(target),
                         );
                       },
                     ),
@@ -670,130 +520,20 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         },
                       ),
 
-                      // Morphing Play / Pause Central Button with breathing pulse & bespoke world chassis
-                      AnimatedBuilder(
-                        animation: _glowPulseAnimController,
-                        builder: (context, child) {
-                          final glowVal = controller.reduceEffects || isReducedMotion
-                              ? 0.0
-                              : _glowPulseAnimController.value;
-                          final blur = 14.0 + (glowVal * 12.0);
-                          final spread = glowVal * 3.5;
-                          final worldId = theme.pack.id;
-
-                          BoxDecoration btnDeco;
-                          if (worldId == 'matrix_hacker') {
-                            btnDeco = BoxDecoration(
-                              color: theme.surfaceRaised,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: theme.accent, width: 2.0),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accent.withAlpha(controller.isPlaying ? (100 + (glowVal * 70).toInt()) : 60),
-                                  blurRadius: blur,
-                                  spreadRadius: spread,
-                                ),
-                              ],
-                            );
-                          } else if (worldId == 'vintage_lofi') {
-                            btnDeco = BoxDecoration(
-                              color: theme.accent,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: theme.accentDeep, width: 2.2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accentDeep.withAlpha(controller.isPlaying ? 120 : 60),
-                                  blurRadius: blur,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            );
-                          } else if (worldId == 'sweetheart_romance') {
-                            btnDeco = BoxDecoration(
-                              color: theme.accent,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: theme.border, width: 1.8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accent.withAlpha(controller.isPlaying ? 100 : 50),
-                                  blurRadius: blur,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            );
-                          } else if (worldId == 'synthwave_80s') {
-                            btnDeco = BoxDecoration(
-                              color: theme.accent,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: theme.secondaryAccent ?? theme.accent, width: 2.0),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accent.withAlpha(controller.isPlaying ? 140 : 70),
-                                  blurRadius: blur,
-                                  spreadRadius: spread,
-                                ),
-                                BoxShadow(
-                                  color: (theme.secondaryAccent ?? theme.accent).withAlpha(controller.isPlaying ? 90 : 40),
-                                  blurRadius: blur * 1.4,
-                                  spreadRadius: spread * 1.2,
-                                ),
-                              ],
-                            );
-                          } else if (worldId == 'nordic_frost') {
-                            btnDeco = BoxDecoration(
-                              color: theme.accent,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: theme.surfaceRaised, width: 1.5),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accent.withAlpha(controller.isPlaying ? 110 : 55),
-                                  blurRadius: blur,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            );
-                          } else if (worldId == 'platinum_aurora') {
-                            btnDeco = BoxDecoration(
-                              color: theme.accent,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: theme.secondaryAccent ?? theme.accent, width: 2.2),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accent.withAlpha(controller.isPlaying ? 100 : 50),
-                                  blurRadius: blur,
-                                  spreadRadius: spread,
-                                ),
-                              ],
-                            );
-                          } else {
-                            btnDeco = BoxDecoration(
-                              color: theme.accent,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: theme.accentDeep.withAlpha(120), width: 1.8),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: theme.accent.withAlpha(controller.isPlaying ? (100 + (glowVal * 70).toInt()) : 60),
-                                  blurRadius: blur,
-                                  spreadRadius: spread,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            );
-                          }
-
-                          return Container(
-                            width: 68,
-                            height: 68,
-                            decoration: btnDeco,
-                            child: child,
-                          );
-                        },
+                      // Play / Pause Central Button: the ONE circular element in the app
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: theme.inverse,
+                        ),
                         child: IconButton(
                           icon: AnimatedIcon(
                             icon: AnimatedIcons.play_pause,
                             progress: _playPauseAnimController,
-                            color: theme.onAccent,
-                            size: 36,
+                            color: theme.onInverse,
+                            size: 34,
                           ),
                           tooltip: controller.isPlaying ? 'Pause' : 'Play',
                           constraints: const BoxConstraints(minWidth: 68, minHeight: 68),
@@ -946,24 +686,9 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
               ],
             ),
           ),
-        ],
+        ),
       ),
-    ),
-  );
-  }
-
-  static String _formatDuration(Duration d) {
-    if (d <= Duration.zero) return '--:--';
-    final m = d.inMinutes;
-    final s = d.inSeconds % 60;
-    return '$m:${s.toString().padLeft(2, '0')}';
-  }
-
-  static String _formatPosition(Duration d) {
-    if (d < Duration.zero) return '0:00';
-    final m = d.inMinutes;
-    final s = d.inSeconds % 60;
-    return '$m:${s.toString().padLeft(2, '0')}';
+    );
   }
 
   void _showQueueBottomSheet(BuildContext context, MusicPlayerController controller) {
@@ -974,32 +699,23 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   }
 
   Widget _buildVinylTurntable(Song song, double side, bool isReducedMotion, MusicPlayerController controller) {
-    final shouldSpin = controller.isPlaying && !controller.reduceEffects && !isReducedMotion;
-    if (shouldSpin) {
-      if (!_vinylAnimController.isAnimating) {
-        _vinylAnimController.repeat();
-      }
-    } else {
-      if (_vinylAnimController.isAnimating) {
-        _vinylAnimController.stop();
-      }
-    }
-
-    final songDuration = song.duration;
-    final progress = (songDuration.inMilliseconds > 0)
-        ? (controller.currentPosition.inMilliseconds / songDuration.inMilliseconds).clamp(0.0, 1.0)
-        : 0.0;
-
-    final activeWorld = ThemeManager.instance.activeWorld;
-
-    return ThemedPlayerDeck(
-      world: activeWorld,
-      song: song,
-      size: side,
-      isPlaying: controller.isPlaying,
-      progress: progress,
-      rotationAnimation: _vinylAnimController,
-      reduceEffects: isReducedMotion || controller.reduceEffects,
+    final theme = context.soniqo;
+    return Container(
+      width: side,
+      height: side,
+      decoration: BoxDecoration(
+        color: theme.surfaceRaised,
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: theme.border, width: 1.0),
+      ),
+      child: PremiumArtwork(
+        key: ValueKey('now_playing_art_${song.id}'),
+        artworkPath: song.artworkPath,
+        artworkBytes: song.artworkBytes,
+        size: side,
+        borderRadius: 0,
+        fallbackIcon: Icons.album_rounded,
+      ),
     );
   }
 }

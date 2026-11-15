@@ -34,12 +34,12 @@ class _MusicMainShellState extends State<MusicMainShell> {
         const screenNames = ['Home', 'Library', 'Playlists', 'Equalizer', 'Profile'];
         PerformanceMonitorService.instance.setCurrentScreen(screenNames[navIndex]);
 
-        final destinations = [
-          HomeView(key: ValueKey('home_${theme.pack.id}_${theme.skinLevel.name}')),
-          LibraryView(key: ValueKey('library_${theme.pack.id}_${theme.skinLevel.name}')),
-          PlaylistsView(key: ValueKey('playlists_${theme.pack.id}_${theme.skinLevel.name}')),
-          EqualizerView(key: ValueKey('equalizer_${theme.pack.id}_${theme.skinLevel.name}')),
-          ProfileView(key: ValueKey('profile_${theme.pack.id}_${theme.skinLevel.name}')),
+        final destinations = const [
+          HomeView(key: ValueKey('home')),
+          LibraryView(key: ValueKey('library')),
+          PlaylistsView(key: ValueKey('playlists')),
+          EqualizerView(key: ValueKey('equalizer')),
+          ProfileView(key: ValueKey('profile')),
         ];
 
         final isEqualizerTab = navIndex == 3;

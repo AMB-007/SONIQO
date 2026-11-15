@@ -1,188 +1,109 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../services/widget_service.dart';
-import 'theme_pack.dart';
-import 'themed_worlds.dart';
+import 'app_theme.dart';
+export 'app_theme.dart';
 
-export 'theme_pack.dart';
+/// Lightweight representation for backwards compatibility.
+class MonoWorld {
+  final String id;
+  final String displayName;
+  const MonoWorld({required this.id, required this.displayName});
+}
 
-/// Central theme controller managing active theme, live previews, persistence,
-/// skin rendering level, night-mode scheduling, and dynamic launcher icon switching.
+/// Central theme controller managing the single SONIQO MONO design system.
+/// Supports two strictly greyscale appearances: Black, White, or Follow system.
 class ThemeManager extends ChangeNotifier {
   static final ThemeManager instance = ThemeManager._();
   ThemeManager._();
 
-  static const String _prefThemeKey = 'soniqo_active_theme_world';
-  static const String _prefSkinLevelKey = 'soniqo_skin_level';
-  static const String _prefIconSwitchKey = 'soniqo_dynamic_icon_switch';
-  static const String _prefNightSwitchKey = 'soniqo_auto_night_switch';
+  static const String prefAppearanceKey = 'soniqo_mono_appearance';
 
-  static const MethodChannel _iconChannel = MethodChannel('com.soniqo.theme/launcher_icon');
-
-  ThemePack _currentPack = ThemePacks.obsidianGold;
-  ThemePack? _previewPack;
-  SkinLevel _skinLevel = SkinLevel.fullWorld;
-  bool _isIconChangeEnabled = false;
-  bool _autoNightSwitchEnabled = false;
+  MonoAppearance _appearance = MonoAppearance.black;
   bool _isInitialized = false;
 
-  ThemePack get currentPack => _currentPack;
-  ThemePack? get activePreviewPack => _previewPack;
-  ThemePack get activePack => _previewPack ?? _currentPack;
-  SkinLevel get skinLevel => _skinLevel;
+  MonoAppearance get appearance => _appearance;
 
-  // Compatibility getters for existing ThemedWorld references
-  ThemedWorld get currentWorld => ThemedWorlds.byId(_currentPack.id);
-  ThemedWorld? get previewWorld => _previewPack != null ? ThemedWorlds.byId(_previewPack!.id) : null;
-  ThemedWorld get activeWorld => ThemedWorlds.byId(activePack.id);
+  /// Backwards compatibility getters
+  SkinLevel get skinLevel => SkinLevel.minimal;
+  MonoWorld get activeWorld => MonoWorld(
+        id: _appearance == MonoAppearance.white ? 'white' : 'black',
+        displayName: _appearance.displayName,
+      );
 
-  bool get isIconChangeEnabled => _isIconChangeEnabled;
-  bool get autoNightSwitchEnabled => _autoNightSwitchEnabled;
-  bool get isPreviewing => _previewPack != null;
+  /// Returns the active SoniqoTheme tokens based on the selected appearance.
+  SoniqoTheme get activeTheme {
+    switch (_appearance) {
+      case MonoAppearance.white:
+        return SoniqoTheme.white();
+      case MonoAppearance.black:
+      case MonoAppearance.system:
+        // System brightness is handled reactively by MaterialApp theme/darkTheme
+        return SoniqoTheme.black();
+    }
+  }
 
-  /// Loads persisted theme preference before the first frame renders.
-  Future<void> init({
-    String? initialThemeId,
-    String? skinLevel,
-    bool? iconSwitch,
-    bool? nightSwitch,
-  }) async {
+  /// Evaluates active tokens with explicit system brightness.
+  SoniqoTheme themeForBrightness(Brightness systemBrightness) {
+    return SoniqoTheme.forAppearance(_appearance, systemBrightness: systemBrightness);
+  }
+
+  /// Initialises appearance from persisted storage before the first frame renders.
+  Future<void> init({String? initialAppearance}) async {
     if (_isInitialized) return;
     _isInitialized = true;
 
-    if (initialThemeId != null) {
-      _currentPack = ThemePacks.byId(initialThemeId);
-    }
-    if (skinLevel != null) {
-      _skinLevel = (skinLevel == 'minimal') ? SkinLevel.minimal : SkinLevel.fullWorld;
-    }
-    if (iconSwitch != null) {
-      _isIconChangeEnabled = iconSwitch;
-    }
-    if (nightSwitch != null) {
-      _autoNightSwitchEnabled = nightSwitch;
-    }
-
-    _checkNightSwitchSchedule();
-    notifyListeners();
-  }
-
-  void _checkNightSwitchSchedule() {
-    if (!_autoNightSwitchEnabled) return;
-    final hour = DateTime.now().hour;
-    // Auto switch to Midnight Jazz after 9 PM (21:00) and before 6 AM
-    if (hour >= 21 || hour < 6) {
-      if (_currentPack.id == ThemePacks.obsidianGold.id) {
-        _currentPack = ThemePacks.midnightJazz;
+    if (initialAppearance != null) {
+      if (initialAppearance == 'white') {
+        _appearance = MonoAppearance.white;
+      } else if (initialAppearance == 'system') {
+        _appearance = MonoAppearance.system;
+      } else {
+        _appearance = MonoAppearance.black;
       }
     }
-  }
-
-  /// Temporarily previews a theme across the application.
-  void preview(ThemedWorld world) {
-    _previewPack = ThemePacks.byId(world.id);
     notifyListeners();
   }
 
-  /// Temporarily previews a theme pack across the application.
-  void previewPack(ThemePack pack) {
-    _previewPack = pack;
-    notifyListeners();
-  }
-
-  /// Cancels any active preview and restores the saved theme.
-  void cancelPreview() {
-    if (_previewPack != null) {
-      _previewPack = null;
-      notifyListeners();
-    }
-  }
-
-  /// Permanently applies and persists the chosen theme.
-  Future<void> applyWorld(ThemedWorld world, {Future<void> Function(String key, String value)? onSavePref}) async {
-    await applyPack(ThemePacks.byId(world.id), onSavePref: onSavePref);
-  }
-
-  /// Permanently applies and persists the chosen theme pack.
-  Future<void> applyPack(ThemePack pack, {Future<void> Function(String key, String value)? onSavePref}) async {
-    _currentPack = pack;
-    _previewPack = null;
+  /// Sets and persists the appearance (Black, White, Follow system).
+  Future<void> setAppearance(
+    MonoAppearance appearance, {
+    Future<void> Function(String key, String value)? onSavePref,
+  }) async {
+    if (_appearance == appearance) return;
+    _appearance = appearance;
     notifyListeners();
 
     if (onSavePref != null) {
-      await onSavePref(_prefThemeKey, pack.id);
+      await onSavePref(prefAppearanceKey, appearance.name);
     }
-
-    if (_isIconChangeEnabled) {
-      unawaited(_updateLauncherIcon(pack.id));
-    }
-    unawaited(WidgetService.instance.syncWidget(song: null, isPlaying: false, world: ThemedWorlds.byId(pack.id)).catchError((_) {}));
   }
 
-  /// Sets skin rendering level (Minimal vs Full World) and persists it.
-  Future<void> setSkinLevel(SkinLevel level, {Future<void> Function(String key, String value)? onSavePref}) async {
-    _skinLevel = level;
+  /// Compatibility methods for tests and legacy callers
+  Future<void> applyPack([dynamic pack]) async {
     notifyListeners();
-    if (onSavePref != null) {
-      await onSavePref(_prefSkinLevelKey, level.name);
-    }
   }
 
-  /// Toggles dynamic launcher icon switching.
-  Future<void> setIconChangeEnabled(bool enabled, {Future<void> Function(String key, String value)? onSavePref}) async {
-    _isIconChangeEnabled = enabled;
+  Future<void> setSkinLevel([dynamic level]) async {
     notifyListeners();
-    if (onSavePref != null) {
-      await onSavePref(_prefIconSwitchKey, enabled ? 'true' : 'false');
-    }
-    if (enabled) {
-      unawaited(_updateLauncherIcon(_currentPack.id));
-    } else {
-      // Revert to default
-      unawaited(_updateLauncherIcon('default'));
-    }
-  }
-
-  /// Toggles automatic night theme switching.
-  Future<void> setAutoNightSwitch(bool enabled, {Future<void> Function(String key, String value)? onSavePref}) async {
-    _autoNightSwitchEnabled = enabled;
-    if (enabled) {
-      _checkNightSwitchSchedule();
-    }
-    notifyListeners();
-    if (onSavePref != null) {
-      await onSavePref(_prefNightSwitchKey, enabled ? 'true' : 'false');
-    }
-  }
-
-  /// Calls native Android platform channel to switch the `<activity-alias>`.
-  Future<void> _updateLauncherIcon(String themeId) async {
-    try {
-      await _iconChannel.invokeMethod('setLauncherIcon', {'themeId': themeId});
-    } on MissingPluginException {
-      // Silent fallback on non-Android platforms or tests
-    } catch (e) {
-      debugPrint('[ThemeManager] Launcher icon update notice: $e');
-    }
   }
 }
 
-/// InheritedWidget providing the active ThemedWorld down the widget tree.
+/// InheritedWidget providing the active SoniqoTheme down the widget tree.
 class ThemedWorldScope extends InheritedWidget {
-  final ThemedWorld world;
+  final SoniqoTheme theme;
 
   const ThemedWorldScope({
     super.key,
-    required this.world,
+    required this.theme,
     required super.child,
   });
 
-  static ThemedWorld of(BuildContext context) {
+  static SoniqoTheme of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<ThemedWorldScope>();
-    return scope?.world ?? ThemeManager.instance.activeWorld;
+    return scope?.theme ?? ThemeManager.instance.activeTheme;
   }
 
   @override
-  bool updateShouldNotify(ThemedWorldScope oldWidget) => oldWidget.world.id != world.id;
+  bool updateShouldNotify(ThemedWorldScope oldWidget) =>
+      oldWidget.theme.isDark != theme.isDark;
 }

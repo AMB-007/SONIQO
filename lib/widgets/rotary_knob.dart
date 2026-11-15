@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 
 /// Luxury Hi-Fi rotary knob with tactile haptic detents, continuous angular dragging,

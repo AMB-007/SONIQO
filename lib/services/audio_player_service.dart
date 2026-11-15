@@ -70,6 +70,7 @@ class AudioPlayerService {
 
   final List<_QueuedCommand> _commandQueue = [];
   bool _isProcessingCommand = false;
+  _QueuedCommand? _activeCommand;
   Timer? _watchdogTimer;
   int _idleAnomalySeconds = 0;
   int _stalledPlayingSeconds = 0;
@@ -296,6 +297,7 @@ class AudioPlayerService {
     if (_isProcessingCommand || _commandQueue.isEmpty) return;
     _isProcessingCommand = true;
     final cmd = _commandQueue.removeAt(0);
+    _activeCommand = cmd;
     final sw = Stopwatch()..start();
 
     try {
@@ -342,6 +344,7 @@ class AudioPlayerService {
       _lastError = e.toString();
       _recoverFromCommandFailure(cmd.name);
     } finally {
+      _activeCommand = null;
       _isProcessingCommand = false;
       if (_commandQueue.isNotEmpty) {
         scheduleMicrotask(_processNextCommand);
@@ -1560,7 +1563,12 @@ class AudioPlayerService {
   }
 
   Future<void> _enqueueOrCoalesceSkip({required String caller}) async {
-    // If a skip command is already queued in _commandQueue, wait for its completion
+    // If a skip command is actively executing or queued, wait for it rather than double-skipping
+    if (_activeCommand != null &&
+        (_activeCommand!.name == 'skipToNext' || _activeCommand!.name == 'skipToPrevious')) {
+      await _activeCommand!.completer.future;
+      return;
+    }
     for (final cmd in _commandQueue) {
       if (cmd.name == 'skipToNext' || cmd.name == 'skipToPrevious') {
         await cmd.completer.future;

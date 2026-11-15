@@ -6,7 +6,6 @@ import 'package:music_player/controllers/music_player_controller.dart';
 import 'package:music_player/models/song.dart';
 import 'package:music_player/screens/equalizer_view.dart';
 import 'package:music_player/services/equalizer_service.dart';
-import 'package:music_player/theme/app_theme.dart';
 import 'package:music_player/theme/theme_manager.dart';
 import 'package:music_player/widgets/equalizer_curve_painter.dart';
 import 'package:music_player/widgets/music_player_scope.dart';

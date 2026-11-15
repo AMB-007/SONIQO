@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'controllers/music_player_controller.dart';
 import 'screens/music_main_shell.dart';
 import 'screens/splash_screen.dart';
-import 'theme/app_theme.dart';
 import 'theme/theme_manager.dart';
 import 'widgets/music_player_scope.dart';
 
@@ -36,19 +35,8 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
       _ownsController = true;
     }
 
-    _controller.getSetting('soniqo_active_theme_world').then((themeId) {
-      _controller.getSetting('soniqo_skin_level').then((skinLevel) {
-        _controller.getSetting('soniqo_dynamic_icon_switch').then((iconSwitch) {
-          _controller.getSetting('soniqo_auto_night_switch').then((nightSwitch) {
-            ThemeManager.instance.init(
-              initialThemeId: themeId,
-              skinLevel: skinLevel,
-              iconSwitch: iconSwitch == 'true',
-              nightSwitch: nightSwitch == 'true',
-            );
-          });
-        });
-      });
+    _controller.getSetting(ThemeManager.prefAppearanceKey).then((appearance) {
+      ThemeManager.instance.init(initialAppearance: appearance);
     }).catchError((_) {});
   }
 
@@ -66,11 +54,17 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
       listenable: Listenable.merge([ThemeManager.instance, _controller.performanceOverlayNotifier]),
       builder: (context, _) {
         final themeManager = ThemeManager.instance;
-        final activePack = themeManager.activePack;
-        final activeThemeData = AppTheme.themeForPack(activePack, themeManager.skinLevel);
+        final systemBrightness = View.of(context).platformDispatcher.platformBrightness;
+        final isDark = themeManager.appearance.isDark(systemBrightness);
+        final activeTheme = isDark ? SoniqoTheme.black() : SoniqoTheme.white();
+        final darkThemeData = AppTheme.themeForAppearance(MonoAppearance.black);
+        final lightThemeData = AppTheme.themeForAppearance(MonoAppearance.white);
 
-        // Apply edge-to-edge transparent system bars with brightness matching active theme
-        final isDark = activePack.isDark;
+        final themeMode = themeManager.appearance == MonoAppearance.black
+            ? ThemeMode.dark
+            : (themeManager.appearance == MonoAppearance.white ? ThemeMode.light : ThemeMode.system);
+
+        // Apply edge-to-edge transparent system bars with brightness matching active appearance
         SystemChrome.setSystemUIOverlayStyle(
           SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
@@ -83,25 +77,25 @@ class _MusicPlayerAppState extends State<MusicPlayerApp> {
           ),
         );
 
-        // Update Recents / App Switcher label & primary color live
+        // Update Recents / App Switcher label & primary color live (no white/black flash at launch)
         SystemChrome.setApplicationSwitcherDescription(
           ApplicationSwitcherDescription(
-            label: 'SONIQO • ${activePack.displayName}',
-            primaryColor: activePack.accent.toARGB32(),
+            label: 'SONIQO',
+            primaryColor: isDark ? 0xFF000000 : 0xFFFFFFFF,
           ),
         );
 
         return ThemedWorldScope(
-          world: themeManager.activeWorld,
+          theme: activeTheme,
           child: MusicPlayerScope(
             controller: _controller,
             child: MaterialApp(
               title: 'SONIQO',
               debugShowCheckedModeBanner: false,
               showPerformanceOverlay: _controller.showPerformanceOverlay,
-              theme: activeThemeData,
-              darkTheme: activeThemeData,
-              themeMode: activePack.isDark ? ThemeMode.dark : ThemeMode.light,
+              theme: lightThemeData,
+              darkTheme: darkThemeData,
+              themeMode: themeMode,
               home: (widget.controller != null || widget.skipSplashScreen)
                   ? const MusicMainShell()
                   : const SoniqoSplashScreen(),

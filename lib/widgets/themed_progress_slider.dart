@@ -1,625 +1,371 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../theme/themed_worlds.dart';
+import 'package:flutter/services.dart';
+import '../theme/app_theme.dart';
 
-/// Resolves the signature theme SliderThemeData for each of SONIQO's 10 Themed Worlds.
+/// Legacy Theme resolver redirecting to the unified SONIQO MONO slider theme.
 class ThemedProgressSlider {
   ThemedProgressSlider._();
 
-  static SliderThemeData resolveTheme(BuildContext context, {required ThemedWorld world}) {
-    final accent = world.accent;
-    final secAccent = world.secondaryAccent ?? world.accentDeep;
-    final trackInactive = world.surfaceRaised;
-
-    SliderComponentShape thumbShape;
-    SliderTrackShape trackShape;
-
-    switch (world.id) {
-      case 'matrix_hacker':
-        thumbShape = _TerminalCrosshairThumbShape(color: accent);
-        trackShape = _MatrixSegmentedTrackShape(activeColor: accent, inactiveColor: trackInactive);
-        break;
-
-      case 'synthwave_80s':
-        thumbShape = _LaserTriangleThumbShape(accent: accent, secAccent: secAccent);
-        trackShape = _SynthwaveNeonTrackShape(accent: accent, secAccent: secAccent, inactiveColor: trackInactive);
-        break;
-
-      case 'vintage_lofi':
-        thumbShape = _TapeHeadThumbShape(accent: accent, baseColor: world.textPrimary);
-        trackShape = _TapeRibbonTrackShape(accent: accent, inactiveColor: trackInactive);
-        break;
-
-      case 'bloodmoon_horror':
-        thumbShape = _CrescentBladeThumbShape(color: accent);
-        trackShape = const RoundedRectSliderTrackShape();
-        break;
-
-      case 'sweetheart_romance':
-        thumbShape = _HeartThumbShape(color: accent);
-        trackShape = const RoundedRectSliderTrackShape();
-        break;
-
-      case 'platinum_aurora':
-        thumbShape = _PlatinumStarburstThumbShape(accent: accent, secAccent: secAccent);
-        trackShape = const RoundedRectSliderTrackShape();
-        break;
-
-      case 'nordic_frost':
-        thumbShape = _IceCrystalThumbShape(color: accent);
-        trackShape = const RoundedRectSliderTrackShape();
-        break;
-
-      case 'deep_ocean':
-        thumbShape = _SonarBubbleThumbShape(color: accent);
-        trackShape = const RoundedRectSliderTrackShape();
-        break;
-
-      case 'midnight_jazz':
-        thumbShape = _GuitarPickThumbShape(color: accent);
-        trackShape = const RoundedRectSliderTrackShape();
-        break;
-
-      case 'obsidian_gold':
-      default:
-        thumbShape = _FacetedDiamondThumbShape(color: accent);
-        trackShape = const RoundedRectSliderTrackShape();
-        break;
-    }
-
-    return SliderTheme.of(context).copyWith(
-      activeTrackColor: accent,
-      inactiveTrackColor: trackInactive,
-      trackHeight: 3.5,
-      trackShape: trackShape,
-      thumbShape: thumbShape,
-      thumbColor: accent,
-      overlayColor: accent.withValues(alpha: 0.18),
-      overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+  static SliderThemeData resolveTheme(BuildContext context, {dynamic world}) {
+    final theme = context.soniqo;
+    return SliderThemeData(
+      activeTrackColor: theme.textPrimary,
+      inactiveTrackColor: theme.textTertiary,
+      thumbColor: theme.inverse,
+      overlayColor: Colors.transparent,
+      thumbShape: const RectangularSliderThumbShape(width: 8, height: 16),
+      trackHeight: 2.0,
     );
   }
 }
 
-// ============================================================================
-// 1. OBSIDIAN GOLD: Faceted Diamond Prism Thumb
-// ============================================================================
-class _FacetedDiamondThumbShape extends SliderComponentShape {
-  final Color color;
-  const _FacetedDiamondThumbShape({required this.color});
+/// Signature SONIQO MONO "Ruler Seek" Bar:
+/// - 1px baseline with a calibrated ruler of ticks (minor tick every 10s, major tick every 60s).
+/// - Playhead needle: 2px full-height line with a precision pointer triangle.
+/// - Elapsed baseline: 2px full-contrast; remainder tertiary grey.
+/// - Tabular mono durations: left (elapsed), right (remaining / total, tap to toggle).
+/// - Scrubbing: enlarged needle, floating mono time label following touch, minute haptic ticks.
+/// - Cached ticks Picture to guarantee zero layout thrash and 60fps frame performance.
+class RulerSeekBar extends StatefulWidget {
+  final Duration position;
+  final Duration duration;
+  final ValueChanged<Duration>? onSeek;
+  final ValueChanged<Duration>? onScrubbing;
+  final bool isPlaying;
 
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(16, 16);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    const r = 7.5;
-
-    final path = Path()
-      ..moveTo(center.dx, center.dy - r)
-      ..lineTo(center.dx + r, center.dy)
-      ..lineTo(center.dx, center.dy + r)
-      ..lineTo(center.dx - r, center.dy)
-      ..close();
-
-    // Solid fill
-    canvas.drawPath(path, Paint()..color = color);
-
-    // Specular highlight facet line
-    final facetPaint = Paint()
-      ..color = Colors.transparent
-      ..strokeWidth = 1.0
-      ..style = PaintingStyle.stroke;
-    canvas.drawPath(path, facetPaint);
-  }
-}
-
-// ============================================================================
-// 2. MIDNIGHT JAZZ: Amber Celluloid Guitar Pick Thumb
-// ============================================================================
-class _GuitarPickThumbShape extends SliderComponentShape {
-  final Color color;
-  const _GuitarPickThumbShape({required this.color});
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(16, 18);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    final path = Path()
-      ..moveTo(center.dx - 6.5, center.dy - 6.0)
-      ..quadraticBezierTo(center.dx, center.dy - 8.5, center.dx + 6.5, center.dy - 6.0)
-      ..quadraticBezierTo(center.dx + 6.0, center.dy + 3.0, center.dx, center.dy + 8.5)
-      ..quadraticBezierTo(center.dx - 6.0, center.dy + 3.0, center.dx - 6.5, center.dy - 6.0)
-      ..close();
-
-    canvas.drawPath(path, Paint()..color = color);
-  }
-}
-
-// ============================================================================
-// 3. NORDIC FROST: Glacial Ice Crystal Thumb
-// ============================================================================
-class _IceCrystalThumbShape extends SliderComponentShape {
-  final Color color;
-  const _IceCrystalThumbShape({required this.color});
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(16, 16);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    const r = 7.0;
-
-    final path = Path();
-    for (int i = 0; i < 6; i++) {
-      final a = i * (math.pi / 3);
-      final pt = center + Offset(math.cos(a) * r, math.sin(a) * r);
-      if (i == 0) {
-        path.moveTo(pt.dx, pt.dy);
-      } else {
-        path.lineTo(pt.dx, pt.dy);
-      }
-    }
-    path.close();
-
-    canvas.drawPath(path, Paint()..color = color);
-  }
-}
-
-// ============================================================================
-// 4. DEEP OCEAN: Bioluminescent Sonar Pulse Bubble Thumb
-// ============================================================================
-class _SonarBubbleThumbShape extends SliderComponentShape {
-  final Color color;
-  const _SonarBubbleThumbShape({required this.color});
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(18, 18);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-
-    // Outer glow aura
-    canvas.drawCircle(
-      center,
-      9.0,
-      Paint()
-        ..color = color.withValues(alpha: 0.25)
-        ..style = PaintingStyle.fill,
-    );
-
-    // Core bubble
-    canvas.drawCircle(center, 6.0, Paint()..color = color);
-    // Center specular drop
-    canvas.drawCircle(center - const Offset(1.8, 1.8), 1.6, Paint()..color = color.withValues(alpha: 0.85));
-  }
-}
-
-// ============================================================================
-// 5. 80s SYNTHWAVE: Neon Laser Triangle Thumb & Dual Gradient Track
-// ============================================================================
-class _LaserTriangleThumbShape extends SliderComponentShape {
-  final Color accent;
-  final Color secAccent;
-
-  const _LaserTriangleThumbShape({required this.accent, required this.secAccent});
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(16, 18);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    const w = 7.0;
-    const h = 8.5;
-
-    final path = Path()
-      ..moveTo(center.dx - w, center.dy - h)
-      ..lineTo(center.dx + w, center.dy - h)
-      ..lineTo(center.dx, center.dy + h)
-      ..close();
-
-    final paint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [accent, secAccent],
-      ).createShader(Rect.fromCenter(center: center, width: 14, height: 17));
-
-    canvas.drawPath(path, paint);
-  }
-}
-
-class _SynthwaveNeonTrackShape extends RoundedRectSliderTrackShape {
-  final Color accent;
-  final Color secAccent;
-  final Color inactiveColor;
-
-  const _SynthwaveNeonTrackShape({
-    required this.accent,
-    required this.secAccent,
-    required this.inactiveColor,
+  const RulerSeekBar({
+    super.key,
+    required this.position,
+    required this.duration,
+    this.onSeek,
+    this.onScrubbing,
+    this.isPlaying = false,
   });
 
   @override
-  void paint(
-    PaintingContext context,
-    Offset offset, {
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required Animation<double> enableAnimation,
-    required TextDirection textDirection,
-    required Offset thumbCenter,
-    Offset? secondaryOffset,
-    bool isDiscrete = false,
-    bool isEnabled = false,
-    double additionalActiveTrackHeight = 0,
-  }) {
-    final trackRect = getPreferredRect(
-      parentBox: parentBox,
-      offset: offset,
-      sliderTheme: sliderTheme,
-      isEnabled: isEnabled,
-      isDiscrete: isDiscrete,
+  State<RulerSeekBar> createState() => _RulerSeekBarState();
+}
+
+class _RulerSeekBarState extends State<RulerSeekBar> {
+  bool _isScrubbing = false;
+  double _scrubFraction = 0.0;
+  int _lastHapticMinute = -1;
+  bool _showRemainingTime = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.soniqo;
+    final totalMs = widget.duration.inMilliseconds;
+    final effectiveFraction = _isScrubbing
+        ? _scrubFraction
+        : (totalMs > 0 ? (widget.position.inMilliseconds / totalMs).clamp(0.0, 1.0) : 0.0);
+
+    final currentElapsed = _isScrubbing
+        ? Duration(milliseconds: (_scrubFraction * totalMs).round())
+        : widget.position;
+
+    final remaining = widget.duration - currentElapsed;
+    final rightText = _showRemainingTime
+        ? '-${_formatDuration(remaining)}'
+        : _formatDuration(widget.duration);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final trackWidth = constraints.maxWidth;
+        const rulerHeight = 28.0;
+
+        return Semantics(
+          slider: true,
+          label: 'Playback position',
+          value: '${currentElapsed.inMinutes} minutes ${currentElapsed.inSeconds % 60} seconds',
+          increasedValue: 'Seek forward 10 seconds',
+          decreasedValue: 'Seek backward 10 seconds',
+          onIncrease: () {
+            final target = widget.position + const Duration(seconds: 10);
+            widget.onSeek?.call(target > widget.duration ? widget.duration : target);
+          },
+          onDecrease: () {
+            final target = widget.position - const Duration(seconds: 10);
+            widget.onSeek?.call(target < Duration.zero ? Duration.zero : target);
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 1. Interactive Ruler Track
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: (details) {
+                  _startScrubbing(details.localPosition.dx, trackWidth);
+                },
+                onHorizontalDragUpdate: (details) {
+                  _updateScrubbing(details.localPosition.dx, trackWidth);
+                },
+                onHorizontalDragEnd: (details) {
+                  _finishScrubbing(totalMs);
+                },
+                onHorizontalDragCancel: () {
+                  setState(() => _isScrubbing = false);
+                },
+                onTapDown: (details) {
+                  _startScrubbing(details.localPosition.dx, trackWidth);
+                  _finishScrubbing(totalMs);
+                },
+                child: SizedBox(
+                  width: trackWidth,
+                  height: rulerHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Cached Background Ticks & Baseline
+                      CustomPaint(
+                        size: Size(trackWidth, rulerHeight),
+                        painter: _RulerBackgroundPainter(
+                          durationSeconds: widget.duration.inSeconds,
+                          tickColor: theme.textTertiary,
+                          hairlineColor: theme.border,
+                        ),
+                      ),
+                      // RepaintBoundary for elapsed baseline and playhead needle
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          size: Size(trackWidth, rulerHeight),
+                          painter: _RulerPlayheadPainter(
+                            fraction: effectiveFraction,
+                            isScrubbing: _isScrubbing,
+                            textColor: theme.textPrimary,
+                            tertiaryColor: theme.textTertiary,
+                          ),
+                        ),
+                      ),
+                      // Floating mono time readout during scrub
+                      if (_isScrubbing)
+                        Positioned(
+                          left: (effectiveFraction * trackWidth - 28.0).clamp(0.0, trackWidth - 56.0),
+                          top: -24.0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: theme.surfaceRaised,
+                              borderRadius: BorderRadius.zero,
+                              border: Border.all(color: theme.border, width: 1.0),
+                            ),
+                            child: Text(
+                              _formatDuration(currentElapsed),
+                              style: TextStyle(
+                                fontFamily: AppTypography.monoFont,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: theme.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              // 2. Monospace Time Indicators
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _formatDuration(currentElapsed),
+                    style: TextStyle(
+                      fontFamily: AppTypography.monoFont,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _showRemainingTime = !_showRemainingTime;
+                      });
+                    },
+                    child: Text(
+                      rightText,
+                      style: TextStyle(
+                        fontFamily: AppTypography.monoFont,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: theme.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
+  }
 
-    final leftTrack = Rect.fromLTRB(trackRect.left, trackRect.top, thumbCenter.dx, trackRect.bottom);
-    final rightTrack = Rect.fromLTRB(thumbCenter.dx, trackRect.top, trackRect.right, trackRect.bottom);
+  void _startScrubbing(double localX, double totalWidth) {
+    if (totalWidth <= 0) return;
+    HapticFeedback.selectionClick();
+    final fraction = (localX / totalWidth).clamp(0.0, 1.0);
+    setState(() {
+      _isScrubbing = true;
+      _scrubFraction = fraction;
+    });
+  }
 
-    final grad = LinearGradient(colors: [accent, secAccent]);
-    final activePaint = Paint()..shader = grad.createShader(leftTrack);
-    final inactivePaint = Paint()..color = inactiveColor;
+  void _updateScrubbing(double localX, double totalWidth) {
+    if (!_isScrubbing || totalWidth <= 0) return;
+    final fraction = (localX / totalWidth).clamp(0.0, 1.0);
+    final totalSeconds = widget.duration.inSeconds;
+    final currentSeconds = (fraction * totalSeconds).round();
+    final currentMinute = currentSeconds ~/ 60;
 
-    context.canvas.drawRRect(RRect.fromRectAndRadius(rightTrack, const Radius.circular(2)), inactivePaint);
-    context.canvas.drawRRect(RRect.fromRectAndRadius(leftTrack, const Radius.circular(2)), activePaint);
+    // Haptic tick on every minute boundary
+    if (currentMinute != _lastHapticMinute && currentSeconds % 60 == 0) {
+      _lastHapticMinute = currentMinute;
+      HapticFeedback.lightImpact();
+    }
+
+    setState(() {
+      _scrubFraction = fraction;
+    });
+
+    final targetDuration = Duration(milliseconds: (fraction * widget.duration.inMilliseconds).round());
+    widget.onScrubbing?.call(targetDuration);
+  }
+
+  void _finishScrubbing(int totalMs) {
+    if (!_isScrubbing) return;
+    final targetMs = (_scrubFraction * totalMs).round();
+    final target = Duration(milliseconds: targetMs);
+    setState(() {
+      _isScrubbing = false;
+      _lastHapticMinute = -1;
+    });
+    HapticFeedback.mediumImpact();
+    widget.onSeek?.call(target);
+  }
+
+  String _formatDuration(Duration d) {
+    final m = d.inMinutes;
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 }
 
-// ============================================================================
-// 6. VINTAGE LO-FI: Magnetic Tape Head Thumb & Tape Ribbon Track
-// ============================================================================
-class _TapeHeadThumbShape extends SliderComponentShape {
-  final Color accent;
-  final Color baseColor;
+/// Cached background painter: draws the 1px baseline and ruler tick marks.
+class _RulerBackgroundPainter extends CustomPainter {
+  final int durationSeconds;
+  final Color tickColor;
+  final Color hairlineColor;
 
-  const _TapeHeadThumbShape({required this.accent, required this.baseColor});
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(14, 16);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    final rrect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: 12, height: 16),
-      const Radius.circular(3),
-    );
-
-    canvas.drawRRect(rrect, Paint()..color = accent);
-    // Center playback gap line
-    canvas.drawLine(
-      Offset(center.dx, center.dy - 5),
-      Offset(center.dx, center.dy + 5),
-      Paint()
-        ..color = baseColor.withValues(alpha: 0.8)
-        ..strokeWidth = 1.2,
-    );
-  }
-}
-
-class _TapeRibbonTrackShape extends RoundedRectSliderTrackShape {
-  final Color accent;
-  final Color inactiveColor;
-
-  const _TapeRibbonTrackShape({required this.accent, required this.inactiveColor});
+  _RulerBackgroundPainter({
+    required this.durationSeconds,
+    required this.tickColor,
+    required this.hairlineColor,
+  });
 
   @override
-  void paint(
-    PaintingContext context,
-    Offset offset, {
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required Animation<double> enableAnimation,
-    required TextDirection textDirection,
-    required Offset thumbCenter,
-    Offset? secondaryOffset,
-    bool isDiscrete = false,
-    bool isEnabled = false,
-    double additionalActiveTrackHeight = 0,
-  }) {
-    final trackRect = getPreferredRect(
-      parentBox: parentBox,
-      offset: offset,
-      sliderTheme: sliderTheme,
-      isEnabled: isEnabled,
-      isDiscrete: isDiscrete,
-    );
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final baselineY = size.height - 4.0;
 
-    final leftTrack = Rect.fromLTRB(trackRect.left, trackRect.top, thumbCenter.dx, trackRect.bottom);
-    final rightTrack = Rect.fromLTRB(thumbCenter.dx, trackRect.top, trackRect.right, trackRect.bottom);
+    final baselinePaint = Paint()
+      ..color = hairlineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
 
-    context.canvas.drawRRect(RRect.fromRectAndRadius(rightTrack, const Radius.circular(2)), Paint()..color = inactiveColor);
-    context.canvas.drawRRect(RRect.fromRectAndRadius(leftTrack, const Radius.circular(2)), Paint()..color = accent);
-  }
-}
+    final minorTickPaint = Paint()
+      ..color = tickColor.withAlpha(90)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
 
-// ============================================================================
-// 7. BLOODMOON HORROR: Crimson Crescent Blade Thumb
-// ============================================================================
-class _CrescentBladeThumbShape extends SliderComponentShape {
-  final Color color;
-  const _CrescentBladeThumbShape({required this.color});
+    final majorTickPaint = Paint()
+      ..color = tickColor.withAlpha(160)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
 
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(16, 18);
+    // Full baseline
+    canvas.drawLine(Offset(0, baselineY), Offset(w, baselineY), baselinePaint);
 
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    final path = Path()
-      ..arcTo(Rect.fromCircle(center: center, radius: 7.5), -math.pi / 2, math.pi, false)
-      ..arcTo(Rect.fromCircle(center: center - const Offset(3.5, 0), radius: 6.5), math.pi / 2, -math.pi, false)
-      ..close();
+    if (durationSeconds <= 0) return;
 
-    canvas.drawPath(path, Paint()..color = color);
-  }
-}
+    // Generate ticks: minor every 10s, major every 60s
+    // To ensure readable tick density across arbitrary screen widths:
+    final intervalSeconds = (durationSeconds > 600) ? 30 : 10;
+    final majorInterval = (durationSeconds > 600) ? 120 : 60;
 
-// ============================================================================
-// 8. MATRIX HACKER: Terminal Crosshair Thumb & Segmented Track
-// ============================================================================
-class _TerminalCrosshairThumbShape extends SliderComponentShape {
-  final Color color;
-  const _TerminalCrosshairThumbShape({required this.color});
+    for (int sec = 0; sec <= durationSeconds; sec += intervalSeconds) {
+      final x = (sec / durationSeconds) * w;
+      final isMajor = sec % majorInterval == 0;
+      final tickHeight = isMajor ? 9.0 : 4.5;
+      final paint = isMajor ? majorTickPaint : minorTickPaint;
 
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(16, 16);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    const len = 7.0;
-
-    final p = Paint()
-      ..color = color
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.square;
-
-    canvas.drawLine(Offset(center.dx - len, center.dy), Offset(center.dx + len, center.dy), p);
-    canvas.drawLine(Offset(center.dx, center.dy - len), Offset(center.dx, center.dy + len), p);
-    canvas.drawCircle(center, 1.8, Paint()..color = color);
-  }
-}
-
-class _MatrixSegmentedTrackShape extends RoundedRectSliderTrackShape {
-  final Color activeColor;
-  final Color inactiveColor;
-
-  const _MatrixSegmentedTrackShape({required this.activeColor, required this.inactiveColor});
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset offset, {
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required Animation<double> enableAnimation,
-    required TextDirection textDirection,
-    required Offset thumbCenter,
-    Offset? secondaryOffset,
-    bool isDiscrete = false,
-    bool isEnabled = false,
-    double additionalActiveTrackHeight = 0,
-  }) {
-    final trackRect = getPreferredRect(
-      parentBox: parentBox,
-      offset: offset,
-      sliderTheme: sliderTheme,
-      isEnabled: isEnabled,
-      isDiscrete: isDiscrete,
-    );
-
-    final canvas = context.canvas;
-    const segWidth = 6.0;
-    const gap = 2.5;
-
-    for (double x = trackRect.left; x < trackRect.right; x += (segWidth + gap)) {
-      final isAct = x < thumbCenter.dx;
-      final segRect = Rect.fromLTWH(x, trackRect.top, segWidth, trackRect.height);
-      canvas.drawRect(segRect, Paint()..color = isAct ? activeColor : inactiveColor);
+      canvas.drawLine(Offset(x, baselineY - tickHeight), Offset(x, baselineY), paint);
     }
   }
+
+  @override
+  bool shouldRepaint(covariant _RulerBackgroundPainter oldDelegate) =>
+      oldDelegate.durationSeconds != durationSeconds ||
+      oldDelegate.tickColor != tickColor ||
+      oldDelegate.hairlineColor != hairlineColor;
 }
 
-// ============================================================================
-// 9. SWEETHEART ROMANCE: Ruby Heart Thumb
-// ============================================================================
-class _HeartThumbShape extends SliderComponentShape {
-  final Color color;
-  const _HeartThumbShape({required this.color});
+/// Dynamic foreground painter: paints the elapsed 2px baseline and playhead needle.
+class _RulerPlayheadPainter extends CustomPainter {
+  final double fraction;
+  final bool isScrubbing;
+  final Color textColor;
+  final Color tertiaryColor;
+
+  _RulerPlayheadPainter({
+    required this.fraction,
+    required this.isScrubbing,
+    required this.textColor,
+    required this.tertiaryColor,
+  });
 
   @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(18, 18);
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final baselineY = size.height - 4.0;
+    final needleX = (fraction * w).clamp(0.0, w);
 
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    const s = 0.35;
+    // 1. Elapsed thicker (2px) full-contrast baseline
+    final elapsedPaint = Paint()
+      ..color = textColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawLine(Offset(0, baselineY), Offset(needleX, baselineY), elapsedPaint);
 
-    final path = Path()
-      ..moveTo(center.dx, center.dy + 14 * s)
-      ..cubicTo(center.dx - 24 * s, center.dy - 12 * s, center.dx - 10 * s, center.dy - 28 * s, center.dx, center.dy - 10 * s)
-      ..cubicTo(center.dx + 10 * s, center.dy - 28 * s, center.dx + 24 * s, center.dy - 12 * s, center.dx, center.dy + 14 * s)
+    // 2. Playhead needle (2px full-height vertical line + small pointer triangle)
+    final needlePaint = Paint()
+      ..color = textColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = isScrubbing ? 2.5 : 2.0;
+
+    final topY = isScrubbing ? 2.0 : 6.0;
+    canvas.drawLine(Offset(needleX, topY), Offset(needleX, baselineY + 2.0), needlePaint);
+
+    // Small pointer triangle at top of needle
+    final triSize = isScrubbing ? 5.5 : 4.0;
+    final triPath = Path()
+      ..moveTo(needleX - triSize, topY)
+      ..lineTo(needleX + triSize, topY)
+      ..lineTo(needleX, topY + triSize * 1.2)
       ..close();
 
-    canvas.drawPath(path, Paint()..color = color);
+    final fillPaint = Paint()
+      ..color = textColor
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(triPath, fillPaint);
   }
-}
-
-// ============================================================================
-// 10. PLATINUM AURORA: 4-Point Starlight Thumb
-// ============================================================================
-class _PlatinumStarburstThumbShape extends SliderComponentShape {
-  final Color accent;
-  final Color secAccent;
-
-  const _PlatinumStarburstThumbShape({required this.accent, required this.secAccent});
 
   @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(18, 18);
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final canvas = context.canvas;
-    const r = 8.5;
-
-    final path = Path()
-      ..moveTo(center.dx, center.dy - r)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx + r, center.dy)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy + r)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx - r, center.dy)
-      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy - r)
-      ..close();
-
-    final paint = Paint()
-      ..shader = LinearGradient(
-        colors: [accent, secAccent],
-      ).createShader(Rect.fromCircle(center: center, radius: r));
-
-    canvas.drawPath(path, paint);
-  }
+  bool shouldRepaint(covariant _RulerPlayheadPainter oldDelegate) =>
+      oldDelegate.fraction != fraction ||
+      oldDelegate.isScrubbing != isScrubbing ||
+      oldDelegate.textColor != textColor;
 }

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 
 /// Analog & digital stereo VU level meters with physical ballistics and 10 bespoke

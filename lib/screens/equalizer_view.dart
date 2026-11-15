@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../services/equalizer_service.dart';
-import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/equalizer_curve_painter.dart';
 import '../widgets/music_player_scope.dart';

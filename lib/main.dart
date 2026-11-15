@@ -10,7 +10,6 @@ import 'services/artwork_cache_service.dart';
 import 'services/local_database_service.dart';
 import 'services/playback_diagnostics_service.dart';
 import 'services/soniqo_audio_handler.dart';
-import 'theme/app_theme.dart';
 import 'theme/theme_manager.dart';
 
 /// Appends a crash or diagnostic message to the local offline crash log file.
@@ -81,24 +80,12 @@ Future<void> main() async {
       }
     }
 
-    // Synchronously restore theme and skin level BEFORE first frame to eliminate color flashing
+    // Synchronously restore SONIQO MONO appearance and purge legacy multi-theme settings
     try {
       final db = LocalDatabaseService.instance;
-      final themeId = await db.getSetting('soniqo_active_theme_world');
-      final skinExplicit = await db.getSetting('soniqo_skin_level_explicit');
-      String? skinLevel = await db.getSetting('soniqo_skin_level');
-      if (skinExplicit != 'true') {
-        skinLevel = 'fullWorld';
-        await db.setSetting('soniqo_skin_level', 'fullWorld');
-      }
-      final iconSwitch = await db.getSetting('soniqo_dynamic_icon_switch');
-      final nightSwitch = await db.getSetting('soniqo_auto_night_switch');
-      await ThemeManager.instance.init(
-        initialThemeId: themeId,
-        skinLevel: skinLevel,
-        iconSwitch: iconSwitch == 'true',
-        nightSwitch: nightSwitch == 'true',
-      );
+      await db.purgeLegacyThemeSettings();
+      final appearance = await db.getSetting(ThemeManager.prefAppearanceKey);
+      await ThemeManager.instance.init(initialAppearance: appearance);
     } catch (_) {}
 
     runApp(const MusicPlayerApp());

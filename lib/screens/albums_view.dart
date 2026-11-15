@@ -3,10 +3,8 @@ import 'package:flutter/services.dart';
 import '../models/song.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
-import '../theme/theme_pack.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
-import '../widgets/tilt_sheen_layer.dart';
 import 'album_detail_view.dart';
 
 enum AlbumDisplayMode { grid, list, crate }
@@ -140,15 +138,12 @@ class _AlbumsViewState extends State<AlbumsView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: TiltSheenLayer(
-                  borderRadius: BorderRadius.circular(12),
-                  child: PremiumArtwork(
-                    size: double.infinity,
-                    borderRadius: 12,
-                    artworkPath: repSong.artworkPath,
-                    artworkBytes: repSong.artworkBytes,
-                    fallbackIcon: Icons.album_rounded,
-                  ),
+                child: PremiumArtwork(
+                  size: double.infinity,
+                  borderRadius: 0,
+                  artworkPath: repSong.artworkPath,
+                  artworkBytes: repSong.artworkBytes,
+                  fallbackIcon: Icons.album_rounded,
                 ),
               ),
               const SizedBox(height: 8),
@@ -358,15 +353,12 @@ class _AlbumsViewState extends State<AlbumsView> {
                                     child: Stack(
                                       children: [
                                         Positioned.fill(
-                                          child: TiltSheenLayer(
-                                            borderRadius: BorderRadius.circular(14),
-                                            child: PremiumArtwork(
-                                              size: 250,
-                                              borderRadius: 14,
-                                              artworkPath: repSong.artworkPath,
-                                              artworkBytes: repSong.artworkBytes,
-                                              fallbackIcon: Icons.album_rounded,
-                                            ),
+                                          child: PremiumArtwork(
+                                            size: 250,
+                                            borderRadius: 0,
+                                            artworkPath: repSong.artworkPath,
+                                            artworkBytes: repSong.artworkBytes,
+                                            fallbackIcon: Icons.album_rounded,
                                           ),
                                         ),
                                         // Left Spine Bevel Highlight

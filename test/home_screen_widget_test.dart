@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music_player/models/song.dart';
 import 'package:music_player/services/widget_service.dart';
-import 'package:music_player/theme/themed_worlds.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -44,12 +43,10 @@ void main() {
       await WidgetService.instance.syncWidget(
         song: song,
         isPlaying: true,
-        world: ThemedWorlds.synthwave80s,
       );
 
       // On non-Android test environment, syncWidget safely returns without unhandled error
       expect(song.title, equals('Cyber Mirage'));
-      expect(ThemedWorlds.synthwave80s.displayName, equals('80s Synthwave'));
     });
 
     test('All 3 widget layout configurations exist with valid targets', () {

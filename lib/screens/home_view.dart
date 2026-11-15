@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/song.dart';
 import '../theme/theme_manager.dart';
-import '../theme/themed_worlds.dart';
+import '../theme/app_theme.dart';
 import '../utils/app_strings.dart';
 import '../widgets/import_music_dialog.dart';
 import '../widgets/music_player_scope.dart';
@@ -265,7 +265,7 @@ class HomeView extends StatelessWidget {
                 // 4. Quick Favorites Preview
                 if (favorites.isNotEmpty) ...[
                   PremiumSectionHeader(
-                    title: context.soniqo.pack.copyOverrides.favoritesTitle,
+                    title: 'LIKED SONGS',
                     actionText: AppStrings.songs(favorites.length),
                     onAction: () => controller.setNavIndex(1),
                   ),
@@ -646,13 +646,9 @@ class HomeView extends StatelessWidget {
   }
 
   static String _getGreeting() {
-    final world = ThemeManager.instance.activeWorld;
-    if (world.id != ThemedWorlds.obsidianGold.id) {
-      return world.greeting;
-    }
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning • Obsidian Hi-Fi';
-    if (hour < 17) return 'Good Afternoon • Obsidian Hi-Fi';
-    return 'Good Evening • Obsidian Hi-Fi';
+    if (hour < 12) return 'Good Morning • SONIQO';
+    if (hour < 17) return 'Good Afternoon • SONIQO';
+    return 'Good Evening • SONIQO';
   }
 }
