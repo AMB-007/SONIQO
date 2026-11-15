@@ -28,7 +28,6 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> {
   bool _autoResume = true;
-  bool _reduceEffects = false;
   bool _pauseOnHeadphoneDisconnect = true;
   bool _duckOnCall = true;
   String _cacheSizeStr = 'Checking...';
@@ -62,7 +61,6 @@ class _SettingsViewState extends State<SettingsView> {
       if (mounted) {
         setState(() {
           _autoResume = resumeVal != 'false';
-          _reduceEffects = reduceVal == 'true';
           _duckOnCall = duckVal != 'false';
           _isIgnoringBattery = ignoringBattery;
           _cacheSizeStr = '$mb MB';
@@ -424,26 +422,6 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     ],
                   ),
-                ),
-                Divider(color: theme.border, height: 1),
-                SwitchListTile.adaptive(
-                  value: _reduceEffects,
-                  activeThumbColor: theme.onAccent,
-                  activeTrackColor: theme.accent.withAlpha(120),
-                  inactiveThumbColor: theme.textDisabled,
-                  inactiveTrackColor: theme.surface,
-                  title: Text(
-                    'Reduce Effects',
-                    style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    'Turn off vinyl spin, visualizer, glow & blur for battery saving',
-                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
-                  ),
-                  onChanged: (val) {
-                    setState(() => _reduceEffects = val);
-                    controller.setReduceEffects(val);
-                  },
                 ),
                 Divider(color: theme.border, height: 1),
                 SwitchListTile.adaptive(

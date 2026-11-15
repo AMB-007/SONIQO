@@ -299,24 +299,89 @@ class _AlbumsViewState extends State<AlbumsView> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            // Minimalist Square Artwork Sleeve
+                            // Vinyl Record Sleeve Stack (Record peeking out from sleeve)
                             Expanded(
-                              child: Container(
-                                width: 250,
-                                height: 250,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.zero,
-                                  border: Border.all(color: theme.border, width: 1.0),
-                                ),
-                                clipBehavior: Clip.antiAlias,
-                                child: PremiumArtwork(
-                                  size: 250,
-                                  borderRadius: 0,
-                                  artworkPath: repSong.artworkPath,
-                                  artworkBytes: repSong.artworkBytes,
-                                  song: repSong,
-                                  fallbackIcon: Icons.album_rounded,
-                                ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  // Vinyl disc peeking out to the right
+                                  Positioned(
+                                    right: 6,
+                                    child: Container(
+                                      width: 190,
+                                      height: 190,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: theme.surfaceRaised,
+                                        border: Border.all(color: theme.accent.withValues(alpha: 0.4), width: 1.5),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.pureBlack.withValues(alpha: 0.4),
+                                            blurRadius: 14,
+                                            offset: const Offset(4, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Center(
+                                        child: Container(
+                                          width: 60,
+                                          height: 60,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: theme.accent,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+
+                                  // Front Sleeve Jacket with Beveled Spine
+                                  Container(
+                                    width: 250,
+                                    height: 250,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.zero,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.pureBlack.withValues(alpha: 0.5),
+                                          blurRadius: 22,
+                                          offset: const Offset(0, 10),
+                                        ),
+                                      ],
+                                    ),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: PremiumArtwork(
+                                            size: 250,
+                                            borderRadius: 0,
+                                            artworkPath: repSong.artworkPath,
+                                            artworkBytes: repSong.artworkBytes,
+                                            fallbackIcon: Icons.album_rounded,
+                                          ),
+                                        ),
+                                        // Left Spine Bevel Highlight
+                                        Positioned(
+                                          left: 0,
+                                          top: 0,
+                                          bottom: 0,
+                                          width: 8,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  AppColors.pureWhite.withValues(alpha: 0.25),
+                                                  Colors.transparent,
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
 

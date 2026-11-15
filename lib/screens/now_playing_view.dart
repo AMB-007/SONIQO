@@ -27,6 +27,7 @@ class NowPlayingView extends StatefulWidget {
 class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStateMixin {
   late final AnimationController _favAnimController;
   late final Animation<double> _favScaleAnimation;
+  late final AnimationController _playPauseAnimController;
 
   @override
   void initState() {
@@ -40,12 +41,18 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 50),
     ]).animate(CurvedAnimation(parent: _favAnimController, curve: Curves.easeInOut));
 
+    _playPauseAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    );
+
     PerformanceMonitorService.instance.setCurrentScreen('Now Playing');
   }
 
   @override
   void dispose() {
     _favAnimController.dispose();
+    _playPauseAnimController.dispose();
     super.dispose();
   }
 
@@ -77,6 +84,22 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     } catch (_) {}
   }
 
+  void _syncPlayPauseAnimation(bool isPlaying, bool isReducedMotion) {
+    if (isReducedMotion) {
+      _playPauseAnimController.value = isPlaying ? 1.0 : 0.0;
+    } else {
+      if (isPlaying) {
+        if (!_playPauseAnimController.isCompleted) {
+          _playPauseAnimController.forward();
+        }
+      } else {
+        if (!_playPauseAnimController.isDismissed) {
+          _playPauseAnimController.reverse();
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = context.soniqo;
@@ -100,6 +123,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
         ),
       );
     }
+
+    _syncPlayPauseAnimation(controller.isPlaying, isReducedMotion);
 
     final isFav = controller.isFavorite(song.id);
     final dur = controller.currentDuration;
@@ -164,7 +189,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       ),
                       // Queue button
                       IconButton(
-                        icon: Icon(Icons.queue_music_rounded, color: theme.textPrimary, size: 22),
+                        icon: ThemedIcon(icon: SoniqoIcon.playlist, color: theme.textPrimary, size: 22),
                         tooltip: 'Queue',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -215,26 +240,105 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               child: Container(
                                 width: side,
                                 height: side,
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
+                                  color: theme.surface,
                                   borderRadius: BorderRadius.zero,
                                 ),
-                                child: Hero(
-                                  tag: 'now_playing_art_${song.id}',
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      border: Border.all(color: theme.border, width: 1.0),
-                                      borderRadius: BorderRadius.zero,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  alignment: Alignment.center,
+                                  children: [
+                                    // 1. Double hairline occult frame
+                                    Positioned.fill(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          border: Border.all(color: theme.border.withAlpha(180), width: 1.0),
+                                        ),
+                                      ),
                                     ),
-                                    child: PremiumArtwork(
-                                      key: ValueKey('now_playing_art_${song.id}'),
-                                      artworkPath: song.artworkPath,
-                                      artworkBytes: song.artworkBytes,
-                                      song: song,
-                                      size: side,
-                                      borderRadius: 0,
-                                      fallbackIcon: Icons.album_rounded,
+                                    // 2. Inset album artwork with subtle eerie dark shadow
+                                    Padding(
+                                      padding: const EdgeInsets.all(12.0),
+                                      child: Hero(
+                                        tag: 'now_playing_art_${song.id}',
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            border: Border.all(color: theme.border, width: 1.0),
+                                            borderRadius: BorderRadius.zero,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withAlpha(160),
+                                                blurRadius: 20,
+                                                spreadRadius: 4,
+                                              ),
+                                            ],
+                                          ),
+                                          child: PremiumArtwork(
+                                            key: ValueKey('now_playing_art_${song.id}'),
+                                            artworkPath: song.artworkPath,
+                                            artworkBytes: song.artworkBytes,
+                                            size: side - 24,
+                                            borderRadius: 0,
+                                            fallbackIcon: Icons.album_rounded,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    // 3. Four sharp gothic occult corner talismans (⌜ ⌝ ⌞ ⌟)
+                                    Positioned(
+                                      top: 2,
+                                      left: 2,
+                                      child: CustomPaint(
+                                        size: const Size(20, 20),
+                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: true, isLeft: true),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      top: 2,
+                                      right: 2,
+                                      child: CustomPaint(
+                                        size: const Size(20, 20),
+                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: true, isLeft: false),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      bottom: 2,
+                                      left: 2,
+                                      child: CustomPaint(
+                                        size: const Size(20, 20),
+                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: false, isLeft: true),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      bottom: 2,
+                                      right: 2,
+                                      child: CustomPaint(
+                                        size: const Size(20, 20),
+                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: false, isLeft: false),
+                                      ),
+                                    ),
+                                    // 4. Occult Runes / Header Tag
+                                    Positioned(
+                                      bottom: -10,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: theme.surfaceRaised,
+                                          border: Border.all(color: theme.border, width: 1.0),
+                                        ),
+                                        child: Text(
+                                          '⟨ ⸸ SPECTRAL RELIC // OFFLINE ⸸ ⟩',
+                                          style: TextStyle(
+                                            fontFamily: AppTypography.monoFont,
+                                            fontSize: 9.5,
+                                            letterSpacing: 2.0,
+                                            fontWeight: FontWeight.w700,
+                                            color: theme.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -423,27 +527,39 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         },
                       ),
 
-                      // Play / Pause Central Button: the ONE circular element in the app (Creepy & Haunted Occult Blade/Monolith)
+                      // Play / Pause Central Button: Haunted Ritual Medallion (the ONE circular element)
                       Container(
-                        width: 68,
-                        height: 68,
+                        width: 72,
+                        height: 72,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: theme.inverse,
-                          border: Border.all(color: theme.border, width: 1.0),
+                          border: Border.all(color: theme.border, width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.inverse.withAlpha(45),
+                              blurRadius: 16,
+                              spreadRadius: 2,
+                            ),
+                          ],
                         ),
-                        child: IconButton(
-                          icon: ThemedIcon(
-                            icon: controller.isPlaying ? SoniqoIcon.pause : SoniqoIcon.play,
-                            color: theme.onInverse,
-                            size: 32,
+                        child: Material(
+                          color: Colors.transparent,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              _safeHaptic();
+                              controller.togglePlayPause();
+                            },
+                            child: Center(
+                              child: ThemedIcon(
+                                icon: controller.isPlaying ? SoniqoIcon.pause : SoniqoIcon.play,
+                                color: theme.onInverse,
+                                size: 36,
+                              ),
+                            ),
                           ),
-                          tooltip: controller.isPlaying ? 'Pause' : 'Play',
-                          constraints: const BoxConstraints(minWidth: 68, minHeight: 68),
-                          onPressed: () {
-                            _safeHaptic();
-                            controller.togglePlayPause();
-                          },
                         ),
                       ),
 
@@ -600,6 +716,61 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       child: _ThemedQueueSheet(controller: controller),
     );
   }
+
+}
+
+/// Sharp gothic corner talisman painter (⌜ ⌝ ⌞ ⌟) for occult album framing
+class _GothicCornerTalismanPainter extends CustomPainter {
+  final Color color;
+  final bool isTop;
+  final bool isLeft;
+
+  const _GothicCornerTalismanPainter({
+    required this.color,
+    required this.isTop,
+    required this.isLeft,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.square;
+
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final w = size.width;
+    final h = size.height;
+
+    final startX = isLeft ? 0.0 : w;
+    final endX = isLeft ? w : 0.0;
+    final startY = isTop ? 0.0 : h;
+    final endY = isTop ? h : 0.0;
+
+    // Corner L bracket
+    final path = Path()
+      ..moveTo(endX, startY)
+      ..lineTo(startX, startY)
+      ..lineTo(startX, endY);
+    canvas.drawPath(path, paint);
+
+    // Corner talon diamond
+    final diam = Path()
+      ..moveTo(startX, startY)
+      ..lineTo(startX + (isLeft ? 4 : -4), startY + (isTop ? 2 : -2))
+      ..lineTo(startX + (isLeft ? 5 : -5), startY + (isTop ? 5 : -5))
+      ..lineTo(startX + (isLeft ? 2 : -2), startY + (isTop ? 4 : -4))
+      ..close();
+    canvas.drawPath(diam, fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GothicCornerTalismanPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.isTop != isTop || oldDelegate.isLeft != isLeft;
 }
 
 class _PlayingBarsIndicator extends StatefulWidget {

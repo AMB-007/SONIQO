@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/song.dart';
 import '../theme/theme_manager.dart';
-import '../services/artwork_cache_service.dart';
+import 'soniqo_brand_assets.dart';
 import 'song_actions_bottom_sheet.dart';
 
 /// ============================================================================
@@ -407,56 +407,29 @@ class PremiumArtwork extends StatelessWidget {
     } else {
       // 2. Local disk file
       final effectivePath = artworkPath ?? song?.artworkPath;
-      File? targetFile;
-
       if (effectivePath != null && effectivePath.isNotEmpty) {
-        final f = File(effectivePath);
-        if (f.existsSync() && f.lengthSync() > 0) {
-          targetFile = f;
-        } else {
-          // Resolve if path shifted on update
-          final resolved = ArtworkCacheService.resolveArtworkPath(
-            artworkPath: effectivePath,
-            contentHash: song?.contentHash,
-            artist: song?.artist,
-            album: song?.album,
+        final file = File(effectivePath);
+        if (file.existsSync() && file.lengthSync() > 0) {
+          final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
+          final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
+
+          content = ClipRRect(
+            borderRadius: clipRadius,
+            child: Image.file(
+              file,
+              key: ValueKey('art_file_${song?.id ?? effectivePath}'),
+              width: effectiveSize,
+              height: effectiveSize,
+              cacheWidth: cacheDim,
+              cacheHeight: cacheDim,
+              fit: BoxFit.cover,
+              gaplessPlayback: false,
+              errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
+            ),
           );
-          if (resolved != null) {
-            targetFile = File(resolved);
-          }
+        } else {
+          content = _buildFallback(context, effectiveSize, clipRadius);
         }
-      }
-
-      // If still missing but audio file exists on disk, extract on-demand
-      if (targetFile == null && song != null && song!.filePath != null && song!.filePath!.isNotEmpty) {
-        final extracted = ArtworkCacheService.extractAndCacheArtworkSync(
-          song!.filePath!,
-          artist: song!.artist,
-          album: song!.album,
-        );
-        if (extracted != null) {
-          targetFile = File(extracted);
-        }
-      }
-
-      if (targetFile != null && targetFile.existsSync() && targetFile.lengthSync() > 0) {
-        final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
-        final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
-
-        content = ClipRRect(
-          borderRadius: clipRadius,
-          child: Image.file(
-            targetFile,
-            key: ValueKey('art_file_${song?.id ?? targetFile.path}'),
-            width: effectiveSize,
-            height: effectiveSize,
-            cacheWidth: cacheDim,
-            cacheHeight: cacheDim,
-            fit: BoxFit.cover,
-            gaplessPlayback: false,
-            errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
-          ),
-        );
       } else {
         content = _buildFallback(context, effectiveSize, clipRadius);
       }
@@ -487,15 +460,20 @@ class PremiumArtwork extends StatelessWidget {
     final iconSize = (dim * 0.36).clamp(16.0, 72.0);
     return ClipRRect(
       borderRadius: radius,
-      child: Container(
-        width: dim,
-        height: dim,
-        color: theme.surfaceRaised,
+      child: CustomPaint(
+        size: Size(dim, dim),
+        painter: MonochromeVinylFallbackPainter(
+          surfaceColor: theme.surface,
+          grooveColor: theme.border,
+          labelColor: theme.surfaceRaised,
+          spindleColor: theme.accent,
+          holeColor: theme.background,
+        ),
         child: Center(
           child: Icon(
             fallbackIcon,
             size: iconSize,
-            color: theme.textTertiary,
+            color: theme.accent.withAlpha(200),
           ),
         ),
       ),
@@ -1153,16 +1131,21 @@ class PremiumSectionHeader extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 2.5,
-                height: 12,
-                color: theme.textPrimary,
+              Text(
+                '⸸',
+                style: TextStyle(
+                  color: theme.accent,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(width: 8),
               Text(
                 title.toUpperCase(),
                 style: AppTypography.sectionHeader.copyWith(
                   color: theme.textPrimary,
+                  letterSpacing: 2.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
@@ -1172,10 +1155,11 @@ class PremiumSectionHeader extends StatelessWidget {
               onTap: onAction,
               behavior: HitTestBehavior.opaque,
               child: Text(
-                actionText!.toUpperCase(),
+                '⟨ ${actionText!.toUpperCase()} ⟩',
                 style: AppTypography.monoSmall.copyWith(
-                  color: theme.textTertiary,
-                  fontWeight: FontWeight.w600,
+                  color: theme.textSecondary,
+                  letterSpacing: 1.5,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

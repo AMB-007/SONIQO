@@ -55,13 +55,8 @@ Future<void> main() async {
     // Initialize background audio playback and Android MediaSession notification service
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       try {
-    // Initialize persistent artwork cache directory to survive APK updates
-    try {
-      await ArtworkCacheService.getCacheDirectory();
-    } catch (_) {}
-
-    // Pre-cache fallback artwork so Android MediaSession always has a valid artwork cover
-    unawaited(ArtworkCacheService.ensureDefaultArtworkFile().catchError((_) => null));
+        // Pre-cache fallback artwork so Android MediaSession always has a valid artwork cover
+        unawaited(ArtworkCacheService.ensureDefaultArtworkFile().catchError((_) => null));
 
         await AudioService.init(
           builder: () => SoniqoAudioHandler(),

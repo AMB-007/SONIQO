@@ -25,14 +25,40 @@ class ThemedLikedCover extends StatelessWidget {
         borderRadius: BorderRadius.zero,
         border: Border.all(color: theme.border, width: 1.0),
       ),
-      child: Center(
-        child: CustomPaint(
-          size: Size(size * 0.44, size * 0.44),
-          painter: _HairlineHeartPainter(
-            color: theme.textPrimary,
-            strokeWidth: 1.5,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Corner ritual marks
+          Positioned(
+            top: 4,
+            left: 4,
+            child: Text('⌜', style: TextStyle(color: theme.textSecondary.withAlpha(150), fontSize: 12, fontFamily: 'monospace')),
           ),
-        ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: Text('⌝', style: TextStyle(color: theme.textSecondary.withAlpha(150), fontSize: 12, fontFamily: 'monospace')),
+          ),
+          Positioned(
+            bottom: 4,
+            left: 4,
+            child: Text('⌞', style: TextStyle(color: theme.textSecondary.withAlpha(150), fontSize: 12, fontFamily: 'monospace')),
+          ),
+          Positioned(
+            bottom: 4,
+            right: 4,
+            child: Text('⌟', style: TextStyle(color: theme.textSecondary.withAlpha(150), fontSize: 12, fontFamily: 'monospace')),
+          ),
+          Center(
+            child: CustomPaint(
+              size: Size(size * 0.50, size * 0.50),
+              painter: _HairlineHeartPainter(
+                color: theme.textPrimary,
+                strokeWidth: 1.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -40,7 +66,7 @@ class ThemedLikedCover extends StatelessWidget {
 
 typedef MonoLikedCover = ThemedLikedCover;
 
-/// 1.5px monoline vector heart glyph painter.
+/// 1.5px gothic thorned talisman heart painter.
 class _HairlineHeartPainter extends CustomPainter {
   final Color color;
   final double strokeWidth;
@@ -52,27 +78,48 @@ class _HairlineHeartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final strokePaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeCap = StrokeCap.square
+      ..strokeJoin = StrokeJoin.miter;
+
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
 
     final w = size.width;
     final h = size.height;
 
+    // Gothic thorned talisman heart
     final path = Path()
-      ..moveTo(w * 0.5, h * 0.82)
-      ..cubicTo(w * 0.12, h * 0.52, 0.0, h * 0.32, 0.0, h * 0.22)
-      ..cubicTo(0.0, h * 0.08, w * 0.18, 0.0, w * 0.34, 0.0)
-      ..cubicTo(w * 0.42, 0.0, w * 0.47, h * 0.08, w * 0.5, h * 0.15)
-      ..cubicTo(w * 0.53, h * 0.08, w * 0.58, 0.0, w * 0.66, 0.0)
-      ..cubicTo(w * 0.82, 0.0, w, h * 0.08, w, h * 0.22)
-      ..cubicTo(w, h * 0.32, w * 0.88, h * 0.52, w * 0.5, h * 0.82)
+      ..moveTo(w * 0.50, h * 0.28) // Deep V-cleft
+      ..lineTo(w * 0.30, h * 0.10) // Left lobe peak
+      ..lineTo(w * 0.18, h * 0.22)
+      ..lineTo(w * 0.08, h * 0.28) // Lateral thorn 1
+      ..lineTo(w * 0.14, h * 0.38)
+      ..lineTo(w * 0.04, h * 0.46) // Lateral thorn 2
+      ..lineTo(w * 0.16, h * 0.54)
+      ..lineTo(w * 0.50, h * 0.92) // Piercing talon base
+      ..lineTo(w * 0.84, h * 0.54)
+      ..lineTo(w * 0.96, h * 0.46) // Lateral thorn 2 right
+      ..lineTo(w * 0.86, h * 0.38)
+      ..lineTo(w * 0.92, h * 0.28) // Lateral thorn 1 right
+      ..lineTo(w * 0.82, h * 0.22)
+      ..lineTo(w * 0.70, h * 0.10) // Right lobe peak
       ..close();
 
-    canvas.drawPath(path, paint);
+    canvas.drawPath(path, strokePaint);
+
+    // Center ritual diamond eye
+    final diamond = Path()
+      ..moveTo(w * 0.50, h * 0.44)
+      ..lineTo(w * 0.56, h * 0.50)
+      ..lineTo(w * 0.50, h * 0.56)
+      ..lineTo(w * 0.44, h * 0.50)
+      ..close();
+    canvas.drawPath(diamond, fillPaint);
   }
 
   @override

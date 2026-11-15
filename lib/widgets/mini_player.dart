@@ -3,7 +3,6 @@ import '../theme/app_theme.dart';
 import 'full_player_dialog.dart';
 import 'monochrome_artwork.dart';
 import 'music_player_scope.dart';
-import 'themed_icon.dart';
 
 /// Persistent bottom mini player widget with real playback state and seekable progress.
 class MiniPlayer extends StatelessWidget {
@@ -197,11 +196,11 @@ class MiniPlayer extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(
-                              Icons.skip_previous_rounded,
+                            icon: ThemedIcon(
+                              icon: SoniqoIcon.previous,
                               size: 22,
+                              color: primaryTextColor,
                             ),
-                            color: primaryTextColor,
                             tooltip: 'Previous song',
                             onPressed: () => controller.previousSong(),
                           ),
@@ -214,6 +213,7 @@ class MiniPlayer extends StatelessWidget {
                                   ? AppColors.pureWhite
                                   : AppColors.pureBlack,
                               shape: BoxShape.circle,
+                              border: Border.all(color: borderColor, width: 1.0),
                             ),
                             child: IconButton(
                               padding: EdgeInsets.zero,
@@ -221,10 +221,10 @@ class MiniPlayer extends StatelessWidget {
                                 icon: controller.isPlaying
                                     ? SoniqoIcon.pause
                                     : SoniqoIcon.play,
+                                size: 20,
                                 color: isDark
                                     ? AppColors.pureBlack
                                     : AppColors.pureWhite,
-                                size: 20,
                               ),
                               tooltip: controller.isPlaying ? 'Pause' : 'Play',
                               onPressed: () => controller.togglePlayPause(),
@@ -234,8 +234,8 @@ class MiniPlayer extends StatelessWidget {
                           IconButton(
                             icon: ThemedIcon(
                               icon: SoniqoIcon.next,
+                              size: 22,
                               color: primaryTextColor,
-                              size: 20,
                             ),
                             tooltip: 'Next song',
                             onPressed: () => controller.nextSong(),
@@ -256,12 +256,9 @@ class MiniPlayer extends StatelessWidget {
                                     icon: isFav
                                         ? SoniqoIcon.favoriteFilled
                                         : SoniqoIcon.favorite,
-                                    color: isFav
-                                        ? primaryTextColor
-                                        : secondaryTextColor,
-                                    size: 18,
+                                    size: 20,
+                                    color: primaryTextColor,
                                   ),
-                                  color: primaryTextColor,
                                   tooltip: isFav
                                       ? 'Remove favorite'
                                       : 'Add to favorites',
@@ -269,8 +266,8 @@ class MiniPlayer extends StatelessWidget {
                                       controller.toggleFavorite(song.id),
                                 ),
                               IconButton(
-                                icon: Icon(
-                                  Icons.queue_music_rounded,
+                                icon: ThemedIcon(
+                                  icon: SoniqoIcon.playlist,
                                   size: 18,
                                   color: controller.isQueueVisible
                                       ? primaryTextColor
