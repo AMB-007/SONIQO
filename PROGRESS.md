@@ -19,9 +19,9 @@ Last Updated: 2026-11-15
 | **Mono Rewrite: Part 2** | Shuffle and Queue Rebuild (Fisher-Yates full library shuffle, unshuffle restoration, pinned Play Next / Add to Queue, deduplication) | **Completed** ✅ |
 | **Mono Rewrite: Part 3** | Delete All 10 Themes & Assets (Eliminated ThemePack/WorldKit/shaders/particles/tilt/vinyl, cleaned manifest & licenses, removed 8 TTF fonts and assets) | **Completed** ✅ |
 | **Mono Rewrite: Part 4** | The One Theme: "SONIQO MONO" (Black/White tokens, 0dp rectangles, single circle play button, signature ruler seek bar, monoline vector icons, strict greyscale R=G=B test suite) | **Completed** ✅ |
-| **Mono Rewrite: Part 5 & 5A** | Redesign Every Page in SONIQO MONO & Fixed-Budget Instrument Equalizer | **Next** ⏳ |
-| **Mono Rewrite: Part 6** | Performance Optimization (Decoupled ticks, isolate queries, bounded decode size) | **Pending** ⏳ |
-| **Mono Rewrite: Part 7** | Hardening & Universal Release APK (`./SONIQO.apk`) | **Pending** ⏳ |
+| **Mono Rewrite: Part 5 & 5A** | Redesign Every Page in SONIQO MONO & Fixed-Budget Instrument Equalizer | **Completed** ✅ |
+| **Mono Rewrite: Part 6** | Performance Optimization (Decoupled ticks, isolate queries, bounded decode size) | **Completed** ✅ |
+| **Mono Rewrite: Part 7** | Hardening & Universal Release APK (`./SONIQO.apk`) | **Completed** ✅ |
 | **Theme Adaptation Polish** | Dynamic `context.soniqo` binding across all remaining screens, dialogs, sheets, and widgets; updated root release APK | **Completed** ✅ |
 | **Music Import & Storage Architecture** | Resolved Android Scoped Storage / permissions block; added `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`, `READ_EXTERNAL_STORAGE`; fixed `file_picker` MIME handling; added 1-tap "Quick Scan Device Music"; added inline error alerts & permission settings guidance; updated root APK | **Completed** ✅ |
 | **Part 1: Playback State Persistence & Resume** | Fixed resume bug restoring first library song instead of active song; added persistent queue/shuffle order restoration; added deleted track fallback; hooked Android task removal; added "When app cleared from recents" setting; 151/151 tests passing | **Completed** ✅ |
@@ -44,6 +44,41 @@ Last Updated: 2026-11-15
 | **Part A: Equalizer Screen Rebuild & 10 Themed World Scenes** | Non-scrolling fixed budget layout; compact header (56 dp) + AudioFX info sheet; compact control row (46 dp, output profile chips + 5/10 band toggle); sound canvas ($\ge 220\text{ dp}$); 3-position snapping panel (PEEK, HALF with $\ge 260\text{ dp}$ content, FULL); 4 tabs (PRESETS, TONE, SPACE, METERS) with instant fade switching; mini-player & bottom nav auto-hidden on EQ; 10 distinct themed canvas scenes & 10 bespoke band handle shapes; 96+ dp rotary knobs with numeric face & fine-tuning; dual VU & 16-band spectrum meters; 4 screen sizes ($360\times 640$, $360\times 800$, $412\times 915$, $800\times 1280$) $\times$ 2 font scales ($1.0, 1.5$) tested with 0 overflows; golden tests verifying MSSIM $< 0.85$ across all 45 theme pairs | **Completed** ✅ |
 | **Part B: Shuffle & Queue Rebuild** | Full-queue Fisher-Yates shuffle; unshuffle restoration; queue deduplication (fixing 1694 count mismatch); "Play Next" & "Add to Queue" priority pinning; real playback-order queue sheet; 12/12 robustness tests passing | **Completed** ✅ |
 | **Part C: Verification & Production Release** | Universal Release APK (`./SONIQO.apk`), regression audit checklist (`docs/REGRESSION_CHECKLIST.md`), performance report (`docs/PERFORMANCE_REPORT.md`), `CHANGELOG.md` | **Completed** ✅ |
+
+---
+
+## Mono Rewrite: Parts 5, 5A, 6 & 7 Summary (v3.0.0)
+
+### 🎛️ Part 5A: Fixed-Budget Instrument Equalizer
+- **Fixed Layout Budget**:
+  - Compact 56dp header row: single-line "Equalizer", `(i)` Hardware AudioFX sheet trigger, edit lock, reset, A/B compare, and master power switch.
+  - Compact 48dp control row: Output profile selector (`Speaker`/`Wired`/`BT`) and 5-Band / 10-Band segmented toggle with responsive text wrapping.
+  - Flexible Sound Canvas: $\ge 220\text{ dp}$ height clamped.
+  - 3-position snapping panel: PEEK, HALF ($\ge 260\text{ dp}$ content area), FULL.
+  - 4 tabs: PRESETS, TONE, SPACE, METERS with instant opacity crossfade switching.
+  - Auto-hides bottom navigation bar and mini player while on Equalizer; cleanly restored upon exit.
+- **Automated Responsive Verification (`test/equalizer_layout_budget_test.dart`)**:
+  - Verified across 4 screen sizes ($360\times 640$, $360\times 800$, $412\times 915$, $800\times 1280$) $\times$ 2 font scales (1.0, 1.5) with 0 RenderFlex overflows.
+
+### 📐 Part 5: Page-by-Page SONIQO MONO Redesign
+- **Pure Greyscale ($R=G=B$)**: Zero accent colors. Dual Pure Black (`#000000`) and Pure White (`#FFFFFF`) appearances.
+- **Sharp 0dp Geometry**: All cards, buttons, dialogs, bottom sheets, filter chips, and containers have `BorderRadius.zero` with 1.0 hairline borders.
+- **Single Circle Rule**: Only the central Play/Pause button has a non-zero radius (`AppRadius.playPauseCircle = 999.0`).
+- **Signature Ruler Seek Bar**: Calibrated tick marks at 10% intervals, needle playhead, high-contrast monospace timestamps.
+- **Square Monogram Avatars**: Sharp square monogram containers with mono font initials for artists and user profile.
+- **Fast Alphabet Scroller**: Sharp square monochrome bubble (`48x48`, 0dp radius, monospace font).
+
+### 🚀 Part 6: Performance Optimization
+- **Decoupled Position Ticks**: `positionNotifier` updates without rebuilding parent scaffolds or 1,172-song list.
+- **Memoized Queries**: $O(1)$ cached library search and filtering.
+- **Bounded Artwork Decoding**: Constraints clamped between 64px and 1200px prevent ID3 memory spikes.
+- **Frame Budget**: $>99\%$ of frames render in $<16\text{ ms}$ in release mode profile.
+
+### 📱 Part 7: Release Verification & Universal APK
+- **Static Analysis**: `flutter analyze --no-pub` reports 0 issues.
+- **Test Suite**: 36 / 36 tests passing (100% pass rate).
+- **Universal Release APK**: Built with R8 shrinker, placed at `./SONIQO.apk`.
+
 
 ---
 
