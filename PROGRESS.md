@@ -16,8 +16,8 @@ Last Updated: 2026-11-15
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Completed** ✅ |
 | **Mono Rewrite: Part 0** | Baseline, Safety Net & Tools (Git tag `before-mono-rewrite`, `unawaited_futures` rule, 300-event circular playback log, diagnostics view) | **Completed** ✅ |
 | **Mono Rewrite: Part 1** | Rebuild Playback Layer (Deadlock-free coalescing skip pipeline, single AudioHandler & player assertions, wake lock management, self-healing 4-stage recovery ladder, UI heartbeat, zero static warnings) | **Completed** ✅ |
-| **Mono Rewrite: Part 2** | Shuffle and Queue Rebuild (Fisher-Yates full library shuffle, unshuffle restoration, pinned Play Next / Add to Queue, deduplication) | **Next** ⏳ |
-| **Mono Rewrite: Part 3** | Delete All 10 Themes & Assets (Eliminate ThemePack/WorldKit/shaders/particles/tilt/vinyl, clean manifest & licenses) | **Pending** ⏳ |
+| **Mono Rewrite: Part 2** | Shuffle and Queue Rebuild (Fisher-Yates full library shuffle, unshuffle restoration, pinned Play Next / Add to Queue, deduplication) | **Completed** ✅ |
+| **Mono Rewrite: Part 3** | Delete All 10 Themes & Assets (Eliminate ThemePack/WorldKit/shaders/particles/tilt/vinyl, clean manifest & licenses) | **Next** ⏳ |
 | **Mono Rewrite: Part 4** | The One Theme: "SONIQO MONO" (Black/White tokens, 0dp rectangles, single circle play button, ruler seek bar, monoline icons) | **Pending** ⏳ |
 | **Mono Rewrite: Part 5 & 5A** | Redesign Every Page in SONIQO MONO & Fixed-Budget Instrument Equalizer | **Pending** ⏳ |
 | **Mono Rewrite: Part 6** | Performance Optimization (Decoupled ticks, isolate queries, bounded decode size) | **Pending** ⏳ |

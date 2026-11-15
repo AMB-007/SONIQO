@@ -316,5 +316,20 @@ void main() {
       final idSet = deduplicated.map((s) => s.id).toSet();
       expect(idSet.length, equals(1172));
     });
+
+    test('Overlapping Liked Songs and folder playlist deduplication', () {
+      final librarySongs = List.generate(1172, (i) => createTestSong(i));
+      final likedSongs = librarySongs.take(400).toList();
+      final folderPlaylist = librarySongs.skip(200).take(600).toList(); // 200 tracks overlap
+
+      final combined = <Song>[...likedSongs, ...folderPlaylist];
+      expect(combined.length, equals(1000));
+
+      final deduplicated = AudioPlayerService.deduplicateSongs(combined);
+      expect(deduplicated.length, equals(800));
+
+      final uniqueIds = deduplicated.map((s) => s.id).toSet();
+      expect(uniqueIds.length, equals(800));
+    });
   });
 }
