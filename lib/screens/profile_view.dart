@@ -104,24 +104,30 @@ class _ProfileViewState extends State<ProfileView> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: theme.surfaceRaised,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.zero,
                     border: Border.all(color: theme.border, width: 0.8),
                   ),
                   child: Row(
                     children: [
-                      // Avatar with Accent Ring
+                      // Square Monogram Avatar
                       Container(
                         width: 58,
                         height: 58,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: theme.accent, width: 1.5),
+                          borderRadius: BorderRadius.zero,
+                          border: Border.all(color: theme.border, width: 1.0),
                           color: theme.surface,
                         ),
-                        child: Icon(
-                          Icons.person_rounded,
-                          size: 32,
-                          color: theme.accent,
+                        child: Center(
+                          child: Text(
+                            AppColors.initials(_displayName),
+                            style: TextStyle(
+                              fontFamily: AppTypography.monoFont,
+                              color: theme.textPrimary,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -166,7 +172,7 @@ class _ProfileViewState extends State<ProfileView> {
                 Container(
                   decoration: BoxDecoration(
                     color: theme.surfaceRaised,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.zero,
                     border: Border.all(color: theme.border, width: 0.8),
                   ),
                   child: Column(
@@ -229,7 +235,7 @@ class _ProfileViewState extends State<ProfileView> {
                           return Padding(
                             padding: const EdgeInsets.only(right: 14),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.zero,
                               onTap: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -290,7 +296,7 @@ class _ProfileViewState extends State<ProfileView> {
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                         decoration: BoxDecoration(
                           color: theme.surfaceRaised,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(color: theme.border, width: 0.8),
                         ),
                         child: Column(
@@ -394,7 +400,7 @@ class _ProfileViewState extends State<ProfileView> {
                 Container(
                   decoration: BoxDecoration(
                     color: theme.surfaceRaised,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.zero,
                     border: Border.all(color: theme.border, width: 0.8),
                   ),
                   child: Material(
@@ -442,7 +448,7 @@ class _ProfileViewState extends State<ProfileView> {
   Widget _buildStatCell(SoniqoTheme theme, String label, String value, IconData icon, {VoidCallback? onTap}) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.zero,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         child: Column(
@@ -487,7 +493,7 @@ class _ProfileViewState extends State<ProfileView> {
         return AlertDialog(
           backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.zero,
             side: BorderSide(color: theme.border, width: 1),
           ),
           title: Text(

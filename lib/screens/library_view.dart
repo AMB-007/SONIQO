@@ -145,7 +145,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                           tooltip: 'Sort Options',
                           color: context.soniqo.surfaceRaised,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.zero,
                             side: BorderSide(color: context.soniqo.border, width: 1),
                           ),
                           onSelected: (opt) => controller.setSortOption(opt),
@@ -201,15 +201,15 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
                             fillColor: context.soniqo.surface,
                             contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.zero,
                               borderSide: BorderSide(color: context.soniqo.border),
                             ),
                             enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.zero,
                               borderSide: BorderSide(color: context.soniqo.border),
                             ),
                             focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.zero,
                               borderSide: BorderSide(color: context.soniqo.accent, width: 1.2),
                             ),
                           ),
@@ -536,7 +536,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
           color: theme.surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.zero,
             side: BorderSide(color: theme.border, width: 0.8),
           ),
           child: ListTile(

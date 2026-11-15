@@ -26,7 +26,7 @@ class SongActionsBottomSheet {
       elevation: 0,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: theme.border, width: 0.8),
       ),
       builder: (ctx) {
@@ -44,7 +44,7 @@ class SongActionsBottomSheet {
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: theme.border,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.zero,
                   ),
                 ),
 
@@ -57,7 +57,7 @@ class SongActionsBottomSheet {
                         artworkPath: song.artworkPath,
                         artworkBytes: song.artworkBytes,
                         size: 48,
-                        borderRadius: 8,
+                        borderRadius: 0,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -268,7 +268,7 @@ class SongActionsBottomSheet {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: theme.surface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: theme.border, width: 0.8),
                     ),
                     child: Row(
@@ -376,7 +376,7 @@ class SongActionsBottomSheet {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: theme.background,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: theme.border, width: 0.8),
                 ),
                 child: Column(

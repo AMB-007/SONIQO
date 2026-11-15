@@ -279,7 +279,7 @@ class PremiumButton extends StatelessWidget {
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
             side: BorderSide(color: accent, width: 1.2),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           ),
           child: child,
         ),
@@ -294,7 +294,7 @@ class PremiumButton extends StatelessWidget {
           backgroundColor: accent,
           foregroundColor: theme.onAccent,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         ),
         child: child,
       ),
@@ -356,7 +356,7 @@ class PremiumArtwork extends StatelessWidget {
     this.artworkBytes,
     this.song,
     this.size = 48,
-    this.borderRadius = 8,
+    this.borderRadius = 0,
     this.fallbackIcon = Icons.music_note_rounded,
     this.isCircular = false,
     this.heroTag,
@@ -508,46 +508,38 @@ class ArtistAvatar extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: theme.border, width: 1.5),
+          borderRadius: BorderRadius.zero,
+          border: Border.all(color: theme.border, width: 1.0),
         ),
-        child: ClipOval(
-          child: PremiumArtwork(
-            size: size,
-            isCircular: true,
-            artworkPath: artworkPath,
-            artworkBytes: artworkBytes,
-          ),
+        child: PremiumArtwork(
+          size: size,
+          isCircular: false,
+          borderRadius: 0,
+          artworkPath: artworkPath,
+          artworkBytes: artworkBytes,
         ),
       );
     }
 
-    final bgColor = AppColors.deterministicColor(name);
     final initials = AppColors.initials(name);
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: bgColor,
-        boxShadow: [
-          BoxShadow(
-            color: bgColor.withAlpha(60),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-        border: Border.all(color: theme.textPrimary.withAlpha(50), width: 1.5),
+        color: theme.surfaceRaised,
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: theme.border, width: 1.0),
       ),
       child: Center(
         child: Text(
           initials,
           style: TextStyle(
-            color: theme.onAccent,
-            fontSize: size * 0.38,
+            fontFamily: AppTypography.monoFont,
+            color: theme.textPrimary,
+            fontSize: size * 0.36,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.5,
+            letterSpacing: 0.5,
           ),
         ),
       ),
@@ -599,7 +591,7 @@ class PremiumSongTile extends StatelessWidget {
                   artworkPath: song.artworkPath,
                   artworkBytes: song.artworkBytes,
                   size: 46,
-                  borderRadius: 8,
+                  borderRadius: 0,
                 ),
                 if (isPlaying)
                   Container(
@@ -607,7 +599,7 @@ class PremiumSongTile extends StatelessWidget {
                     height: 46,
                     decoration: BoxDecoration(
                       color: theme.background.withAlpha(170),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.zero,
                     ),
                     child: Icon(
                       Icons.volume_up_rounded,
@@ -725,7 +717,7 @@ class PremiumAlbumCard extends StatelessWidget {
     final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.zero,
       child: Container(
         width: 138,
         margin: const EdgeInsets.only(right: 12),
@@ -736,7 +728,7 @@ class PremiumAlbumCard extends StatelessWidget {
               artworkPath: artworkPath,
               artworkBytes: artworkBytes,
               size: 138,
-              borderRadius: 10,
+              borderRadius: 0,
               fallbackIcon: Icons.album_rounded,
             ),
             const SizedBox(height: 8),
@@ -767,7 +759,7 @@ class PremiumAlbumCard extends StatelessWidget {
   }
 }
 
-/// Circular Artist Card with silver border accent.
+/// Square Artist Card with mono border accent.
 class PremiumArtistCard extends StatelessWidget {
   final String artistName;
   final int songCount;
@@ -789,7 +781,7 @@ class PremiumArtistCard extends StatelessWidget {
     final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(60),
+      borderRadius: BorderRadius.zero,
       child: Container(
         width: 100,
         margin: const EdgeInsets.only(right: 12),
@@ -797,14 +789,15 @@ class PremiumArtistCard extends StatelessWidget {
           children: [
             Container(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: theme.border, width: 1.5),
+                borderRadius: BorderRadius.zero,
+                border: Border.all(color: theme.border, width: 1.0),
               ),
               child: PremiumArtwork(
                 artworkPath: artworkPath,
                 artworkBytes: artworkBytes,
                 size: 78,
-                isCircular: true,
+                borderRadius: 0,
+                isCircular: false,
                 fallbackIcon: Icons.person_rounded,
               ),
             ),
@@ -837,7 +830,7 @@ class PremiumArtistCard extends StatelessWidget {
   }
 }
 
-/// Playlist Card with rounded silver accent.
+/// Playlist Card with sharp square mono accent.
 class PremiumPlaylistCard extends StatelessWidget {
   final String title;
   final int songCount;
@@ -861,7 +854,7 @@ class PremiumPlaylistCard extends StatelessWidget {
     final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.zero,
       child: Container(
         width: 124,
         margin: const EdgeInsets.only(right: 12),
@@ -880,7 +873,7 @@ class PremiumPlaylistCard extends StatelessWidget {
                 artworkPath: artworkPath,
                 artworkBytes: artworkBytes,
                 size: 124,
-                borderRadius: 10,
+                borderRadius: 0,
                 fallbackIcon: Icons.queue_music_rounded,
               ),
             const SizedBox(height: 8),
@@ -1305,7 +1298,7 @@ class PremiumConfirmationDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: theme.surfaceRaised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: theme.border, width: 1),
       ),
       title: Text(
@@ -1337,7 +1330,7 @@ class PremiumConfirmationDialog extends StatelessWidget {
             backgroundColor: isDestructive ? theme.accentDeep : theme.accent,
             foregroundColor: theme.onAccent,
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
           ),
           onPressed: () {
             Navigator.of(context).pop();
@@ -1373,13 +1366,13 @@ class PremiumChip extends StatelessWidget {
     final theme = context.soniqo;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.zero,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
           color: isSelected ? theme.accentContainer : theme.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.zero,
           border: Border.all(
             color: isSelected ? theme.accent : theme.border,
             width: isSelected ? 1.2 : 0.8,
@@ -1430,7 +1423,7 @@ class PremiumStatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: isActive ? theme.accent.withAlpha(25) : theme.surface,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: isActive ? theme.accent.withAlpha(120) : theme.border,
           width: 0.8,
@@ -1444,7 +1437,7 @@ class PremiumStatusBadge extends StatelessWidget {
             height: 6,
             decoration: BoxDecoration(
               color: isActive ? theme.accent : theme.textDisabled,
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.zero,
             ),
           ),
           const SizedBox(width: 6),
@@ -1466,7 +1459,7 @@ class PremiumStatusBadge extends StatelessWidget {
   }
 }
 
-/// Helper for showing consistent modal bottom sheets with rounded top corners.
+/// Helper for showing consistent modal bottom sheets with sharp 0dp mono corners.
 void showPremiumBottomSheet({
   required BuildContext context,
   required Widget child,
@@ -1477,11 +1470,12 @@ void showPremiumBottomSheet({
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
     builder: (ctx) {
       return Container(
         decoration: BoxDecoration(
           color: theme.surfaceRaised,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.zero,
           border: Border(
             top: BorderSide(color: theme.border, width: 1),
           ),
@@ -1496,7 +1490,7 @@ void showPremiumBottomSheet({
               height: 4,
               decoration: BoxDecoration(
                 color: theme.border,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.zero,
               ),
             ),
             Flexible(child: child),

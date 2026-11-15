@@ -104,12 +104,12 @@ class _SettingsViewState extends State<SettingsView> {
           Container(
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 0.8),
             ),
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               clipBehavior: Clip.antiAlias,
               child: Column(
               children: [
@@ -235,12 +235,12 @@ class _SettingsViewState extends State<SettingsView> {
           Container(
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 0.8),
             ),
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               clipBehavior: Clip.antiAlias,
               child: Column(
               children: [
@@ -279,7 +279,7 @@ class _SettingsViewState extends State<SettingsView> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: theme.surface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: theme.border, width: 0.8),
                     ),
                     child: DropdownButtonHideUnderline(
@@ -321,7 +321,7 @@ class _SettingsViewState extends State<SettingsView> {
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: _isIgnoringBattery ? theme.accentContainer : theme.surface,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(color: theme.border, width: 0.6),
                         ),
                         child: Text(
@@ -385,7 +385,7 @@ class _SettingsViewState extends State<SettingsView> {
                               color: controller.crossfadeSeconds > 0
                                   ? theme.accentContainer
                                   : theme.surface,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.zero,
                             ),
                             child: Text(
                               controller.crossfadeSeconds == 0 ? 'Off' : '${controller.crossfadeSeconds}s',
@@ -539,12 +539,12 @@ class _SettingsViewState extends State<SettingsView> {
           Container(
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 0.8),
             ),
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               clipBehavior: Clip.antiAlias,
               child: Column(
               children: [
@@ -642,12 +642,12 @@ class _SettingsViewState extends State<SettingsView> {
           Container(
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 0.8),
             ),
             child: Material(
               color: Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               clipBehavior: Clip.antiAlias,
               child: Column(
               children: [
@@ -688,12 +688,12 @@ class _SettingsViewState extends State<SettingsView> {
             Container(
               decoration: BoxDecoration(
                 color: theme.surfaceRaised,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.zero,
                 border: Border.all(color: theme.border, width: 0.8),
               ),
               child: Material(
                 color: Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.zero,
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [
@@ -813,7 +813,7 @@ class _SettingsViewState extends State<SettingsView> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 0.8),
             ),
             child: Column(
@@ -826,7 +826,7 @@ class _SettingsViewState extends State<SettingsView> {
                       height: 44,
                       decoration: BoxDecoration(
                         color: theme.surface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.zero,
                         border: Border.all(color: theme.border, width: 1.0),
                       ),
                       child: Center(
@@ -836,7 +836,7 @@ class _SettingsViewState extends State<SettingsView> {
                     const SizedBox(width: 14),
                     Expanded(
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.zero,
                         onTap: () {
                           setState(() {
                             _devTapCount++;
@@ -939,7 +939,7 @@ class _SettingsViewState extends State<SettingsView> {
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.surfaceRaised,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.zero,
           side: BorderSide(color: theme.border, width: 0.8),
         ),
         title: Row(

@@ -143,7 +143,7 @@ class HomeView extends StatelessWidget {
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.zero,
                           side: BorderSide(color: theme.border, width: 1),
                         ),
                       ),
@@ -351,7 +351,7 @@ class HomeView extends StatelessWidget {
                         return Padding(
                           padding: const EdgeInsets.only(right: 14),
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(50),
+                            borderRadius: BorderRadius.zero,
                             onTap: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
@@ -447,7 +447,7 @@ class HomeView extends StatelessWidget {
               height: 38,
               decoration: BoxDecoration(
                 color: theme.accent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.zero,
               ),
               child: Center(
                 child: ThemedIcon(
@@ -504,7 +504,7 @@ class HomeView extends StatelessWidget {
     final theme = context.soniqo;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.zero,
       onTap: () {
         Navigator.of(context).push(
           PageRouteBuilder(
@@ -623,7 +623,7 @@ class HomeView extends StatelessWidget {
                     ? (livePos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0)
                     : 0.0;
                 return ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.zero,
                   child: LinearProgressIndicator(
                     value: liveProg,
                     minHeight: 2.5,
