@@ -39,6 +39,12 @@ class LocalDatabaseService {
     _initDbFuture = null;
   }
 
+  @visibleForTesting
+  void setDatabaseForTesting(Database? db) {
+    _db = db;
+    _initDbFuture = db != null ? Future.value(db) : null;
+  }
+
   Future<Database> _initDatabase() async {
     String dbPath;
     try {

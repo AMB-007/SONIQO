@@ -6,6 +6,7 @@ import 'package:music_player/controllers/music_player_controller.dart';
 import 'package:music_player/models/song.dart';
 import 'package:music_player/screens/equalizer_view.dart';
 import 'package:music_player/services/equalizer_service.dart';
+import 'package:music_player/services/local_database_service.dart';
 import 'package:music_player/theme/theme_manager.dart';
 import 'package:music_player/widgets/equalizer_curve_painter.dart';
 import 'package:music_player/widgets/music_player_scope.dart';
@@ -19,6 +20,35 @@ void main() {
   setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+
+    final inMemoryDb = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    ''');
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS songs (
+        id TEXT PRIMARY KEY,
+        title TEXT,
+        artist TEXT,
+        album TEXT,
+        duration INTEGER,
+        file_path TEXT,
+        track_number INTEGER,
+        is_favorite INTEGER DEFAULT 0,
+        play_count INTEGER DEFAULT 0,
+        date_added INTEGER DEFAULT 0
+      );
+    ''');
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS listening_stats (
+        period_key TEXT PRIMARY KEY,
+        listening_ms INTEGER NOT NULL
+      );
+    ''');
+    LocalDatabaseService.instance.setDatabaseForTesting(inMemoryDb);
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
