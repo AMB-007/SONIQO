@@ -43,7 +43,6 @@ class _SettingsViewState extends State<SettingsView> {
 
   Future<void> _loadSettings() async {
     final resumeVal = await LocalDatabaseService.instance.getSetting('auto_resume');
-    final reduceVal = await LocalDatabaseService.instance.getSetting('reduce_effects');
     final duckVal = await LocalDatabaseService.instance.getSetting('audio_duck');
     final ignoringBattery = await PowerManagementService.isIgnoringBatteryOptimizations();
 

@@ -130,7 +130,7 @@ class _HauntedWaveFloraPainter extends CustomPainter {
       highGain /= (len - third * 2).clamp(1, 10);
     }
 
-    final ampScale = (isPlaying ? 1.0 : 0.4) * (1.0 + (lowGain.abs() + highGain.abs()) * 0.03);
+    final ampScale = (isPlaying ? 1.0 : 0.4) * (1.0 + (lowGain.abs() + midGain.abs() + highGain.abs()) * 0.02);
 
     // 1. Ghost Wave 1 (Deep Sub harmonic)
     _drawSpectralWave(

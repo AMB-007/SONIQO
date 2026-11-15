@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import 'full_player_dialog.dart';
 import 'monochrome_artwork.dart';
 import 'music_player_scope.dart';
+import 'themed_icon.dart';
 
 /// Persistent bottom mini player widget with real playback state and seekable progress.
 class MiniPlayer extends StatelessWidget {

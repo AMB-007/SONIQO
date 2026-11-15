@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
@@ -141,7 +140,7 @@ class _EqualizerViewState extends State<EqualizerView> {
             onPressed: () {
               final name = nameCtrl.text.trim();
               if (name.isNotEmpty) {
-                _eq.saveCurrentAsCustomPreset(name);
+                _eq.saveCustomPreset(name);
                 Navigator.pop(ctx);
               }
             },
