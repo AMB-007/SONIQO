@@ -300,21 +300,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                   : Container(
                                       width: side,
                                       height: side,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: (_dominantColor ?? theme.accentContainer).withAlpha(60),
-                                            blurRadius: 36,
-                                            offset: const Offset(0, 16),
-                                            spreadRadius: 2,
-                                          ),
-                                          BoxShadow(
-                                            color: theme.background.withValues(alpha: 0.55),
-                                            blurRadius: 22,
-                                            offset: const Offset(0, 8),
-                                          ),
-                                        ],
+                                      decoration: const BoxDecoration(
+                                        borderRadius: BorderRadius.zero,
                                       ),
                                       child: Hero(
                                         tag: 'now_playing_art_${song.id}',
@@ -388,7 +375,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                   decoration: BoxDecoration(
                                     color: theme.accentContainer.withAlpha(90),
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.zero,
                                     border: Border.all(color: theme.accent.withAlpha(140), width: 0.8),
                                   ),
                                   child: Text(
@@ -473,7 +460,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                           decoration: BoxDecoration(
                             color: controller.isShuffleEnabled ? theme.accentContainer : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.zero,
                             border: controller.isShuffleEnabled
                                 ? Border.all(color: theme.accent.withAlpha(80), width: 1.0)
                                 : null,
@@ -613,12 +600,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           _safeHaptic();
                           SleepTimerSheet.show(context, controller);
                         },
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.zero,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           decoration: BoxDecoration(
                             color: controller.isSleepTimerActive ? theme.accentContainer : theme.surfaceRaised,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.zero,
                             border: Border.all(
                               color: controller.isSleepTimerActive ? theme.accent : theme.border,
                               width: 0.8,
@@ -654,12 +641,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                             MaterialPageRoute(builder: (_) => const EqualizerView()),
                           );
                         },
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.zero,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           decoration: BoxDecoration(
                             color: theme.surfaceRaised,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.zero,
                             border: Border.all(color: theme.border, width: 0.8),
                           ),
                           child: Row(
@@ -805,7 +792,7 @@ class _PlayingBarsIndicatorState extends State<_PlayingBarsIndicator>
       height: height.clamp(4.0, 18.0),
       decoration: BoxDecoration(
         color: widget.color,
-        borderRadius: BorderRadius.circular(1.5),
+        borderRadius: BorderRadius.zero,
       ),
     );
   }
@@ -874,7 +861,7 @@ class _ThemedQueueSheetState extends State<_ThemedQueueSheet> {
                   margin: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: theme.border,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.zero,
                   ),
                 ),
               ),
@@ -967,7 +954,7 @@ class _ThemedQueueSheetState extends State<_ThemedQueueSheet> {
                         children: [
                           if (playedCount > 0) ...[
                             InkWell(
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.zero,
                               onTap: () {
                                 setState(() {
                                   _showHistory = !_showHistory;

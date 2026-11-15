@@ -104,7 +104,7 @@ class _SongsViewState extends State<SongsView> {
                                         vertical: 8,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(6),
+                                        borderRadius: BorderRadius.zero,
                                       ),
                                     ),
                                     onPressed: () {
@@ -128,7 +128,7 @@ class _SongsViewState extends State<SongsView> {
                                       vertical: 8,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.zero,
                                     ),
                                   ),
                                   onPressed: () {
@@ -163,7 +163,7 @@ class _SongsViewState extends State<SongsView> {
                                         backgroundColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                                         foregroundColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
                                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                       ),
                                       icon: const Icon(Icons.play_arrow_rounded, size: 16),
                                       label: const Text('Play All'),
@@ -174,7 +174,7 @@ class _SongsViewState extends State<SongsView> {
                                         foregroundColor: primaryTextColor,
                                         side: BorderSide(color: borderColor),
                                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                       ),
                                       icon: const Icon(Icons.shuffle_rounded, size: 16),
                                       label: const Text('Shuffle'),
@@ -185,7 +185,7 @@ class _SongsViewState extends State<SongsView> {
                                         foregroundColor: secondaryTextColor,
                                         side: BorderSide(color: borderColor),
                                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                       ),
                                       icon: const Icon(Icons.playlist_add_rounded, size: 16),
                                       label: const Text('Add to Queue'),
@@ -206,7 +206,7 @@ class _SongsViewState extends State<SongsView> {
                                           foregroundColor: secondaryTextColor,
                                           side: BorderSide(color: borderColor),
                                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                         ),
                                         icon: const Icon(Icons.checklist_rounded, size: 16),
                                         label: const Text('Select'),
@@ -255,7 +255,7 @@ class _SongsViewState extends State<SongsView> {
                                         backgroundColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                                         foregroundColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
                                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                       ),
                                       icon: const Icon(Icons.translate_rounded, size: 16),
                                       label: Text(
@@ -286,7 +286,7 @@ class _SongsViewState extends State<SongsView> {
                                         foregroundColor: secondaryTextColor,
                                         side: BorderSide(color: borderColor),
                                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                       ),
                                       child: const Text('Done'),
                                       onPressed: () {
@@ -383,7 +383,7 @@ class _SongsViewState extends State<SongsView> {
                                             tristate: true,
                                             activeColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                                             checkColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                             onChanged: (val) {
                                               setState(() {
                                                 if (val == true || someVisibleSelected) {
@@ -487,7 +487,7 @@ class _SongsViewState extends State<SongsView> {
                         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.grey1A : AppColors.pureWhite,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(color: borderColor, width: 1),
                         ),
                         child: EmptyStateView(

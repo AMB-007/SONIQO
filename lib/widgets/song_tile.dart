@@ -46,7 +46,7 @@ class SongTile extends StatelessWidget {
       return Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.zero,
           onTap: () {
             if (isSelectable) {
               onCheckChanged?.call(!isChecked);
@@ -61,7 +61,7 @@ class SongTile extends StatelessWidget {
               color: isChecked
                   ? (isDark ? AppColors.grey33 : AppColors.greyD9)
                   : rowBg,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.zero,
               border: isSelected ? Border.all(color: borderColor, width: 1) : null,
             ),
             child: Row(
@@ -77,7 +77,7 @@ class SongTile extends StatelessWidget {
                             value: isChecked,
                             activeColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                             checkColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                             onChanged: onCheckChanged,
                           ),
                         )
@@ -231,7 +231,7 @@ class SongTile extends StatelessWidget {
                     value: isChecked,
                     activeColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                     checkColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     onChanged: onCheckChanged,
                   ),
                 ),
@@ -321,7 +321,7 @@ class _LanguageBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(
         color: isDark ? AppColors.grey24 : AppColors.greyD9,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
       ),
       child: Text(
         language,
@@ -352,7 +352,7 @@ class _FormatBadge extends StatelessWidget {
         color: isDemo
             ? (isDark ? AppColors.grey1A : AppColors.greyF5)
             : (isDark ? AppColors.grey33 : AppColors.greyD9),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
       ),
       child: Text(
         text,
@@ -386,7 +386,7 @@ class _SongActionsMenu extends StatelessWidget {
       color: menuBg,
       elevation: 3,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(
           color: isDark ? AppColors.grey33 : AppColors.greyD9,
           width: 1,

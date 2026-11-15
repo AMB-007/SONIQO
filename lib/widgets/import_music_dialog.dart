@@ -82,7 +82,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: theme.accentContainer,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.zero,
                         border: Border.all(color: theme.accent.withAlpha(80), width: 1),
                       ),
                       child: ThemedIcon(
@@ -136,7 +136,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: theme.accentContainer,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: theme.accent.withAlpha(90), width: 1),
                     ),
                     child: Column(
@@ -171,7 +171,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                               backgroundColor: theme.accent,
                               foregroundColor: theme.onAccent,
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                             ),
                             onPressed: _isPermanentlyDenied
                                 ? () => PermissionService.openAppSettingsPage()
@@ -194,7 +194,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.error.withAlpha(25),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: AppColors.error.withAlpha(80), width: 1),
                     ),
                     child: Row(
@@ -219,7 +219,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: theme.surface,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: theme.border, width: 1),
                     ),
                     child: Row(
@@ -276,7 +276,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                     actionText: 'Choose Folder',
                     extraContent: InkWell(
                       onTap: () => setState(() => _recursive = !_recursive),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.zero,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(
@@ -371,14 +371,14 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                     backgroundColor: theme.surface,
                     valueColor: AlwaysStoppedAnimation<Color>(theme.accent),
                     minHeight: 6,
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.zero,
                   ),
                   const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: theme.surface,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: theme.border, width: 0.8),
                     ),
                     child: Column(
@@ -407,7 +407,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.textSecondary,
                         side: BorderSide(color: theme.border),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                       ),
                       icon: const Icon(Icons.close_rounded, size: 16),
                       label: const Text('Cancel Scan'),
@@ -456,7 +456,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.accentContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: theme.accent.withAlpha(120), width: 1.2),
       ),
       child: Column(
@@ -491,7 +491,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.accent,
                     foregroundColor: theme.onAccent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                   ),
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
                   label: const Text('Play All'),
@@ -507,7 +507,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: theme.accent,
                     side: BorderSide(color: theme.accent),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                   ),
                   icon: const Icon(Icons.shuffle_rounded, size: 16),
                   label: const Text('Shuffle'),
@@ -538,7 +538,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: theme.border, width: 0.8),
       ),
       child: Column(
@@ -588,7 +588,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.accent,
                       foregroundColor: theme.onAccent,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     ),
                     icon: Icon(icon, size: 16),
                     label: Text(actionText, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
@@ -598,7 +598,7 @@ class _ImportMusicDialogState extends State<ImportMusicDialog> {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: theme.textPrimary,
                       side: BorderSide(color: theme.border),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     ),
                     icon: Icon(icon, size: 16, color: theme.accent),
                     label: Text(actionText, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),

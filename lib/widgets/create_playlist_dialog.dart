@@ -51,7 +51,7 @@ class _CreatePlaylistDialogState extends State<CreatePlaylistDialog> {
     return Dialog(
       backgroundColor: dialogBg,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: borderColor, width: 1),
       ),
       child: ConstrainedBox(
@@ -88,15 +88,15 @@ class _CreatePlaylistDialogState extends State<CreatePlaylistDialog> {
                     filled: true,
                     fillColor: isDark ? AppColors.grey24 : AppColors.greyF5,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.zero,
                       borderSide: BorderSide(color: borderColor),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.zero,
                       borderSide: BorderSide(color: borderColor),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.zero,
                       borderSide: BorderSide(color: primaryTextColor),
                     ),
                   ),
@@ -120,7 +120,7 @@ class _CreatePlaylistDialogState extends State<CreatePlaylistDialog> {
                       style: FilledButton.styleFrom(
                         backgroundColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                         foregroundColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                       ),
                       onPressed: () => _handleCreate(context),
                       child: const Text('Create'),

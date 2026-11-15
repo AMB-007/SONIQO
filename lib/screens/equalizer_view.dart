@@ -47,7 +47,7 @@ class _EqualizerViewState extends State<EqualizerView>
       context: context,
       backgroundColor: theme.surfaceRaised,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.zero),
       ),
       builder: (ctx) {
         return SafeArea(
@@ -63,7 +63,7 @@ class _EqualizerViewState extends State<EqualizerView>
                     height: 4,
                     decoration: BoxDecoration(
                       color: theme.border,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.zero,
                     ),
                   ),
                 ),
@@ -121,7 +121,7 @@ class _EqualizerViewState extends State<EqualizerView>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.surfaceRaised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         title: Text(
           'Save Current as Preset',
           style: TextStyle(color: theme.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
@@ -144,9 +144,9 @@ class _EqualizerViewState extends State<EqualizerView>
                 labelStyle: TextStyle(color: theme.accent),
                 filled: true,
                 fillColor: theme.surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.zero),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.zero,
                   borderSide: BorderSide(color: theme.accent, width: 1.5),
                 ),
               ),
@@ -162,7 +162,7 @@ class _EqualizerViewState extends State<EqualizerView>
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.accent,
               foregroundColor: theme.onAccent,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             ),
             onPressed: () {
               final name = nameCtrl.text.trim();
@@ -189,7 +189,7 @@ class _EqualizerViewState extends State<EqualizerView>
     showModalBottomSheet(
       context: context,
       backgroundColor: theme.surfaceRaised,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.zero)),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -229,7 +229,7 @@ class _EqualizerViewState extends State<EqualizerView>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.surfaceRaised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         title: Text('Rename Preset', style: TextStyle(color: theme.textPrimary, fontSize: 16)),
         content: TextField(
           controller: ctrl,
@@ -239,7 +239,7 @@ class _EqualizerViewState extends State<EqualizerView>
             labelText: 'New Name',
             filled: true,
             fillColor: theme.surface,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.zero),
           ),
         ),
         actions: [
@@ -594,12 +594,12 @@ class _EqualizerViewState extends State<EqualizerView>
           // A/B Compare Toggle Button
           InkWell(
             onTap: _eq.isEnabled ? () => _eq.toggleAbCompare() : null,
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.zero,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
               decoration: BoxDecoration(
                 color: _eq.isAbComparing ? theme.accentDeep.withValues(alpha: 0.3) : theme.surfaceRaised,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.zero,
                 border: Border.all(
                   color: _eq.isAbComparing ? theme.accentDeep : theme.border,
                   width: 0.8,
@@ -672,12 +672,12 @@ class _EqualizerViewState extends State<EqualizerView>
         HapticFeedback.selectionClick();
         _eq.setOutputProfile(profile);
       },
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.zero,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
           color: isSelected ? theme.accent.withValues(alpha: 0.16) : theme.surfaceRaised,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.zero,
           border: Border.all(
             color: isSelected ? theme.accent : theme.border,
             width: isSelected ? 1.2 : 0.8,
@@ -708,7 +708,7 @@ class _EqualizerViewState extends State<EqualizerView>
       height: 28,
       decoration: BoxDecoration(
         color: theme.surfaceRaised,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: theme.border, width: 0.8),
       ),
       child: Row(
@@ -739,7 +739,7 @@ class _EqualizerViewState extends State<EqualizerView>
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
           color: isSelected ? theme.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.zero,
         ),
         child: Text(
           label,
@@ -767,7 +767,7 @@ class _EqualizerViewState extends State<EqualizerView>
     return Container(
       decoration: BoxDecoration(
         color: theme.surfaceRaised,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.zero),
         border: Border(top: BorderSide(color: theme.border, width: 1.0)),
         boxShadow: [
           BoxShadow(
@@ -805,7 +805,7 @@ class _EqualizerViewState extends State<EqualizerView>
                   height: 4,
                   decoration: BoxDecoration(
                     color: theme.border.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.zero,
                   ),
                 ),
               ),
@@ -941,7 +941,7 @@ class _EqualizerViewState extends State<EqualizerView>
                       filled: true,
                       fillColor: theme.surface,
                       contentPadding: EdgeInsets.zero,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide.none),
                     ),
                   ),
                 ),
@@ -954,7 +954,7 @@ class _EqualizerViewState extends State<EqualizerView>
                   backgroundColor: theme.accent,
                   foregroundColor: theme.onAccent,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                   minimumSize: const Size(0, 32),
                 ),
                 onPressed: () => _showSavePresetDialog(context, theme),
@@ -998,12 +998,12 @@ class _EqualizerViewState extends State<EqualizerView>
                               HapticFeedback.selectionClick();
                               _eq.selectPreset(rName);
                             },
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.zero,
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: theme.surface,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.zero,
                                 border: Border.all(color: theme.border, width: 0.6),
                               ),
                               child: Text(rName, style: TextStyle(color: theme.textSecondary, fontSize: 10)),
@@ -1037,14 +1037,14 @@ class _EqualizerViewState extends State<EqualizerView>
                       margin: const EdgeInsets.symmetric(vertical: 3),
                       decoration: BoxDecoration(
                         color: isActive ? theme.accent.withValues(alpha: 0.12) : theme.surface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.zero,
                         border: Border.all(
                           color: isActive ? theme.accent : theme.border.withValues(alpha: 0.6),
                           width: isActive ? 1.2 : 0.8,
                         ),
                       ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.zero,
                         onTap: () {
                           HapticFeedback.selectionClick();
                           _eq.selectPreset(p.name);
@@ -1100,7 +1100,7 @@ class _EqualizerViewState extends State<EqualizerView>
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: theme.accent,
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.zero,
                                   ),
                                   child: Text(
                                     'ACTIVE',
@@ -1175,7 +1175,7 @@ class _EqualizerViewState extends State<EqualizerView>
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: AppColors.warning.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.zero,
                 border: Border.all(color: AppColors.warning.withValues(alpha: 0.6), width: 0.8),
               ),
               child: Row(
@@ -1246,7 +1246,7 @@ class _EqualizerViewState extends State<EqualizerView>
             style: OutlinedButton.styleFrom(
               foregroundColor: theme.accent,
               side: BorderSide(color: theme.border, width: 0.8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             ),
             onPressed: _eq.isEnabled
                 ? () {
@@ -1312,7 +1312,7 @@ class _EqualizerViewState extends State<EqualizerView>
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: theme.surface,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 0.6),
             ),
             child: Row(

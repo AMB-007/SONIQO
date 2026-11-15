@@ -150,7 +150,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                         color: theme.surfaceRaised,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.zero,
                           side: BorderSide(
                             color: pl.isPinned ? theme.accent.withAlpha(90) : theme.border,
                             width: pl.isPinned ? 1.0 : 0.8,
@@ -191,7 +191,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: theme.accent.withAlpha(25),
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.zero,
                                     border: Border.all(color: theme.accent.withAlpha(60), width: 0.6),
                                   ),
                                   child: Text(
@@ -572,7 +572,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.surfaceRaised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         title: Text('Rename Playlist', style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.bold)),
         content: TextField(
           controller: textController,
@@ -583,9 +583,9 @@ class _PlaylistsViewState extends State<PlaylistsView> {
             hintStyle: TextStyle(color: theme.textDisabled),
             filled: true,
             fillColor: theme.surface,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+            border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide.none),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.zero,
               borderSide: BorderSide(color: theme.accent, width: 1.2),
             ),
           ),
@@ -599,7 +599,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.accent,
               foregroundColor: theme.onAccent,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             ),
             onPressed: () {
               final newName = textController.text.trim();
@@ -648,7 +648,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
         return AlertDialog(
           backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.zero,
             side: BorderSide(color: theme.border, width: 1),
           ),
           title: Row(
@@ -676,7 +676,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: theme.surface,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: theme.border, width: 0.8),
                 ),
                 child: SingleChildScrollView(
@@ -701,7 +701,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.accent,
                 foregroundColor: theme.onAccent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
               ),
               icon: const Icon(Icons.copy_rounded, size: 16),
               label: const Text('Copy M3U'),
@@ -733,7 +733,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
         return AlertDialog(
           backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.zero,
             side: BorderSide(color: theme.border, width: 1),
           ),
           title: Row(
@@ -764,7 +764,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                     labelStyle: TextStyle(color: theme.textDisabled),
                     filled: true,
                     fillColor: theme.surface,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -777,7 +777,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                     hintStyle: TextStyle(color: theme.textDisabled),
                     filled: true,
                     fillColor: theme.surface,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide.none),
                   ),
                 ),
               ],
@@ -792,7 +792,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.accent,
                 foregroundColor: theme.onAccent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
               ),
               onPressed: () {
                 final name = nameController.text.trim();
