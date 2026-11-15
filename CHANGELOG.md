@@ -4,6 +4,44 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.1.0] - 2026-11-15 - Volume Auto-Advance, Notification Like Button & Haunted Controls
+
+### 🔊 Audio Playback & Auto-Advance Volume Fix
+- **Auto-Advance Volume Restoration**: Fixed volume dropping significantly when transitioning from one song to the next in continuous gapless playback. Added explicit volume reset `setVolume(_volume)` in `_currentIndexSub`, `playSong()`, and `_handleTrackCompletion`.
+- **Hardware AudioFX Re-Engagement**: ExoPlayer allocates a new `AudioTrack` across track transitions, causing Android hardware AudioFX (`Equalizer`, `BassBoost`) to lose active session gain. Added `unawaited(EqualizerService.instance.applyCurrentSettings())` on every track advance to re-engage native hardware filters and maintain uniform fullness and loudness across songs.
+
+### 🖼️ Persistent Artwork Cache & Fail-Safe Audio File Extraction
+- **Persistent Cache Directory Initialization**: Awaited `ArtworkCacheService.getCacheDirectory()` at startup before asynchronous tasks run. This anchors `_cachedDirectory` to persistent app storage (`getApplicationSupportDirectory() / artwork_cache`), preventing Android OS from wiping album art during APK updates (`adb install -r`).
+- **On-Demand Embedded Artwork Extraction**: Added `extractAndCacheArtworkSync(song.filePath, ...)` directly into `ArtworkCacheService` using `readMetadata(file, getImage: true)`. If cache files were purged, `PremiumArtwork` falls back to extracting and saving embedded ID3/MP4 album art directly from the audio file on the fly.
+- **Minimalist Sharp Fallback**: Replaced monochrome vinyl fallback painter with a razor-sharp minimalist container and centered note icon.
+
+### 🔔 System Notification & Lock-Screen Playback Sync
+- **Interactive Notification Like Button**: Added custom `MediaControl.custom` with vector icons `ic_favorite` and `ic_favorite_border` directly in the Android system media notification drawer and lock-screen card. Wired to `MusicPlayerController.toggleFavorite()`.
+- **Optimistic Play/Pause Notification Sync**: Added instant state updates inside `SoniqoAudioHandler.play()` and `pause()` before command queue processing, and enabled bidirectional `MediaAction.play` and `MediaAction.pause` in `systemActions`. Tapping play or pause from the notification drawer immediately flips the notification button icon without desync.
+
+### ⚔️ Creepy & Haunted Vector Iconography & Spectral Bone Spine Seek Bar
+- **Haunted Vector Transport Icons**: Redesigned player controls in `ThemedIcon` with a sharp, gothic occult aesthetic:
+  - *Play:* Razor-sharp gothic occult ritual dagger with indented talon back.
+  - *Pause:* Dual stepped gothic bone monoliths with ritual notches.
+  - *PlayCircle / PauseCircle:* Ritual ring with cardinal bone notches and occult blade/monoliths.
+  - *Next / Previous:* Spiked gothic ritual lances with barbed stop-pins.
+  - *Shuffle:* Intersecting cursed scythe blades with hooked razor tips.
+  - *Repeat / RepeatOne:* Gothic ouroboros serpent loop with razor corner barbs and bone '1'.
+  - *Favorite / FavoriteFilled:* Gothic thorned talisman heart with spiked cleft.
+  - *Equalizer:* Skeletal frequency staves with diamond tuning daggers.
+- **Spectral Bone Spine Seek Bar**: Redesigned `RulerSeekBar` as a spectral bone spine:
+  - Baseline: Hairline spine with terminal diamond talisman stops.
+  - Minor ticks: Jagged spectral frequency thorns with harmonic height variation.
+  - Major ticks: Gothic occult bone crosses.
+  - Playhead needle: Razor occult dagger blade head with piercing vertical needle and bottom barb.
+  - Time readouts: Gothic occult brackets `[ 01:24 ]` and scrub bubble `⌜ 01:45 ⌟` in `JetBrains Mono`.
+
+### 💿 Complete Vinyl Turntable Purge
+- Completely removed `_isVinylMode`, `_vinylAnimController`, `_needleDropController`, and the top-bar vinyl toggle icon from `NowPlayingView`.
+- Removed peeking circular vinyl record discs from `AlbumDetailView` and `AlbumsView` Crate view. The app now adheres strictly to pure minimalist monochrome geometry.
+
+---
+
 ## [3.0.0] - 2026-11-15 - SONIQO MONO Rewrite
 
 ### ⚡ Playback Engine Hardening & Bug Elimination

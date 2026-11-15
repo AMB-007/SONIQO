@@ -66,8 +66,9 @@ class _RulerSeekBarState extends State<RulerSeekBar> {
 
     final remaining = widget.duration - currentElapsed;
     final rightText = _showRemainingTime
-        ? '-${_formatDuration(remaining)}'
-        : _formatDuration(widget.duration);
+        ? '[ -${_formatDurationRaw(remaining)} ]'
+        : '[ ${_formatDurationRaw(widget.duration)} ]';
+    final leftText = '[ ${_formatDurationRaw(currentElapsed)} ]';
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -150,12 +151,13 @@ class _RulerSeekBarState extends State<RulerSeekBar> {
                               border: Border.all(color: theme.border, width: 1.0),
                             ),
                             child: Text(
-                              _formatDuration(currentElapsed),
+                              '⌜ ${_formatDurationRaw(currentElapsed)} ⌟',
                               style: TextStyle(
                                 fontFamily: AppTypography.monoFont,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: theme.textPrimary,
+                                letterSpacing: 1.2,
                               ),
                             ),
                           ),
@@ -165,17 +167,18 @@ class _RulerSeekBarState extends State<RulerSeekBar> {
                 ),
               ),
               const SizedBox(height: 6),
-              // 2. Monospace Time Indicators
+              // 2. Gothic Monospace Time Indicators
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _formatDuration(currentElapsed),
+                    leftText,
                     style: TextStyle(
                       fontFamily: AppTypography.monoFont,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
                       color: theme.textSecondary,
+                      letterSpacing: 1.2,
                     ),
                   ),
                   GestureDetector(
@@ -189,9 +192,10 @@ class _RulerSeekBarState extends State<RulerSeekBar> {
                       rightText,
                       style: TextStyle(
                         fontFamily: AppTypography.monoFont,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                         color: theme.textSecondary,
+                        letterSpacing: 1.2,
                       ),
                     ),
                   ),
@@ -247,14 +251,14 @@ class _RulerSeekBarState extends State<RulerSeekBar> {
     widget.onSeek?.call(target);
   }
 
-  String _formatDuration(Duration d) {
+  String _formatDurationRaw(Duration d) {
     final m = d.inMinutes;
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
     return '$m:$s';
   }
 }
 
-/// Cached background painter: draws the 1px baseline and ruler tick marks.
+/// Cached background painter: draws the spectral bone spine and jagged frequency thorns.
 class _RulerBackgroundPainter extends CustomPainter {
   final int durationSeconds;
   final Color tickColor;
@@ -277,32 +281,54 @@ class _RulerBackgroundPainter extends CustomPainter {
       ..strokeWidth = 1.0;
 
     final minorTickPaint = Paint()
-      ..color = tickColor.withAlpha(90)
+      ..color = tickColor.withAlpha(100)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
     final majorTickPaint = Paint()
-      ..color = tickColor.withAlpha(160)
+      ..color = tickColor.withAlpha(200)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+      ..strokeWidth = 1.2;
 
     // Full baseline
     canvas.drawLine(Offset(0, baselineY), Offset(w, baselineY), baselinePaint);
 
+    // Terminal diamond stops at edges
+    final stopDiamond = Path()
+      ..moveTo(0, baselineY - 2.5)
+      ..lineTo(2.5, baselineY)
+      ..lineTo(0, baselineY + 2.5)
+      ..lineTo(-2.5, baselineY)
+      ..close();
+    canvas.drawPath(stopDiamond, baselinePaint);
+
+    final endDiamond = Path()
+      ..moveTo(w, baselineY - 2.5)
+      ..lineTo(w + 2.5, baselineY)
+      ..lineTo(w, baselineY + 2.5)
+      ..lineTo(w - 2.5, baselineY)
+      ..close();
+    canvas.drawPath(endDiamond, baselinePaint);
+
     if (durationSeconds <= 0) return;
 
-    // Generate ticks: minor every 10s, major every 60s
-    // To ensure readable tick density across arbitrary screen widths:
     final intervalSeconds = (durationSeconds > 600) ? 30 : 10;
     final majorInterval = (durationSeconds > 600) ? 120 : 60;
 
     for (int sec = 0; sec <= durationSeconds; sec += intervalSeconds) {
       final x = (sec / durationSeconds) * w;
       final isMajor = sec % majorInterval == 0;
-      final tickHeight = isMajor ? 9.0 : 4.5;
-      final paint = isMajor ? majorTickPaint : minorTickPaint;
 
-      canvas.drawLine(Offset(x, baselineY - tickHeight), Offset(x, baselineY), paint);
+      if (isMajor) {
+        // Occult bone cross
+        canvas.drawLine(Offset(x, baselineY - 11.0), Offset(x, baselineY + 3.0), majorTickPaint);
+        canvas.drawLine(Offset(x - 2.5, baselineY - 7.0), Offset(x + 2.5, baselineY - 7.0), majorTickPaint);
+      } else {
+        // Jagged spectral frequency thorn
+        final harmonic = ((sec * 7 + 13) % 4);
+        final thornH = 4.0 + harmonic * 1.5;
+        canvas.drawLine(Offset(x, baselineY - thornH), Offset(x, baselineY), minorTickPaint);
+      }
     }
   }
 
@@ -313,7 +339,7 @@ class _RulerBackgroundPainter extends CustomPainter {
       oldDelegate.hairlineColor != hairlineColor;
 }
 
-/// Dynamic foreground painter: paints the elapsed 2px baseline and playhead needle.
+/// Dynamic foreground painter: paints the elapsed spine and razor ritual dagger needle.
 class _RulerPlayheadPainter extends CustomPainter {
   final double fraction;
   final bool isScrubbing;
@@ -333,34 +359,45 @@ class _RulerPlayheadPainter extends CustomPainter {
     final baselineY = size.height - 4.0;
     final needleX = (fraction * w).clamp(0.0, w);
 
-    // 1. Elapsed thicker (2px) full-contrast baseline
+    // 1. Elapsed thicker (2px) full-contrast bone spine
     final elapsedPaint = Paint()
       ..color = textColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
     canvas.drawLine(Offset(0, baselineY), Offset(needleX, baselineY), elapsedPaint);
 
-    // 2. Playhead needle (2px full-height vertical line + small pointer triangle)
+    // 2. Playhead razor needle: vertical line piercing through baseline
     final needlePaint = Paint()
       ..color = textColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = isScrubbing ? 2.5 : 2.0;
+      ..strokeWidth = isScrubbing ? 2.5 : 1.8;
 
-    final topY = isScrubbing ? 2.0 : 6.0;
-    canvas.drawLine(Offset(needleX, topY), Offset(needleX, baselineY + 2.0), needlePaint);
+    final topY = isScrubbing ? 1.0 : 4.0;
+    canvas.drawLine(Offset(needleX, topY), Offset(needleX, baselineY + 3.5), needlePaint);
 
-    // Small pointer triangle at top of needle
-    final triSize = isScrubbing ? 5.5 : 4.0;
-    final triPath = Path()
-      ..moveTo(needleX - triSize, topY)
-      ..lineTo(needleX + triSize, topY)
-      ..lineTo(needleX, topY + triSize * 1.2)
+    // 3. Razor occult dagger blade head at the top
+    final dW = isScrubbing ? 5.5 : 4.0;
+    final daggerPath = Path()
+      ..moveTo(needleX, topY - 2.0)
+      ..lineTo(needleX + dW, topY + 3.0)
+      ..lineTo(needleX + 1.0, topY + 7.5)
+      ..lineTo(needleX, topY + 10.0)
+      ..lineTo(needleX - 1.0, topY + 7.5)
+      ..lineTo(needleX - dW, topY + 3.0)
       ..close();
 
     final fillPaint = Paint()
       ..color = textColor
       ..style = PaintingStyle.fill;
-    canvas.drawPath(triPath, fillPaint);
+    canvas.drawPath(daggerPath, fillPaint);
+
+    // 4. Barbed needle barb extending below baseline
+    final bottomBarb = Path()
+      ..moveTo(needleX - 2.0, baselineY + 1.0)
+      ..lineTo(needleX + 2.0, baselineY + 1.0)
+      ..lineTo(needleX, baselineY + 5.0)
+      ..close();
+    canvas.drawPath(bottomBarb, fillPaint);
   }
 
   @override

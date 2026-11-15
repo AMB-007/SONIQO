@@ -3,6 +3,7 @@ import '../theme/app_theme.dart';
 import 'full_player_dialog.dart';
 import 'monochrome_artwork.dart';
 import 'music_player_scope.dart';
+import 'themed_icon.dart';
 
 /// Persistent bottom mini player widget with real playback state and seekable progress.
 class MiniPlayer extends StatelessWidget {
@@ -216,23 +217,26 @@ class MiniPlayer extends StatelessWidget {
                             ),
                             child: IconButton(
                               padding: EdgeInsets.zero,
-                              icon: Icon(
-                                controller.isPlaying
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                size: 22,
+                              icon: ThemedIcon(
+                                icon: controller.isPlaying
+                                    ? SoniqoIcon.pause
+                                    : SoniqoIcon.play,
+                                color: isDark
+                                    ? AppColors.pureBlack
+                                    : AppColors.pureWhite,
+                                size: 20,
                               ),
-                              color: isDark
-                                  ? AppColors.pureBlack
-                                  : AppColors.pureWhite,
                               tooltip: controller.isPlaying ? 'Pause' : 'Play',
                               onPressed: () => controller.togglePlayPause(),
                             ),
                           ),
                           const SizedBox(width: 4),
                           IconButton(
-                            icon: const Icon(Icons.skip_next_rounded, size: 22),
-                            color: primaryTextColor,
+                            icon: ThemedIcon(
+                              icon: SoniqoIcon.next,
+                              color: primaryTextColor,
+                              size: 20,
+                            ),
                             tooltip: 'Next song',
                             onPressed: () => controller.nextSong(),
                           ),
@@ -248,10 +252,13 @@ class MiniPlayer extends StatelessWidget {
                             children: [
                               if (song != null)
                                 IconButton(
-                                  icon: Icon(
-                                    isFav
-                                        ? Icons.favorite_rounded
-                                        : Icons.favorite_border_rounded,
+                                  icon: ThemedIcon(
+                                    icon: isFav
+                                        ? SoniqoIcon.favoriteFilled
+                                        : SoniqoIcon.favorite,
+                                    color: isFav
+                                        ? primaryTextColor
+                                        : secondaryTextColor,
                                     size: 18,
                                   ),
                                   color: primaryTextColor,

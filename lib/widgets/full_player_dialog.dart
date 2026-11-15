@@ -3,6 +3,7 @@ import '../models/song.dart';
 import '../theme/app_theme.dart';
 import 'monochrome_artwork.dart';
 import 'music_player_scope.dart';
+import 'themed_icon.dart';
 
 /// Full-screen or modal dialog player inspection view with real seekable progress.
 class FullPlayerDialog extends StatelessWidget {
@@ -141,13 +142,13 @@ class FullPlayerDialog extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(
-                      isFav
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
+                    icon: ThemedIcon(
+                      icon: isFav
+                          ? SoniqoIcon.favoriteFilled
+                          : SoniqoIcon.favorite,
+                      color: primaryTextColor,
                       size: 22,
                     ),
-                    color: primaryTextColor,
                     tooltip: isFav
                         ? 'Remove from favorites'
                         : 'Add to favorites',
@@ -234,8 +235,11 @@ class FullPlayerDialog extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.skip_previous_rounded, size: 28),
-                    color: primaryTextColor,
+                    icon: ThemedIcon(
+                      icon: SoniqoIcon.previous,
+                      color: primaryTextColor,
+                      size: 28,
+                    ),
                     tooltip: 'Previous track',
                     onPressed: () => controller.previousSong(),
                   ),
@@ -246,23 +250,30 @@ class FullPlayerDialog extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark ? AppColors.grey33 : AppColors.greyD9,
+                        width: 1.0,
+                      ),
                     ),
                     child: IconButton(
-                      icon: Icon(
-                        controller.isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        size: 30,
+                      icon: ThemedIcon(
+                        icon: controller.isPlaying
+                            ? SoniqoIcon.pause
+                            : SoniqoIcon.play,
+                        color: isDark ? AppColors.pureBlack : AppColors.pureWhite,
+                        size: 26,
                       ),
-                      color: isDark ? AppColors.pureBlack : AppColors.pureWhite,
                       tooltip: controller.isPlaying ? 'Pause' : 'Play',
                       onPressed: () => controller.togglePlayPause(),
                     ),
                   ),
                   const SizedBox(width: 16),
                   IconButton(
-                    icon: const Icon(Icons.skip_next_rounded, size: 28),
-                    color: primaryTextColor,
+                    icon: ThemedIcon(
+                      icon: SoniqoIcon.next,
+                      color: primaryTextColor,
+                      size: 28,
+                    ),
                     tooltip: 'Next track',
                     onPressed: () => controller.nextSong(),
                   ),

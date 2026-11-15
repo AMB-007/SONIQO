@@ -92,67 +92,26 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
-          // 1. Gatefold Vinyl Header (Sleeve Jacket + Peeking Vinyl Record)
+          // 1. Minimalist Square Artwork Header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Gatefold Sleeve Jacket Stack
-                SizedBox(
-                  width: 140,
-                  height: 140,
-                  child: Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [
-                      // Vinyl record peeking out to the right
-                      Positioned(
-                        right: 0,
-                        child: Container(
-                          width: 125,
-                          height: 125,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: theme.surfaceRaised,
-                            border: Border.all(color: theme.accent.withValues(alpha: 0.35), width: 1.2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: theme.background.withValues(alpha: 0.4),
-                                blurRadius: 10,
-                                offset: const Offset(3, 3),
-                              ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: theme.accent,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Front Jacket Square Artwork
-                      Container(
-                        width: 125,
-                        height: 125,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.zero,
-                          border: Border.all(color: theme.border, width: 1.0),
-                        ),
-                        child: PremiumArtwork(
-                          artworkPath: repArt,
-                          artworkBytes: repBytes,
-                          size: 125,
-                          borderRadius: 0,
-                          fallbackIcon: Icons.album_rounded,
-                        ),
-                      ),
-                    ],
+                // Front Jacket Square Artwork
+                Container(
+                  width: 125,
+                  height: 125,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.zero,
+                    border: Border.all(color: theme.border, width: 1.0),
+                  ),
+                  child: PremiumArtwork(
+                    artworkPath: repArt,
+                    artworkBytes: repBytes,
+                    size: 125,
+                    borderRadius: 0,
+                    fallbackIcon: Icons.album_rounded,
                   ),
                 ),
                 const SizedBox(width: 18),

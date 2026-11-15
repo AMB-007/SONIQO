@@ -99,6 +99,8 @@ class AudioPlayerService {
   void Function(String error)? onError;
   void Function(String notice)? onStatusNotice;
   Future<void> Function({required bool keepPlaying})? onTaskRemoved;
+  void Function()? onToggleFavorite;
+  bool Function(String songId)? isFavoriteChecker;
 
   AudioPlayerService() {
     assert(() {
@@ -232,6 +234,7 @@ class AudioPlayerService {
         case 4:
           // Stage 4: Resynchronize AudioService and full notification state
           _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
           if (currentSong != null) {
             _syncNotificationMediaItem(currentSong!);
             await playSong(currentSong!, queueContext: _queue, initialPosition: _position, caller: 'recovery_stage_4');
@@ -380,6 +383,7 @@ class AudioPlayerService {
       };
       handler.onTaskRemovedCallback = ({required bool keepPlaying}) async =>
           onTaskRemoved?.call(keepPlaying: keepPlaying);
+      handler.onToggleFavorite = () async => onToggleFavorite?.call();
     }
     return handler;
   }
@@ -387,6 +391,8 @@ class AudioPlayerService {
   void _initAudioHandlerBridge() {
     _getAudioHandler();
   }
+
+  void syncNotification() => _syncNotificationState();
 
   void _syncNotificationState() {
     final handler = _getAudioHandler();
@@ -398,6 +404,10 @@ class AudioPlayerService {
       PlaybackRepeatMode.one => AudioServiceRepeatMode.one,
     };
 
+    final isFav = (currentSong != null && isFavoriteChecker != null)
+        ? isFavoriteChecker!(currentSong!.id)
+        : false;
+
     handler.updatePlaybackState(
       isPlaying: _isPlaying,
       position: _position,
@@ -408,6 +418,7 @@ class AudioPlayerService {
       hasPrevious: _queue.length > 1,
       hasNext: _queue.length > 1,
       isShuffle: _isShuffleEnabled,
+      isFavorite: isFav,
       repeatMode: audioRepeatMode,
     );
   }
@@ -598,6 +609,7 @@ class AudioPlayerService {
         _duration = dur;
         onDurationChanged?.call(_duration);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
         if (currentSong != null) {
           _syncNotificationMediaItem(currentSong!);
         }
@@ -654,6 +666,11 @@ class AudioPlayerService {
         onCurrentSongChanged?.call(nextSong);
         _syncNotificationMediaItem(nextSong);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
+
+        // Immediately restore full volume on track transition to prevent volume dips
+        unawaited(_player.setVolume(_volume).catchError((_) {}));
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
 
         // Lookahead buffer: append at most ONE subsequent track into native player queue
         if (_queueIndex + 1 < _queue.length) {
@@ -967,6 +984,7 @@ class AudioPlayerService {
         onStateChanged?.call(true);
         onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
 
         sw.stop();
         PlaybackDiagnosticsService.instance.recordCommand(
@@ -984,6 +1002,7 @@ class AudioPlayerService {
         onStateChanged?.call(false);
         onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
 
         sw.stop();
         PlaybackDiagnosticsService.instance.recordCommand(
@@ -1195,6 +1214,7 @@ class AudioPlayerService {
         onStateChanged?.call(false);
         onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
         try {
           await _player.pause();
         } catch (e) {
@@ -1204,6 +1224,7 @@ class AudioPlayerService {
         }
         _isPlaying = false;
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
         PlaybackDiagnosticsService.instance.recordCommand(
           command: 'pause',
           caller: caller,
@@ -1248,6 +1269,7 @@ class AudioPlayerService {
         onStateChanged?.call(true);
         onEngineStateChanged?.call(_engineState);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
 
         PlaybackDiagnosticsService.instance.recordCommand(
           command: 'resume',
@@ -1280,6 +1302,7 @@ class AudioPlayerService {
         onEngineStateChanged?.call(_engineState);
         onPositionChanged?.call(Duration.zero);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
         PlaybackDiagnosticsService.instance.recordCommand(
           command: 'stop',
           caller: caller,
@@ -1308,6 +1331,7 @@ class AudioPlayerService {
         _position = safeTarget;
         onPositionChanged?.call(safeTarget);
         _syncNotificationState();
+        unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
         PlaybackDiagnosticsService.instance.recordCommand(
           command: 'seek',
           caller: caller,
@@ -1669,11 +1693,13 @@ class AudioPlayerService {
         trackTitle: currentSong?.title,
       );
       onTrackCompleted?.call();
-      unawaited(_player.setVolume(_volume).catchError((_) {}));
+      await _player.setVolume(_volume).catchError((_) {});
       if (!_isGapless) {
         await Future.delayed(const Duration(milliseconds: 200));
       }
       await playNext(caller: 'auto_advance');
+      await _player.setVolume(_volume).catchError((_) {});
+      unawaited(EqualizerService.instance.applyCurrentSettings().catchError((_) {}));
     } finally {
       _isHandlingCompletion = false;
     }

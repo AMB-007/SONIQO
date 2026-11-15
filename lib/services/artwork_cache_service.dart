@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
+import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 
 /// Persistent local artwork caching engine.
 ///
@@ -213,6 +214,29 @@ class ArtworkCacheService {
       }
     }
 
+    return null;
+  }
+
+  /// On-demand extraction and persistent caching directly from an audio file when cache was cleared on update.
+  static String? extractAndCacheArtworkSync(String audioFilePath, {String? artist, String? album}) {
+    try {
+      final file = File(audioFilePath);
+      if (!file.existsSync() || file.lengthSync() == 0) return null;
+
+      final metadata = readMetadata(file, getImage: true);
+      if (metadata.pictures.isNotEmpty) {
+        final pic = metadata.pictures.first;
+        if (isValidImageBytes(pic.bytes)) {
+          return saveArtworkBytesSync(
+            pic.bytes,
+            artist: artist,
+            album: album,
+          );
+        }
+      }
+    } catch (_) {
+      // Audio read error fallback
+    }
     return null;
   }
 

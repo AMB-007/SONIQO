@@ -22,6 +22,7 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   Future<void> Function(bool enabled, {String caller})? onSetShuffle;
   Future<void> Function(AudioServiceRepeatMode mode, {String caller})? onSetRepeatMode;
   Future<void> Function({required bool keepPlaying})? onTaskRemovedCallback;
+  Future<void> Function()? onToggleFavorite;
 
   SoniqoAudioHandler() {
     assert(() {
@@ -75,6 +76,7 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     bool hasPrevious = true,
     bool hasNext = true,
     bool isShuffle = false,
+    bool isFavorite = false,
     AudioServiceRepeatMode repeatMode = AudioServiceRepeatMode.none,
   }) {
     final audioProcessingState = switch (processingState) {
@@ -85,10 +87,17 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
       ProcessingState.completed => AudioProcessingState.completed,
     };
 
+    final favoriteControl = MediaControl.custom(
+      androidIcon: isFavorite ? 'drawable/ic_favorite' : 'drawable/ic_favorite_border',
+      label: isFavorite ? 'Unlike' : 'Like',
+      name: 'toggleFavorite',
+    );
+
     final controls = [
       MediaControl.skipToPrevious,
       if (isPlaying) MediaControl.pause else MediaControl.play,
       MediaControl.skipToNext,
+      favoriteControl,
     ];
 
     playbackState.add(
@@ -98,14 +107,16 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
           MediaAction.seek,
           MediaAction.seekForward,
           MediaAction.seekBackward,
-          if (isPlaying) MediaAction.pause else MediaAction.play,
+          MediaAction.play,
+          MediaAction.pause,
           MediaAction.skipToNext,
           MediaAction.skipToPrevious,
           MediaAction.stop,
           MediaAction.setShuffleMode,
           MediaAction.setRepeatMode,
+          MediaAction.custom,
         },
-        androidCompactActionIndices: const [0, 1, 2],
+        androidCompactActionIndices: const [0, 1, 2, 3],
         processingState: audioProcessingState,
         playing: isPlaying,
         updatePosition: position,
@@ -190,6 +201,18 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
 
   @override
   Future<void> play({String caller = 'notification'}) async {
+    playbackState.add(
+      playbackState.value.copyWith(
+        playing: true,
+        controls: [
+          MediaControl.skipToPrevious,
+          MediaControl.pause,
+          MediaControl.skipToNext,
+          ...playbackState.value.controls.where((c) => c.action == MediaAction.custom),
+        ],
+        speed: 1.0,
+      ),
+    );
     if (onPlay != null) {
       await onPlay!(caller: caller);
     }
@@ -197,9 +220,32 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
 
   @override
   Future<void> pause({String caller = 'notification'}) async {
+    playbackState.add(
+      playbackState.value.copyWith(
+        playing: false,
+        controls: [
+          MediaControl.skipToPrevious,
+          MediaControl.play,
+          MediaControl.skipToNext,
+          ...playbackState.value.controls.where((c) => c.action == MediaAction.custom),
+        ],
+        speed: 0.0,
+      ),
+    );
     if (onPause != null) {
       await onPause!(caller: caller);
     }
+  }
+
+  @override
+  Future<dynamic> customAction(String name, [Map<String, dynamic>? extras]) async {
+    if (name == 'toggleFavorite') {
+      if (onToggleFavorite != null) {
+        await onToggleFavorite!();
+      }
+      return true;
+    }
+    return super.customAction(name, extras);
   }
 
   @override

@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/song.dart';
 import '../theme/theme_manager.dart';
-import 'soniqo_brand_assets.dart';
+import '../services/artwork_cache_service.dart';
 import 'song_actions_bottom_sheet.dart';
 
 /// ============================================================================
@@ -407,29 +407,56 @@ class PremiumArtwork extends StatelessWidget {
     } else {
       // 2. Local disk file
       final effectivePath = artworkPath ?? song?.artworkPath;
-      if (effectivePath != null && effectivePath.isNotEmpty) {
-        final file = File(effectivePath);
-        if (file.existsSync() && file.lengthSync() > 0) {
-          final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
-          final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
+      File? targetFile;
 
-          content = ClipRRect(
-            borderRadius: clipRadius,
-            child: Image.file(
-              file,
-              key: ValueKey('art_file_${song?.id ?? effectivePath}'),
-              width: effectiveSize,
-              height: effectiveSize,
-              cacheWidth: cacheDim,
-              cacheHeight: cacheDim,
-              fit: BoxFit.cover,
-              gaplessPlayback: false,
-              errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
-            ),
-          );
+      if (effectivePath != null && effectivePath.isNotEmpty) {
+        final f = File(effectivePath);
+        if (f.existsSync() && f.lengthSync() > 0) {
+          targetFile = f;
         } else {
-          content = _buildFallback(context, effectiveSize, clipRadius);
+          // Resolve if path shifted on update
+          final resolved = ArtworkCacheService.resolveArtworkPath(
+            artworkPath: effectivePath,
+            contentHash: song?.contentHash,
+            artist: song?.artist,
+            album: song?.album,
+          );
+          if (resolved != null) {
+            targetFile = File(resolved);
+          }
         }
+      }
+
+      // If still missing but audio file exists on disk, extract on-demand
+      if (targetFile == null && song != null && song!.filePath != null && song!.filePath!.isNotEmpty) {
+        final extracted = ArtworkCacheService.extractAndCacheArtworkSync(
+          song!.filePath!,
+          artist: song!.artist,
+          album: song!.album,
+        );
+        if (extracted != null) {
+          targetFile = File(extracted);
+        }
+      }
+
+      if (targetFile != null && targetFile.existsSync() && targetFile.lengthSync() > 0) {
+        final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
+        final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
+
+        content = ClipRRect(
+          borderRadius: clipRadius,
+          child: Image.file(
+            targetFile,
+            key: ValueKey('art_file_${song?.id ?? targetFile.path}'),
+            width: effectiveSize,
+            height: effectiveSize,
+            cacheWidth: cacheDim,
+            cacheHeight: cacheDim,
+            fit: BoxFit.cover,
+            gaplessPlayback: false,
+            errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
+          ),
+        );
       } else {
         content = _buildFallback(context, effectiveSize, clipRadius);
       }
@@ -460,20 +487,15 @@ class PremiumArtwork extends StatelessWidget {
     final iconSize = (dim * 0.36).clamp(16.0, 72.0);
     return ClipRRect(
       borderRadius: radius,
-      child: CustomPaint(
-        size: Size(dim, dim),
-        painter: MonochromeVinylFallbackPainter(
-          surfaceColor: theme.surface,
-          grooveColor: theme.border,
-          labelColor: theme.surfaceRaised,
-          spindleColor: theme.accent,
-          holeColor: theme.background,
-        ),
+      child: Container(
+        width: dim,
+        height: dim,
+        color: theme.surfaceRaised,
         child: Center(
           child: Icon(
             fallbackIcon,
             size: iconSize,
-            color: theme.accent.withAlpha(200),
+            color: theme.textTertiary,
           ),
         ),
       ),

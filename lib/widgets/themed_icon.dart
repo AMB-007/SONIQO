@@ -248,119 +248,159 @@ class _MonoVectorIconPainter extends CustomPainter {
 
     switch (icon) {
       case SoniqoIcon.play:
-        // Sharp equilateral triangle
+        // Gothic occult ritual dagger blade with indented talon back
         final path = Path()
-          ..moveTo(w * 0.28, h * 0.20)
-          ..lineTo(w * 0.78, h * 0.50)
-          ..lineTo(w * 0.28, h * 0.80)
+          ..moveTo(w * 0.22, h * 0.16)
+          ..lineTo(w * 0.82, h * 0.50)
+          ..lineTo(w * 0.22, h * 0.84)
+          ..lineTo(w * 0.34, h * 0.50)
           ..close();
         canvas.drawPath(path, fillPaint);
         break;
 
       case SoniqoIcon.pause:
-        // Dual 1.5px vertical bars
-        final barW = (w * 0.16).clamp(2.0, 4.0);
-        canvas.drawRect(Rect.fromLTWH(w * 0.28, h * 0.20, barW, h * 0.60), fillPaint);
-        canvas.drawRect(Rect.fromLTWH(w * 0.56, h * 0.20, barW, h * 0.60), fillPaint);
+        // Dual gothic bone monoliths with ritual stepped notches
+        final m1 = Path()
+          ..moveTo(w * 0.24, h * 0.18)
+          ..lineTo(w * 0.40, h * 0.18)
+          ..lineTo(w * 0.44, h * 0.24)
+          ..lineTo(w * 0.44, h * 0.76)
+          ..lineTo(w * 0.40, h * 0.82)
+          ..lineTo(w * 0.24, h * 0.82)
+          ..lineTo(w * 0.20, h * 0.76)
+          ..lineTo(w * 0.20, h * 0.24)
+          ..close();
+        canvas.drawPath(m1, fillPaint);
+
+        final m2 = Path()
+          ..moveTo(w * 0.60, h * 0.18)
+          ..lineTo(w * 0.76, h * 0.18)
+          ..lineTo(w * 0.80, h * 0.24)
+          ..lineTo(w * 0.80, h * 0.76)
+          ..lineTo(w * 0.76, h * 0.82)
+          ..lineTo(w * 0.60, h * 0.82)
+          ..lineTo(w * 0.56, h * 0.76)
+          ..lineTo(w * 0.56, h * 0.24)
+          ..close();
+        canvas.drawPath(m2, fillPaint);
         break;
 
       case SoniqoIcon.playCircle:
-        // Circular play button (the only circle)
+        // Occult ritual circle with cardinal bone notches and ritual blade
         canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, strokePaint);
+        canvas.drawLine(Offset(w / 2, 0), Offset(w / 2, h * 0.08), strokePaint);
+        canvas.drawLine(Offset(w / 2, h * 0.92), Offset(w / 2, h), strokePaint);
+        canvas.drawLine(Offset(0, h / 2), Offset(w * 0.08, h / 2), strokePaint);
+        canvas.drawLine(Offset(w * 0.92, h / 2), Offset(w, h / 2), strokePaint);
         final playPath = Path()
-          ..moveTo(w * 0.40, h * 0.32)
-          ..lineTo(w * 0.70, h * 0.50)
-          ..lineTo(w * 0.40, h * 0.68)
+          ..moveTo(w * 0.36, h * 0.26)
+          ..lineTo(w * 0.74, h * 0.50)
+          ..lineTo(w * 0.36, h * 0.74)
+          ..lineTo(w * 0.44, h * 0.50)
           ..close();
         canvas.drawPath(playPath, fillPaint);
         break;
 
       case SoniqoIcon.pauseCircle:
         canvas.drawCircle(Offset(w / 2, h / 2), w * 0.46, strokePaint);
-        final barW = (w * 0.12).clamp(2.0, 3.5);
-        canvas.drawRect(Rect.fromLTWH(w * 0.38, h * 0.32, barW, h * 0.36), fillPaint);
-        canvas.drawRect(Rect.fromLTWH(w * 0.52, h * 0.32, barW, h * 0.36), fillPaint);
+        canvas.drawLine(Offset(w / 2, 0), Offset(w / 2, h * 0.08), strokePaint);
+        canvas.drawLine(Offset(w / 2, h * 0.92), Offset(w / 2, h), strokePaint);
+        canvas.drawLine(Offset(0, h / 2), Offset(w * 0.08, h / 2), strokePaint);
+        canvas.drawLine(Offset(w * 0.92, h / 2), Offset(w, h / 2), strokePaint);
+        final barW = (w * 0.10).clamp(2.0, 3.5);
+        canvas.drawRect(Rect.fromLTWH(w * 0.36, h * 0.30, barW, h * 0.40), fillPaint);
+        canvas.drawRect(Rect.fromLTWH(w * 0.54, h * 0.30, barW, h * 0.40), fillPaint);
         break;
 
       case SoniqoIcon.next:
-        // Skip right: triangle + end bar
+        // Spiked gothic ritual lance with barbed stop-pin
         final path = Path()
-          ..moveTo(w * 0.22, h * 0.22)
-          ..lineTo(w * 0.62, h * 0.50)
-          ..lineTo(w * 0.22, h * 0.78)
+          ..moveTo(w * 0.18, h * 0.18)
+          ..lineTo(w * 0.64, h * 0.50)
+          ..lineTo(w * 0.18, h * 0.82)
+          ..lineTo(w * 0.28, h * 0.50)
           ..close();
         canvas.drawPath(path, fillPaint);
-        canvas.drawRect(Rect.fromLTWH(w * 0.68, h * 0.22, 2.0, h * 0.56), fillPaint);
+        final bar = Path()
+          ..moveTo(w * 0.72, h * 0.16)
+          ..lineTo(w * 0.80, h * 0.22)
+          ..lineTo(w * 0.80, h * 0.78)
+          ..lineTo(w * 0.72, h * 0.84)
+          ..close();
+        canvas.drawPath(bar, fillPaint);
         break;
 
       case SoniqoIcon.previous:
-        // Skip left: start bar + triangle
-        canvas.drawRect(Rect.fromLTWH(w * 0.24, h * 0.22, 2.0, h * 0.56), fillPaint);
+        // Inverted spiked gothic ritual lance
+        final bar = Path()
+          ..moveTo(w * 0.28, h * 0.16)
+          ..lineTo(w * 0.20, h * 0.22)
+          ..lineTo(w * 0.20, h * 0.78)
+          ..lineTo(w * 0.28, h * 0.84)
+          ..close();
+        canvas.drawPath(bar, fillPaint);
         final path = Path()
-          ..moveTo(w * 0.78, h * 0.22)
-          ..lineTo(w * 0.38, h * 0.50)
-          ..lineTo(w * 0.78, h * 0.78)
+          ..moveTo(w * 0.82, h * 0.18)
+          ..lineTo(w * 0.36, h * 0.50)
+          ..lineTo(w * 0.82, h * 0.82)
+          ..lineTo(w * 0.72, h * 0.50)
           ..close();
         canvas.drawPath(path, fillPaint);
         break;
 
       case SoniqoIcon.shuffle:
-        // Crossing arrows (monoline 1.5px)
-        final path1 = Path()
-          ..moveTo(w * 0.18, h * 0.28)
-          ..lineTo(w * 0.42, h * 0.28)
+        // Crossed cursed scythe blades with hooked razor tips
+        final scythe1 = Path()
+          ..moveTo(w * 0.16, h * 0.30)
+          ..lineTo(w * 0.42, h * 0.30)
           ..lineTo(w * 0.62, h * 0.72)
-          ..lineTo(w * 0.82, h * 0.72);
-        canvas.drawPath(path1, strokePaint);
+          ..lineTo(w * 0.84, h * 0.72);
+        canvas.drawPath(scythe1, strokePaint);
+        // Barbed hooked blade 1
+        canvas.drawLine(Offset(w * 0.70, h * 0.58), Offset(w * 0.84, h * 0.72), strokePaint);
+        canvas.drawLine(Offset(w * 0.70, h * 0.86), Offset(w * 0.84, h * 0.72), strokePaint);
+        canvas.drawLine(Offset(w * 0.84, h * 0.72), Offset(w * 0.76, h * 0.72), strokePaint);
 
-        // Arrow head 1
-        canvas.drawLine(Offset(w * 0.72, h * 0.60), Offset(w * 0.82, h * 0.72), strokePaint);
-        canvas.drawLine(Offset(w * 0.72, h * 0.84), Offset(w * 0.82, h * 0.72), strokePaint);
-
-        final path2 = Path()
-          ..moveTo(w * 0.18, h * 0.72)
+        final scythe2 = Path()
+          ..moveTo(w * 0.16, h * 0.72)
           ..lineTo(w * 0.42, h * 0.72)
           ..lineTo(w * 0.49, h * 0.56);
-        canvas.drawPath(path2, strokePaint);
+        canvas.drawPath(scythe2, strokePaint);
 
-        final path3 = Path()
+        final scythe3 = Path()
           ..moveTo(w * 0.55, h * 0.44)
           ..lineTo(w * 0.62, h * 0.28)
-          ..lineTo(w * 0.82, h * 0.28);
-        canvas.drawPath(path3, strokePaint);
-
-        // Arrow head 2
-        canvas.drawLine(Offset(w * 0.72, h * 0.16), Offset(w * 0.82, h * 0.28), strokePaint);
-        canvas.drawLine(Offset(w * 0.72, h * 0.40), Offset(w * 0.82, h * 0.28), strokePaint);
+          ..lineTo(w * 0.84, h * 0.28);
+        canvas.drawPath(scythe3, strokePaint);
+        // Barbed hooked blade 2
+        canvas.drawLine(Offset(w * 0.70, h * 0.14), Offset(w * 0.84, h * 0.28), strokePaint);
+        canvas.drawLine(Offset(w * 0.70, h * 0.42), Offset(w * 0.84, h * 0.28), strokePaint);
         break;
 
       case SoniqoIcon.repeat:
       case SoniqoIcon.repeatOne:
-        // Looped rectangle arrows
+        // Gothic ouroboros cyclical loop with razor corner barbs
         final loopPath = Path()
-          ..moveTo(w * 0.22, h * 0.46)
-          ..lineTo(w * 0.22, h * 0.30)
-          ..lineTo(w * 0.78, h * 0.30)
-          ..lineTo(w * 0.78, h * 0.44);
+          ..moveTo(w * 0.20, h * 0.46)
+          ..lineTo(w * 0.20, h * 0.28)
+          ..lineTo(w * 0.80, h * 0.28)
+          ..lineTo(w * 0.80, h * 0.46);
         canvas.drawPath(loopPath, strokePaint);
-
-        // Arrow top-right
-        canvas.drawLine(Offset(w * 0.68, h * 0.38), Offset(w * 0.78, h * 0.46), strokePaint);
-        canvas.drawLine(Offset(w * 0.88, h * 0.38), Offset(w * 0.78, h * 0.46), strokePaint);
+        // Barbed fang top-right
+        canvas.drawLine(Offset(w * 0.68, h * 0.36), Offset(w * 0.80, h * 0.46), strokePaint);
+        canvas.drawLine(Offset(w * 0.92, h * 0.36), Offset(w * 0.80, h * 0.46), strokePaint);
 
         final loopPathBottom = Path()
-          ..moveTo(w * 0.78, h * 0.54)
-          ..lineTo(w * 0.78, h * 0.70)
-          ..lineTo(w * 0.22, h * 0.70)
-          ..lineTo(w * 0.22, h * 0.56);
+          ..moveTo(w * 0.80, h * 0.54)
+          ..lineTo(w * 0.80, h * 0.72)
+          ..lineTo(w * 0.20, h * 0.72)
+          ..lineTo(w * 0.20, h * 0.54);
         canvas.drawPath(loopPathBottom, strokePaint);
-
-        // Arrow bottom-left
-        canvas.drawLine(Offset(w * 0.12, h * 0.62), Offset(w * 0.22, h * 0.54), strokePaint);
-        canvas.drawLine(Offset(w * 0.32, h * 0.62), Offset(w * 0.22, h * 0.54), strokePaint);
+        // Barbed fang bottom-left
+        canvas.drawLine(Offset(w * 0.08, h * 0.64), Offset(w * 0.20, h * 0.54), strokePaint);
+        canvas.drawLine(Offset(w * 0.32, h * 0.64), Offset(w * 0.20, h * 0.54), strokePaint);
 
         if (icon == SoniqoIcon.repeatOne) {
-          // Tabular "1" badge in center
           final textPainter = TextPainter(
             text: TextSpan(
               text: '1',
@@ -381,43 +421,63 @@ class _MonoVectorIconPainter extends CustomPainter {
         break;
 
       case SoniqoIcon.favorite:
-        // Monoline 1.5px heart outline
+        // Gothic thorned talisman heart outline
         final path = Path()
-          ..moveTo(w * 0.50, h * 0.80)
-          ..cubicTo(w * 0.15, h * 0.52, 0.05, h * 0.32, 0.05, h * 0.22)
-          ..cubicTo(0.05, h * 0.08, w * 0.20, 0.04, w * 0.35, 0.04)
-          ..cubicTo(w * 0.43, 0.04, w * 0.48, h * 0.10, w * 0.50, h * 0.16)
-          ..cubicTo(w * 0.52, h * 0.10, w * 0.57, 0.04, w * 0.65, 0.04)
-          ..cubicTo(w * 0.80, 0.04, w * 0.95, h * 0.08, w * 0.95, h * 0.22)
-          ..cubicTo(w * 0.95, h * 0.32, w * 0.85, h * 0.52, w * 0.50, h * 0.80)
+          ..moveTo(w * 0.50, h * 0.86)
+          ..lineTo(w * 0.12, h * 0.48)
+          ..cubicTo(w * 0.02, h * 0.34, w * 0.05, h * 0.12, w * 0.26, h * 0.08)
+          ..cubicTo(w * 0.38, h * 0.06, w * 0.46, h * 0.14, w * 0.50, h * 0.22)
+          ..cubicTo(w * 0.54, h * 0.14, w * 0.62, h * 0.06, w * 0.74, h * 0.08)
+          ..cubicTo(w * 0.95, h * 0.12, w * 0.98, h * 0.34, w * 0.88, h * 0.48)
+          ..lineTo(w * 0.50, h * 0.86)
           ..close();
         canvas.drawPath(path, strokePaint);
+        // Spiked inner talisman cleft
+        canvas.drawLine(Offset(w * 0.50, h * 0.22), Offset(w * 0.50, h * 0.38), strokePaint);
         break;
 
       case SoniqoIcon.favoriteFilled:
-        // Inverted solid filled heart
+        // Gothic thorned talisman heart filled
         final path = Path()
-          ..moveTo(w * 0.50, h * 0.80)
-          ..cubicTo(w * 0.15, h * 0.52, 0.05, h * 0.32, 0.05, h * 0.22)
-          ..cubicTo(0.05, h * 0.08, w * 0.20, 0.04, w * 0.35, 0.04)
-          ..cubicTo(w * 0.43, 0.04, w * 0.48, h * 0.10, w * 0.50, h * 0.16)
-          ..cubicTo(w * 0.52, h * 0.10, w * 0.57, 0.04, w * 0.65, 0.04)
-          ..cubicTo(w * 0.80, 0.04, w * 0.95, h * 0.08, w * 0.95, h * 0.22)
-          ..cubicTo(w * 0.95, h * 0.32, w * 0.85, h * 0.52, w * 0.50, h * 0.80)
+          ..moveTo(w * 0.50, h * 0.86)
+          ..lineTo(w * 0.12, h * 0.48)
+          ..cubicTo(w * 0.02, h * 0.34, w * 0.05, h * 0.12, w * 0.26, h * 0.08)
+          ..cubicTo(w * 0.38, h * 0.06, w * 0.46, h * 0.14, w * 0.50, h * 0.22)
+          ..cubicTo(w * 0.54, h * 0.14, w * 0.62, h * 0.06, w * 0.74, h * 0.08)
+          ..cubicTo(w * 0.95, h * 0.12, w * 0.98, h * 0.34, w * 0.88, h * 0.48)
+          ..lineTo(w * 0.50, h * 0.86)
           ..close();
         canvas.drawPath(path, fillPaint);
         break;
 
       case SoniqoIcon.equalizer:
-        // 3 vertical slider tracks with square indicator thumbs
-        canvas.drawLine(Offset(w * 0.25, h * 0.20), Offset(w * 0.25, h * 0.80), strokePaint);
-        canvas.drawRect(Rect.fromCenter(center: Offset(w * 0.25, h * 0.40), width: 6, height: 4), fillPaint);
+        // Skeletal frequency staves with sharp diamond tuning daggers
+        canvas.drawLine(Offset(w * 0.25, h * 0.16), Offset(w * 0.25, h * 0.84), strokePaint);
+        final d1 = Path()
+          ..moveTo(w * 0.25, h * 0.34)
+          ..lineTo(w * 0.33, h * 0.40)
+          ..lineTo(w * 0.25, h * 0.46)
+          ..lineTo(w * 0.17, h * 0.40)
+          ..close();
+        canvas.drawPath(d1, fillPaint);
 
-        canvas.drawLine(Offset(w * 0.50, h * 0.20), Offset(w * 0.50, h * 0.80), strokePaint);
-        canvas.drawRect(Rect.fromCenter(center: Offset(w * 0.50, h * 0.60), width: 6, height: 4), fillPaint);
+        canvas.drawLine(Offset(w * 0.50, h * 0.16), Offset(w * 0.50, h * 0.84), strokePaint);
+        final d2 = Path()
+          ..moveTo(w * 0.50, h * 0.54)
+          ..lineTo(w * 0.58, h * 0.60)
+          ..lineTo(w * 0.50, h * 0.66)
+          ..lineTo(w * 0.42, h * 0.60)
+          ..close();
+        canvas.drawPath(d2, fillPaint);
 
-        canvas.drawLine(Offset(w * 0.75, h * 0.20), Offset(w * 0.75, h * 0.80), strokePaint);
-        canvas.drawRect(Rect.fromCenter(center: Offset(w * 0.75, h * 0.32), width: 6, height: 4), fillPaint);
+        canvas.drawLine(Offset(w * 0.75, h * 0.16), Offset(w * 0.75, h * 0.84), strokePaint);
+        final d3 = Path()
+          ..moveTo(w * 0.75, h * 0.26)
+          ..lineTo(w * 0.83, h * 0.32)
+          ..lineTo(w * 0.75, h * 0.38)
+          ..lineTo(w * 0.67, h * 0.32)
+          ..close();
+        canvas.drawPath(d3, fillPaint);
         break;
 
       case SoniqoIcon.playlist:

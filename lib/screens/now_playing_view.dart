@@ -27,11 +27,6 @@ class NowPlayingView extends StatefulWidget {
 class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStateMixin {
   late final AnimationController _favAnimController;
   late final Animation<double> _favScaleAnimation;
-  late final AnimationController _playPauseAnimController;
-  late final AnimationController _vinylAnimController;
-  late final AnimationController _needleDropController;
-
-  bool _isVinylMode = false;
 
   @override
   void initState() {
@@ -45,30 +40,12 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 50),
     ]).animate(CurvedAnimation(parent: _favAnimController, curve: Curves.easeInOut));
 
-    _playPauseAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 240),
-    );
-
-    _vinylAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 14),
-    );
-
-    _needleDropController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-
     PerformanceMonitorService.instance.setCurrentScreen('Now Playing');
   }
 
   @override
   void dispose() {
     _favAnimController.dispose();
-    _playPauseAnimController.dispose();
-    _vinylAnimController.dispose();
-    _needleDropController.dispose();
     super.dispose();
   }
 
@@ -100,22 +77,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     } catch (_) {}
   }
 
-  void _syncPlayPauseAnimation(bool isPlaying, bool isReducedMotion) {
-    if (isReducedMotion) {
-      _playPauseAnimController.value = isPlaying ? 1.0 : 0.0;
-    } else {
-      if (isPlaying) {
-        if (!_playPauseAnimController.isCompleted) {
-          _playPauseAnimController.forward();
-        }
-      } else {
-        if (!_playPauseAnimController.isDismissed) {
-          _playPauseAnimController.reverse();
-        }
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = context.soniqo;
@@ -139,8 +100,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
         ),
       );
     }
-
-    _syncPlayPauseAnimation(controller.isPlaying, isReducedMotion);
 
     final isFav = controller.isFavorite(song.id);
     final dur = controller.currentDuration;
@@ -203,21 +162,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                           ],
                         ),
                       ),
-                      // Vinyl / Classic mode toggle
-                      IconButton(
-                        icon: Icon(
-                          _isVinylMode ? Icons.album_rounded : Icons.radio_rounded,
-                          color: _isVinylMode ? theme.accent : theme.textPrimary,
-                          size: 22,
-                        ),
-                        tooltip: _isVinylMode ? 'Artwork View' : 'Vinyl Turntable View',
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                        onPressed: () {
-                          _safeHaptic();
-                          setState(() => _isVinylMode = !_isVinylMode);
-                        },
-                      ),
                       // Queue button
                       IconButton(
                         icon: Icon(Icons.queue_music_rounded, color: theme.textPrimary, size: 22),
@@ -268,32 +212,31 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                               scale: isReducedMotion ? 1.0 : (controller.isPlaying ? 1.0 : 0.96),
                               duration: const Duration(milliseconds: 320),
                               curve: Curves.easeOutCubic,
-                              child: _isVinylMode
-                                  ? _buildVinylTurntable(song, side, isReducedMotion, controller)
-                                  : Container(
-                                      width: side,
-                                      height: side,
-                                      decoration: const BoxDecoration(
-                                        borderRadius: BorderRadius.zero,
-                                      ),
-                                      child: Hero(
-                                        tag: 'now_playing_art_${song.id}',
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            border: Border.all(color: theme.border, width: 1.0),
-                                            borderRadius: BorderRadius.zero,
-                                          ),
-                                          child: PremiumArtwork(
-                                            key: ValueKey('now_playing_art_${song.id}'),
-                                            artworkPath: song.artworkPath,
-                                            artworkBytes: song.artworkBytes,
-                                            size: side,
-                                            borderRadius: 0,
-                                            fallbackIcon: Icons.album_rounded,
-                                          ),
-                                        ),
-                                      ),
+                              child: Container(
+                                width: side,
+                                height: side,
+                                decoration: const BoxDecoration(
+                                  borderRadius: BorderRadius.zero,
+                                ),
+                                child: Hero(
+                                  tag: 'now_playing_art_${song.id}',
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: theme.border, width: 1.0),
+                                      borderRadius: BorderRadius.zero,
                                     ),
+                                    child: PremiumArtwork(
+                                      key: ValueKey('now_playing_art_${song.id}'),
+                                      artworkPath: song.artworkPath,
+                                      artworkBytes: song.artworkBytes,
+                                      song: song,
+                                      size: side,
+                                      borderRadius: 0,
+                                      fallbackIcon: Icons.album_rounded,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           );
                         },
@@ -480,20 +423,20 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                         },
                       ),
 
-                      // Play / Pause Central Button: the ONE circular element in the app
+                      // Play / Pause Central Button: the ONE circular element in the app (Creepy & Haunted Occult Blade/Monolith)
                       Container(
                         width: 68,
                         height: 68,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: theme.inverse,
+                          border: Border.all(color: theme.border, width: 1.0),
                         ),
                         child: IconButton(
-                          icon: AnimatedIcon(
-                            icon: AnimatedIcons.play_pause,
-                            progress: _playPauseAnimController,
+                          icon: ThemedIcon(
+                            icon: controller.isPlaying ? SoniqoIcon.pause : SoniqoIcon.play,
                             color: theme.onInverse,
-                            size: 34,
+                            size: 32,
                           ),
                           tooltip: controller.isPlaying ? 'Pause' : 'Play',
                           constraints: const BoxConstraints(minWidth: 68, minHeight: 68),
@@ -655,27 +598,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     showPremiumBottomSheet(
       context: context,
       child: _ThemedQueueSheet(controller: controller),
-    );
-  }
-
-  Widget _buildVinylTurntable(Song song, double side, bool isReducedMotion, MusicPlayerController controller) {
-    final theme = context.soniqo;
-    return Container(
-      width: side,
-      height: side,
-      decoration: BoxDecoration(
-        color: theme.surfaceRaised,
-        borderRadius: BorderRadius.zero,
-        border: Border.all(color: theme.border, width: 1.0),
-      ),
-      child: PremiumArtwork(
-        key: ValueKey('now_playing_art_${song.id}'),
-        artworkPath: song.artworkPath,
-        artworkBytes: song.artworkBytes,
-        size: side,
-        borderRadius: 0,
-        fallbackIcon: Icons.album_rounded,
-      ),
     );
   }
 }
