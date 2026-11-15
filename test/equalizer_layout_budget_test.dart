@@ -169,8 +169,8 @@ void main() {
           expect(find.text('STEREO LEVEL (VU)'), findsOneWidget);
           expect(find.text('REALTIME SPECTRUM (31Hz - 16kHz)'), findsOneWidget);
 
-          // Flush any pending async SQLite timers
-          await tester.pump(const Duration(seconds: 11));
+          // Flush any pending async timers
+          await tester.pump(const Duration(milliseconds: 350));
         });
       }
     }
@@ -200,7 +200,7 @@ void main() {
         expect(find.text('Equalizer'), findsOneWidget);
         expect(find.byType(InteractiveEqCurveView), findsOneWidget);
       }
-      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(milliseconds: 350));
     });
 
     testWidgets('Toggling 5-Band and 10-Band switches active handles seamlessly', (tester) async {
@@ -243,8 +243,7 @@ void main() {
       expect(eq.bandMode, EqBandMode.ten);
       expect(eq.activeBands.length, 10);
 
-      // Flush any pending async timers
-      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(milliseconds: 350));
     });
   });
 }

@@ -733,6 +733,7 @@ class _EqualizerViewState extends State<EqualizerView>
 
   Widget _buildBandModePillItem(String label, bool isSelected, VoidCallback onTap, SoniqoTheme theme) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -1283,7 +1284,7 @@ class _EqualizerViewState extends State<EqualizerView>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '3D Soundstage & Reverb',
+                      '3D Soundstage & Spatializer',
                       style: TextStyle(color: theme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w700),
                     ),
                     Text(
