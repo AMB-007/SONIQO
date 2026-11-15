@@ -39,7 +39,7 @@ class FullPlayerDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: bgColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: borderColor, width: 1),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -73,7 +73,7 @@ class FullPlayerDialog extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.grey24 : AppColors.greyF5,
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(color: borderColor, width: 0.8),
                         ),
                         child: Text(
@@ -168,7 +168,7 @@ class FullPlayerDialog extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.grey24 : AppColors.greyF5,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.zero,
                     border: Border.all(color: borderColor, width: 1),
                   ),
                   child: Text(

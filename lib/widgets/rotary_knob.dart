@@ -158,12 +158,12 @@ class _RotaryKnobState extends State<RotaryKnob> {
               children: [
                 InkWell(
                   onTap: widget.isEnabled ? () => _fineTune(-widget.step) : null,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.zero,
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: widget.surfaceColor,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: widget.borderColor.withValues(alpha: 0.5), width: 0.8),
                     ),
                     child: Icon(
@@ -176,12 +176,13 @@ class _RotaryKnobState extends State<RotaryKnob> {
                 const SizedBox(width: 8),
                 InkWell(
                   onTap: widget.isEnabled ? _handleDoubleTap : null,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.zero,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Text(
                       widget.displayValue,
                       style: TextStyle(
+                        fontFamily: AppTypography.monoFont,
                         color: widget.isEnabled ? widget.accentColor : AppColors.textDisabled,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -193,12 +194,12 @@ class _RotaryKnobState extends State<RotaryKnob> {
                 const SizedBox(width: 8),
                 InkWell(
                   onTap: widget.isEnabled ? () => _fineTune(widget.step) : null,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.zero,
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: widget.surfaceColor,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: widget.borderColor.withValues(alpha: 0.5), width: 0.8),
                     ),
                     child: Icon(
@@ -356,124 +357,19 @@ class _RotaryKnobPainter extends CustomPainter {
   }
 
   void _paintThemedDialTexture(Canvas canvas, Offset center, double radius, double startAngle, double sweepAngle) {
-    switch (themeId) {
-      case 'vintage_lofi':
-        // Machined aluminum ribbed grip slots
-        final gripPaint = Paint()
-          ..color = borderColor.withAlpha(70)
-          ..strokeWidth = 1.0;
-        for (int i = 0; i < 8; i++) {
-          final a = i * (math.pi / 4);
-          canvas.drawLine(
-            Offset(center.dx + (radius - 5) * math.cos(a), center.dy + (radius - 5) * math.sin(a)),
-            Offset(center.dx + radius * math.cos(a), center.dy + radius * math.sin(a)),
-            gripPaint,
-          );
-        }
-        break;
-
-      case 'matrix_hacker':
-        // Green phosphor crosshair in center
-        final crossPaint = Paint()
-          ..color = accentColor.withAlpha(80)
-          ..strokeWidth = 0.8;
-        canvas.drawLine(Offset(center.dx - 4, center.dy), Offset(center.dx + 4, center.dy), crossPaint);
-        canvas.drawLine(Offset(center.dx, center.dy - 4), Offset(center.dx, center.dy + 4), crossPaint);
-        break;
-
-      case 'midnight_jazz':
-        // Bakelite vintage calibration dots around the perimeter
-        final dotPaint = Paint()
-          ..color = accentColor.withAlpha(60)
-          ..style = PaintingStyle.fill;
-        for (int i = 0; i <= 6; i++) {
-          final a = startAngle + (sweepAngle * (i / 6));
-          final px = center.dx + (radius - 5) * math.cos(a);
-          final py = center.dy + (radius - 5) * math.sin(a);
-          canvas.drawCircle(Offset(px, py), 1.0, dotPaint);
-        }
-        break;
-
-      case 'obsidian_gold':
-        // 24k luxury diamond center crest
-        final diamondPath = Path();
-        diamondPath.moveTo(center.dx, center.dy - 3.5);
-        diamondPath.lineTo(center.dx + 3.5, center.dy);
-        diamondPath.lineTo(center.dx, center.dy + 3.5);
-        diamondPath.lineTo(center.dx - 3.5, center.dy);
-        diamondPath.close();
-        canvas.drawPath(diamondPath, Paint()..color = accentColor.withAlpha(100));
-        break;
-
-      case 'deep_ocean':
-        // Sonar depth concentric circle
-        final sonarRingPaint = Paint()
-          ..color = accentColor.withAlpha(45)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.7;
-        canvas.drawCircle(center, radius * 0.5, sonarRingPaint);
-        break;
-
-      case 'synthwave_80s':
-        // Neon dual tick accents
-        final neonTickPaint = Paint()
-          ..color = accentColor.withAlpha(90)
-          ..strokeWidth = 1.2;
-        canvas.drawLine(Offset(center.dx - radius + 3, center.dy), Offset(center.dx - radius + 7, center.dy), neonTickPaint);
-        canvas.drawLine(Offset(center.dx + radius - 7, center.dy), Offset(center.dx + radius - 3, center.dy), neonTickPaint);
-        break;
-
-      case 'nordic_frost':
-        // Crystalline ice hexagonal star
-        final frostPaint = Paint()
-          ..color = accentColor.withAlpha(50)
-          ..strokeWidth = 0.8;
-        for (int i = 0; i < 3; i++) {
-          final a = i * (math.pi / 3);
-          canvas.drawLine(
-            Offset(center.dx - 4 * math.cos(a), center.dy - 4 * math.sin(a)),
-            Offset(center.dx + 4 * math.cos(a), center.dy + 4 * math.sin(a)),
-            frostPaint,
-          );
-        }
-        break;
-
-      case 'sweetheart_romance':
-        // Delicate center heart pip
-        final hPath = Path();
-        const hr = 2.5;
-        hPath.moveTo(center.dx, center.dy + hr * 0.8);
-        hPath.cubicTo(center.dx - hr * 1.1, center.dy + hr * 0.1, center.dx - hr * 1.1, center.dy - hr * 0.8, center.dx, center.dy - hr * 0.3);
-        hPath.cubicTo(center.dx + hr * 1.1, center.dy - hr * 0.8, center.dx + hr * 1.1, center.dy + hr * 0.1, center.dx, center.dy + hr * 0.8);
-        hPath.close();
-        canvas.drawPath(hPath, Paint()..color = accentColor.withAlpha(120));
-        break;
-
-      case 'bloodmoon_horror':
-        // Occult cardinal tick marks
-        final runePaint = Paint()
-          ..color = accentColor.withAlpha(80)
-          ..strokeWidth = 1.0;
-        canvas.drawLine(Offset(center.dx, center.dy - radius + 2), Offset(center.dx, center.dy - radius + 6), runePaint);
-        canvas.drawLine(Offset(center.dx, center.dy + radius - 6), Offset(center.dx, center.dy + radius - 2), runePaint);
-        break;
-
-      case 'platinum_aurora':
-      default:
-        // Titanium 4-point star center pivot
-        final starPaint = Paint()..color = accentColor.withAlpha(90);
-        final starPath = Path()
-          ..moveTo(center.dx, center.dy - 3)
-          ..lineTo(center.dx + 0.8, center.dy - 0.8)
-          ..lineTo(center.dx + 3, center.dy)
-          ..lineTo(center.dx + 0.8, center.dy + 0.8)
-          ..lineTo(center.dx, center.dy + 3)
-          ..lineTo(center.dx - 0.8, center.dy + 0.8)
-          ..lineTo(center.dx - 3, center.dy)
-          ..lineTo(center.dx - 0.8, center.dy - 0.8)
-          ..close();
-        canvas.drawPath(starPath, starPaint);
-        break;
+    // Precision machined calibration ticks around dial perimeter
+    final tickPaint = Paint()
+      ..color = borderColor.withAlpha(90)
+      ..strokeWidth = 1.0;
+    for (int i = 0; i <= 8; i++) {
+      final a = startAngle + (sweepAngle * (i / 8));
+      final inner = radius - 5;
+      final outer = radius - 1;
+      canvas.drawLine(
+        Offset(center.dx + inner * math.cos(a), center.dy + inner * math.sin(a)),
+        Offset(center.dx + outer * math.cos(a), center.dy + outer * math.sin(a)),
+        tickPaint,
+      );
     }
   }
 

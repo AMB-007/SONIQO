@@ -103,7 +103,7 @@ class _PlaybackLogViewState extends State<PlaybackLogView> {
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                           ),
                           onPressed: _copyLogToClipboard,
                         ),
@@ -161,13 +161,13 @@ class _PlaybackLogViewState extends State<PlaybackLogView> {
   Widget _buildFilterChip(String label, String value, SoniqoTheme theme) {
     final isSelected = _selectedFilter == value;
     return InkWell(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.zero,
       onTap: () => setState(() => _selectedFilter = value),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected ? theme.accent.withAlpha(40) : theme.surfaceRaised,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.zero,
           border: Border.all(
             color: isSelected ? theme.accent : theme.border,
             width: isSelected ? 1.4 : 0.8,
@@ -195,7 +195,7 @@ class _PlaybackLogViewState extends State<PlaybackLogView> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: theme.surfaceRaised,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: isError ? theme.accent : theme.border.withAlpha(120),
           width: isError ? 1.2 : 0.7,
@@ -213,7 +213,7 @@ class _PlaybackLogViewState extends State<PlaybackLogView> {
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
                       color: isError ? theme.accent.withAlpha(40) : theme.surface,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.zero,
                     ),
                     child: Text(
                       event.eventType.toUpperCase(),
@@ -309,7 +309,7 @@ class _PlaybackLogViewState extends State<PlaybackLogView> {
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
                 color: theme.surface,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.zero,
               ),
               child: Text(
                 'Error: ${event.sanitizedErrorMessage}',

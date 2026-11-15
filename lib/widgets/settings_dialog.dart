@@ -19,7 +19,7 @@ class SettingsDialog extends StatelessWidget {
     return Dialog(
       backgroundColor: bgColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: borderColor, width: 1),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -101,7 +101,7 @@ class SettingsDialog extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: isDark ? AppColors.grey24 : AppColors.greyF5,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: borderColor, width: 1),
                 ),
                 child: Column(
@@ -139,7 +139,7 @@ class SettingsDialog extends StatelessWidget {
                       vertical: 12,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.zero,
                     ),
                   ),
                   onPressed: () => Navigator.of(context).pop(),
@@ -178,13 +178,13 @@ class _ThemeOptionTile extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.zero,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
         decoration: BoxDecoration(
           color: isSelected ? selectedBg : unselectedBg,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.zero,
           border: Border.all(
             color: isSelected ? selectedBg : borderColor,
             width: 1,

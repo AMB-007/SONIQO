@@ -61,7 +61,7 @@ class AlbumDetailsView extends StatelessWidget {
                       width: 190,
                       height: 190,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.zero,
                         border: Border.all(color: AppColors.subtleBorder, width: 1.0),
                         boxShadow: [
                           BoxShadow(
@@ -72,7 +72,7 @@ class AlbumDetailsView extends StatelessWidget {
                         ],
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.zero,
                         child: PremiumArtwork(
                           artworkPath: artworkPath ?? (songs.isNotEmpty ? songs.first.artworkPath : null),
                           size: 190,

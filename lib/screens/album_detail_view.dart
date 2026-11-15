@@ -195,7 +195,7 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
                               color: theme.accent.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.zero,
                               border: Border.all(color: theme.accent.withValues(alpha: 0.3), width: 0.8),
                             ),
                             child: Text(
@@ -212,7 +212,7 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
                               color: theme.surfaceRaised,
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.zero,
                               border: Border.all(color: theme.border, width: 0.8),
                             ),
                             child: Text(
@@ -248,7 +248,7 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
                       backgroundColor: theme.accent,
                       foregroundColor: theme.onAccent,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                       textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                       elevation: 0,
                     ),
@@ -266,7 +266,7 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: theme.border, width: 1.0),
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     ),
                     onPressed: () {
                       controller.setPlaybackSourceDescription('Playing from ${widget.albumName}');
@@ -284,13 +284,13 @@ class _AlbumDetailViewState extends State<AlbumDetailView> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: InkWell(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.zero,
               onTap: () => setState(() => _showLinerNotes = !_showLinerNotes),
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: theme.surfaceRaised,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: theme.border, width: 0.8),
                 ),
                 child: Column(

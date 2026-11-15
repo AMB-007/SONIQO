@@ -42,7 +42,7 @@ class AppHeader extends StatelessWidget {
                   height: 32,
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.pureWhite : AppColors.pureBlack,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.zero,
                   ),
                   child: Icon(
                     Icons.graphic_eq_rounded,

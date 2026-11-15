@@ -120,7 +120,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.surfaceRaised,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.zero,
           side: BorderSide(color: theme.border, width: 1),
         ),
         title: Row(
@@ -240,7 +240,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: theme.surfaceRaised,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.zero,
                         border: Border.all(color: theme.border, width: 0.8),
                       ),
                       child: Row(
@@ -249,7 +249,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: theme.surface,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.zero,
                             ),
                             child: Icon(Icons.copy_rounded, color: theme.accent, size: 24),
                           ),
@@ -285,7 +285,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                         margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
                           color: theme.surfaceRaised,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(color: theme.border, width: 0.8),
                         ),
                         child: Column(
@@ -322,7 +322,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
                                       color: theme.surface,
-                                      borderRadius: BorderRadius.circular(6),
+                                      borderRadius: BorderRadius.zero,
                                     ),
                                     child: Text(
                                       '${group.duplicates.length + 1} tracks',
@@ -340,7 +340,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                 decoration: BoxDecoration(
                                   color: theme.accent.withAlpha(40),
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.zero,
                                 ),
                                 child: Text(
                                   'KEEP',
@@ -371,7 +371,7 @@ class _DuplicatesToolViewState extends State<DuplicatesToolView> {
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                     decoration: BoxDecoration(
                                       color: theme.surface,
-                                      borderRadius: BorderRadius.circular(4),
+                                      borderRadius: BorderRadius.zero,
                                     ),
                                     child: Text(
                                       'COPY',

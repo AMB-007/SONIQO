@@ -222,7 +222,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       backgroundColor: theme.accent,
                       foregroundColor: theme.onAccent,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.zero,
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
@@ -254,7 +254,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                       height: 140,
                       decoration: BoxDecoration(
                         color: theme.surfaceRaised,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.zero,
                         border: Border.all(
                           color: theme.border,
                           width: 1.2,
@@ -268,7 +268,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                         ],
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.zero,
                         child: _removeArtwork
                             ? Center(
                                 child: Icon(
@@ -350,7 +350,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: theme.surfaceRaised,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: theme.border),
                 ),
                 child: Row(
@@ -457,7 +457,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: theme.surfaceRaised,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.zero,
                 border: Border.all(color: theme.border, width: 0.8),
               ),
               child: Column(
@@ -469,7 +469,7 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: theme.accent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(color: theme.accent.withValues(alpha: 0.4)),
                         ),
                         child: Text(
@@ -556,11 +556,11 @@ class _SongTagEditorViewState extends State<SongTagEditorView> {
             prefixIcon: Icon(icon, size: 18, color: theme.textSecondary),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.zero,
               borderSide: BorderSide(color: theme.border, width: 0.8),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.zero,
               borderSide: BorderSide(color: theme.accent, width: 1.4),
             ),
           ),

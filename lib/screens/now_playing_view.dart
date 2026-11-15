@@ -8,7 +8,6 @@ import '../models/song.dart';
 import '../services/audio_player_service.dart';
 import '../services/performance_monitor_service.dart';
 import '../theme/theme_manager.dart';
-import '../utils/dominant_color.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -32,8 +31,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
   late final AnimationController _vinylAnimController;
   late final AnimationController _needleDropController;
 
-  Color? _dominantColor;
-  String? _lastSongId;
   bool _isVinylMode = false;
 
   @override
@@ -103,29 +100,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
     } catch (_) {}
   }
 
-  void _updateDominantColor(Song song) {
-    if (_lastSongId == song.id) return;
-    _lastSongId = song.id;
-
-    DominantColorExtractor.extractColor(
-      key: song.id,
-      bytes: song.artworkBytes,
-      path: song.artworkPath,
-    ).then((color) {
-      if (mounted) {
-        setState(() {
-          _dominantColor = color;
-        });
-      }
-    }).catchError((_) {
-      if (mounted) {
-        setState(() {
-          _dominantColor = null;
-        });
-      }
-    });
-  }
-
   void _syncPlayPauseAnimation(bool isPlaying, bool isReducedMotion) {
     if (isReducedMotion) {
       _playPauseAnimController.value = isPlaying ? 1.0 : 0.0;
@@ -166,7 +140,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
       );
     }
 
-    _updateDominantColor(song);
     _syncPlayPauseAnimation(controller.isPlaying, isReducedMotion);
 
     final isFav = controller.isFavorite(song.id);

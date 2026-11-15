@@ -106,7 +106,7 @@ class _DualVuMeterState extends State<DualVuMeter>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: widget.surfaceColor,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: widget.borderColor.withValues(alpha: 0.6), width: 0.8),
       ),
       child: Column(
@@ -241,7 +241,7 @@ class _DualVuMeterState extends State<DualVuMeter>
             margin: const EdgeInsets.symmetric(horizontal: 1),
             decoration: BoxDecoration(
               color: isLit ? segColor : segColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(1.5),
+              borderRadius: BorderRadius.zero,
               boxShadow: isLit
                   ? [BoxShadow(color: segColor.withValues(alpha: 0.5), blurRadius: 4)]
                   : null,
@@ -262,7 +262,7 @@ class _DualVuMeterState extends State<DualVuMeter>
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.pureBlack,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: widget.accentColor.withValues(alpha: 0.5), width: 0.8),
       ),
       child: Row(
@@ -295,7 +295,7 @@ class _DualVuMeterState extends State<DualVuMeter>
       height: 14,
       decoration: BoxDecoration(
         color: widget.accentColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.zero,
       ),
       child: FractionallySizedBox(
         alignment: Alignment.centerLeft,
@@ -308,7 +308,7 @@ class _DualVuMeterState extends State<DualVuMeter>
                 widget.accentColor,
               ],
             ),
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.zero,
           ),
         ),
       ),
@@ -320,7 +320,7 @@ class _DualVuMeterState extends State<DualVuMeter>
       height: 10,
       decoration: BoxDecoration(
         color: AppColors.pureBlack.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: widget.borderColor.withValues(alpha: 0.5), width: 0.6),
       ),
       child: FractionallySizedBox(
@@ -334,7 +334,7 @@ class _DualVuMeterState extends State<DualVuMeter>
                 AppColors.pureWhite,
               ],
             ),
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.zero,
           ),
         ),
       ),
@@ -347,7 +347,7 @@ class _DualVuMeterState extends State<DualVuMeter>
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(
         color: isPeak ? AppColors.error.withValues(alpha: 0.20) : AppColors.surfaceRaised,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: isPeak ? AppColors.error : widget.borderColor,
           width: 0.7,
@@ -594,7 +594,7 @@ class _ThemedSpectrumMeterState extends State<ThemedSpectrumMeter>
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: widget.surfaceColor,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: widget.borderColor.withValues(alpha: 0.6), width: 0.8),
       ),
       child: Column(
@@ -654,7 +654,7 @@ class _ThemedSpectrumMeterState extends State<ThemedSpectrumMeter>
                                   widget.accentColor,
                                 ],
                               ),
-                              borderRadius: BorderRadius.circular(1.5),
+                              borderRadius: BorderRadius.zero,
                             ),
                           ),
                         ),
@@ -667,7 +667,7 @@ class _ThemedSpectrumMeterState extends State<ThemedSpectrumMeter>
                             height: 1.5,
                             decoration: BoxDecoration(
                               color: AppColors.pureWhite.withValues(alpha: 0.9),
-                              borderRadius: BorderRadius.circular(0.5),
+                              borderRadius: BorderRadius.zero,
                             ),
                           ),
                         ),

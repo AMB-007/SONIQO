@@ -380,7 +380,7 @@ class PremiumArtwork extends StatelessWidget {
   Widget _buildContent(BuildContext context, double effectiveSize) {
     final clipRadius = isCircular
         ? BorderRadius.circular(effectiveSize / 2)
-        : BorderRadius.circular(borderRadius);
+        : (borderRadius <= 0 ? BorderRadius.zero : BorderRadius.circular(borderRadius));
 
     Widget content;
 

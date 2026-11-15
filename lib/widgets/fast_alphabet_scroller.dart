@@ -170,7 +170,7 @@ class _FastAlphabetScrollerState<T> extends State<FastAlphabetScroller<T>> {
                     color: _isDragging
                         ? context.soniqo.background.withValues(alpha: 0.7)
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.zero,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,

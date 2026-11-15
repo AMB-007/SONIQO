@@ -45,7 +45,7 @@ class ArtistsView extends StatelessWidget {
                 final repBytes = songs.firstWhere((s) => s.hasArtwork, orElse: () => songs.first).artworkBytes;
 
                 return InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.zero,
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(

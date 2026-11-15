@@ -54,7 +54,7 @@ class _AlbumsViewState extends State<AlbumsView> {
             margin: const EdgeInsets.only(right: 12),
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 0.8),
             ),
             child: Row(
@@ -132,7 +132,7 @@ class _AlbumsViewState extends State<AlbumsView> {
         final repSong = songsInAlbum.firstWhere((s) => s.hasArtwork, orElse: () => songsInAlbum.first);
 
         return InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.zero,
           onTap: () => _openAlbum(albumName, songsInAlbum),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,7 +340,7 @@ class _AlbumsViewState extends State<AlbumsView> {
                                     width: 250,
                                     height: 250,
                                     decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(14),
+                                      borderRadius: BorderRadius.zero,
                                       boxShadow: [
                                         BoxShadow(
                                           color: AppColors.pureBlack.withValues(alpha: 0.5),
@@ -421,7 +421,7 @@ class _AlbumsViewState extends State<AlbumsView> {
                                     foregroundColor: theme.textPrimary,
                                     side: BorderSide(color: theme.border, width: 0.8),
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                   ),
                                   icon: const Icon(Icons.shuffle_rounded, size: 16),
                                   label: const Text('Shuffle', style: TextStyle(fontSize: 12)),
@@ -435,7 +435,7 @@ class _AlbumsViewState extends State<AlbumsView> {
                                     backgroundColor: theme.accent,
                                     foregroundColor: theme.onAccent,
                                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                                     elevation: 0,
                                   ),
                                   icon: const Icon(Icons.play_arrow_rounded, size: 18),

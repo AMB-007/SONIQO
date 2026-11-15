@@ -49,7 +49,7 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
                   height: 32,
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.pureWhite : AppColors.pureBlack,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.zero,
                   ),
                   child: Icon(
                     Icons.graphic_eq_rounded,
@@ -298,7 +298,7 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.grey1A : AppColors.pureWhite,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.zero,
                 border: Border.all(color: borderColor, width: 1),
               ),
               child: Column(
@@ -332,7 +332,7 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
                       ),
                       InkWell(
                         onTap: controller.isSyncing ? null : () => controller.syncWithBackend(),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.zero,
                         child: Padding(
                           padding: const EdgeInsets.all(2.0),
                           child: Icon(Icons.refresh_rounded, size: 14, color: secondaryTextColor),
@@ -382,7 +382,7 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
     required VoidCallback onToggle,
   }) {
     return InkWell(
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.zero,
       onTap: onToggle,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -435,14 +435,14 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.zero,
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: itemBg,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: itemBorder, width: 1),
             ),
             child: Row(
@@ -468,7 +468,7 @@ class _LibrarySidebarState extends State<LibrarySidebar> {
                       color: isSelected
                           ? (isDark ? AppColors.pureWhite : AppColors.pureBlack)
                           : (isDark ? AppColors.grey24 : AppColors.greyD9),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.zero,
                     ),
                     child: Text(
                       '$count',

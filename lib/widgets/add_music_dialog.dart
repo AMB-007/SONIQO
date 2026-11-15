@@ -63,7 +63,7 @@ class _AddMusicDialogState extends State<AddMusicDialog> {
     return Dialog(
       backgroundColor: bgColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: borderColor, width: 1),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -84,7 +84,7 @@ class _AddMusicDialogState extends State<AddMusicDialog> {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: isDark ? AppColors.grey24 : AppColors.greyF5,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.zero,
                           border: Border.all(color: borderColor, width: 1),
                         ),
                         child: Icon(
@@ -139,7 +139,7 @@ class _AddMusicDialogState extends State<AddMusicDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: isDark ? AppColors.grey24 : AppColors.greyF5,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: borderColor, width: 1),
                 ),
                 child: Row(
@@ -187,7 +187,7 @@ class _AddMusicDialogState extends State<AddMusicDialog> {
                         vertical: 12,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.zero,
                       ),
                     ),
                     onPressed: _isImporting

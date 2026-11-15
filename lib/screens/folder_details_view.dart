@@ -71,7 +71,7 @@ class FolderDetailsView extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: theme.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: theme.border, width: 1.0),
             ),
             child: Column(
@@ -83,7 +83,7 @@ class FolderDetailsView extends StatelessWidget {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: theme.surface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.zero,
                       ),
                       child: Icon(Icons.folder_rounded, color: theme.accent, size: 28),
                     ),

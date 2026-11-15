@@ -676,7 +676,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
             return AlertDialog(
               backgroundColor: theme.surfaceRaised,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.card),
+                borderRadius: BorderRadius.zero,
                 side: BorderSide(color: theme.border, width: 1),
               ),
               title: Text(
@@ -754,7 +754,7 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
         return AlertDialog(
           backgroundColor: theme.surfaceRaised,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: BorderRadius.zero,
             side: BorderSide(color: theme.accentDeep, width: 1.2),
           ),
           title: Row(

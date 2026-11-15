@@ -62,7 +62,7 @@ class SleepTimerSheet extends StatelessWidget {
                   height: 4,
                   decoration: BoxDecoration(
                     color: theme.border,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.zero,
                   ),
                 ),
               ),

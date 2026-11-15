@@ -49,7 +49,7 @@ class PerformanceLogView extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: theme.surfaceRaised,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.zero,
                     border: Border.all(color: theme.border, width: 0.8),
                   ),
                   child: Column(
@@ -101,7 +101,7 @@ class PerformanceLogView extends StatelessWidget {
                           backgroundColor: theme.accent,
                           foregroundColor: theme.onAccent,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                         ),
                         icon: const Icon(Icons.copy_rounded, size: 18),
                         label: const Text('Copy Report', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -121,7 +121,7 @@ class PerformanceLogView extends StatelessWidget {
                           foregroundColor: theme.textPrimary,
                           side: BorderSide(color: theme.border, width: 1),
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                         ),
                         icon: Icon(Icons.save_alt_rounded, color: theme.accent, size: 18),
                         label: const Text('Save to File', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -156,7 +156,7 @@ class PerformanceLogView extends StatelessWidget {
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: theme.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.zero,
                       border: Border.all(color: theme.border, width: 0.8),
                     ),
                     child: Center(
@@ -187,7 +187,7 @@ class PerformanceLogView extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         border: Border.all(
           color: isHealthy ? theme.border : theme.accent.withAlpha(120),
           width: 0.8,
@@ -211,7 +211,7 @@ class PerformanceLogView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: isHealthy ? AppColors.success.withAlpha(30) : theme.accent.withAlpha(30),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.zero,
                 ),
                 child: Text(
                   '${rec.jankyPercentage.toStringAsFixed(1)}% Janky',

@@ -85,7 +85,7 @@ class _EditSongDialogState extends State<EditSongDialog> {
     return Dialog(
       backgroundColor: bgColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: borderColor, width: 1),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -196,7 +196,7 @@ class _EditSongDialogState extends State<EditSongDialog> {
                               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.zero,
                               side: BorderSide(color: isSelected ? Colors.transparent : borderColor),
                             ),
                             onSelected: (selected) {
@@ -273,7 +273,7 @@ class _EditSongDialogState extends State<EditSongDialog> {
                       backgroundColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                       foregroundColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     ),
                     icon: const Icon(Icons.check_rounded, size: 16),
                     label: const Text('Save Changes'),
@@ -318,11 +318,11 @@ class _EditSongDialogState extends State<EditSongDialog> {
             fillColor: isDark ? AppColors.grey24 : AppColors.greyF5,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.zero,
               borderSide: BorderSide(color: borderColor),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.zero,
               borderSide: BorderSide(color: primaryColor),
             ),
           ),

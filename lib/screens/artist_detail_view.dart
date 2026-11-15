@@ -94,7 +94,7 @@ class ArtistDetailView extends StatelessWidget {
                         backgroundColor: theme.accent,
                         foregroundColor: theme.onAccent,
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                         elevation: 0,
                       ),
@@ -110,7 +110,7 @@ class ArtistDetailView extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: theme.accent, width: 1),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                       ),
                       onPressed: () {
                         controller.setPlaybackSourceDescription('Playing from $artistName');

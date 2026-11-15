@@ -123,7 +123,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
     return Dialog(
       backgroundColor: dialogBg,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         side: BorderSide(color: borderColor, width: 1),
       ),
       child: ConstrainedBox(
@@ -174,7 +174,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: cardBg,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.zero,
                     border: Border.all(color: borderColor, width: 1),
                   ),
                   child: Column(
@@ -237,7 +237,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                       selectedColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                       backgroundColor: cardBg,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.zero,
                         side: BorderSide(
                           color: isSelected
                               ? (isDark ? AppColors.pureWhite : AppColors.pureBlack)
@@ -269,7 +269,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                     selectedColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                     backgroundColor: cardBg,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.zero,
                       side: BorderSide(
                         color: _isCustom
                             ? (isDark ? AppColors.pureWhite : AppColors.pureBlack)
@@ -298,7 +298,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                     filled: true,
                     fillColor: cardBg,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.zero,
                       borderSide: BorderSide(color: borderColor),
                     ),
                   ),
@@ -328,7 +328,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                   filled: true,
                   fillColor: cardBg,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.zero,
                     borderSide: BorderSide(color: borderColor),
                   ),
                 ),
@@ -338,7 +338,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
 
               // Verified Checkbox
               InkWell(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.zero,
                 onTap: () => setState(() => _markVerified = !_markVerified),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
@@ -351,7 +351,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                           value: _markVerified,
                           activeColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                           checkColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                           onChanged: (val) => setState(() => _markVerified = val ?? false),
                         ),
                       ),
@@ -392,7 +392,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                       foregroundColor: primaryTextColor,
                       side: BorderSide(color: borderColor),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     ),
                     child: const Text('Cancel'),
                   ),
@@ -418,7 +418,7 @@ class _BulkEditLanguageDialogState extends State<BulkEditLanguageDialog> {
                       backgroundColor: isDark ? AppColors.pureWhite : AppColors.pureBlack,
                       foregroundColor: isDark ? AppColors.pureBlack : AppColors.pureWhite,
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     ),
                   ),
                 ],
