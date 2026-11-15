@@ -115,9 +115,9 @@ class ThemeManager extends ChangeNotifier {
     }
 
     if (_isIconChangeEnabled) {
-      _updateLauncherIcon(pack.id);
+      unawaited(_updateLauncherIcon(pack.id));
     }
-    WidgetService.instance.syncWidget(song: null, isPlaying: false, world: ThemedWorlds.byId(pack.id)).catchError((_) {});
+    unawaited(WidgetService.instance.syncWidget(song: null, isPlaying: false, world: ThemedWorlds.byId(pack.id)).catchError((_) {}));
   }
 
   /// Sets skin rendering level (Minimal vs Full World) and persists it.
@@ -137,10 +137,10 @@ class ThemeManager extends ChangeNotifier {
       await onSavePref(_prefIconSwitchKey, enabled ? 'true' : 'false');
     }
     if (enabled) {
-      _updateLauncherIcon(_currentPack.id);
+      unawaited(_updateLauncherIcon(_currentPack.id));
     } else {
       // Revert to default
-      _updateLauncherIcon('default');
+      unawaited(_updateLauncherIcon('default'));
     }
   }
 

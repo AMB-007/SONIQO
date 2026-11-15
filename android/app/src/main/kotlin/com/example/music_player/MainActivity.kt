@@ -12,6 +12,10 @@ import android.media.audiofx.AudioEffect
 import java.util.UUID
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.annotation.NonNull
 import com.ryanheise.audioservice.AudioServiceActivity
 import com.ryanheise.audioservice.AudioServicePlugin
@@ -266,6 +270,47 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val POWER_CHANNEL = "com.soniqo.power"
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, POWER_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "acquireWakeLock" -> {
+                    acquireWakeLock()
+                    result.success(true)
+                }
+                "releaseWakeLock" -> {
+                    releaseWakeLock()
+                    result.success(true)
+                }
+                "requestIgnoreBatteryOptimizations" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        try {
+                            val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+                            if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
+                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                                startActivity(intent)
+                            }
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.success(false)
+                        }
+                    } else {
+                        result.success(true)
+                    }
+                }
+                "isIgnoringBatteryOptimizations" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+                        result.success(powerManager.isIgnoringBatteryOptimizations(packageName))
+                    } else {
+                        result.success(true)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     private fun switchLauncherIcon(themeId: String): Boolean {
@@ -336,8 +381,31 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    private fun acquireWakeLock() {
+        try {
+            if (wakeLock == null) {
+                val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+                wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SONIQO:PlaybackWakeLock")
+            }
+            if (wakeLock?.isHeld == false) {
+                wakeLock?.acquire(2 * 60 * 60 * 1000L) // 2-hour max safety timeout
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun releaseWakeLock() {
+        try {
+            if (wakeLock?.isHeld == true) {
+                wakeLock?.release()
+            }
+        } catch (_: Exception) {}
+    }
+
     override fun onDestroy() {
         releaseEffects()
+        releaseWakeLock()
         super.onDestroy()
     }
 }

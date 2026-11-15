@@ -10,6 +10,7 @@ import 'local_database_service.dart';
 /// with the Flutter application's audio engine.
 class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler {
   static SoniqoAudioHandler? instance;
+  static int _instanceCount = 0;
 
   // External action handlers wired to AudioPlayerService
   Future<void> Function({String caller})? onPlay;
@@ -23,6 +24,13 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
   Future<void> Function({required bool keepPlaying})? onTaskRemovedCallback;
 
   SoniqoAudioHandler() {
+    assert(() {
+      _instanceCount++;
+      if (!Platform.environment.containsKey('FLUTTER_TEST') && _instanceCount > 1) {
+        throw StateError('Multiple SoniqoAudioHandler instances detected! Exactly one handler must exist.');
+      }
+      return true;
+    }());
     instance = this;
     _initDefaultState();
   }

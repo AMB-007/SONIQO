@@ -585,7 +585,7 @@ class _EqualizerViewState extends State<EqualizerView>
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             onPressed: (_eq.isEnabled && !_isLocked)
                 ? () async {
-                    HapticFeedback.mediumImpact();
+                    await HapticFeedback.mediumImpact();
                     await _eq.resetToFlat();
                   }
                 : null,

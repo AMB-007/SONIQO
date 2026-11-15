@@ -136,6 +136,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Timer? _listeningTrackerTimer;
+  Timer? _heartbeatTimer;
   int _unflushedListeningMs = 0;
   int _lastSavedPositionSec = 0;
 
@@ -563,7 +564,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       WidgetService.instance.syncWidget(song: _currentSong, isPlaying: state);
       if (!state) {
         _flushListeningTime();
-        savePlaybackStateImmediate();
+        unawaited(savePlaybackStateImmediate());
       }
       notifyListeners();
     };
@@ -586,7 +587,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       positionNotifier.value = pos;
       if ((pos.inSeconds - _lastSavedPositionSec).abs() >= 5) {
         _lastSavedPositionSec = pos.inSeconds;
-        savePlaybackStateImmediate();
+        unawaited(savePlaybackStateImmediate());
       }
     };
 
@@ -610,14 +611,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         _queue = List<Song>.from(_audioService.queue);
         _queueIndex = _audioService.queueIndex;
       }
-      savePlaybackStateImmediate();
+      unawaited(savePlaybackStateImmediate());
       notifyListeners();
     };
 
     _audioService.onQueueChanged = (newQueue, newIndex) {
       _queue = List<Song>.from(newQueue);
       _queueIndex = newIndex;
-      savePlaybackStateImmediate();
+      unawaited(savePlaybackStateImmediate());
       notifyListeners();
     };
 
@@ -630,6 +631,30 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _isPlaying = false;
       notifyListeners();
     };
+
+    _audioService.onStatusNotice = (notice) {
+      _statusNotice = notice;
+      notifyListeners();
+    };
+
+    // Heartbeat between UI and AudioService to guarantee state synchronization
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      bool changed = false;
+      if (_audioService.currentSong != null && _currentSong?.id != _audioService.currentSong?.id) {
+        _currentSong = _audioService.currentSong;
+        _queueIndex = _audioService.queueIndex;
+        _queue = List<Song>.from(_audioService.queue);
+        changed = true;
+      }
+      if (_isPlaying != _audioService.isPlaying) {
+        _isPlaying = _audioService.isPlaying;
+        changed = true;
+      }
+      if (changed) {
+        notifyListeners();
+      }
+    });
 
     _audioService.onTaskRemoved = ({required bool keepPlaying}) async {
       _flushListeningTime();
@@ -1097,24 +1122,23 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         final existingIds = _songs.map((s) => s.id).toSet();
         final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
         _songs.insertAll(0, newUnique);
-        if (_currentSong == null || _currentSong!.isDemo) {
-          _currentSong = _songs.isNotEmpty ? _songs.first : null;
+        if (_currentSong != null && !_currentSong!.isDemo) {
+          _queue = AudioPlayerService.deduplicateSongs(_songs);
+          _audioService.setQueue(_queue, initialIndex: _queueIndex);
         }
-        _queue = AudioPlayerService.deduplicateSongs(_songs);
-        _audioService.setQueue(_queue, initialIndex: _queueIndex);
         _statusNotice = 'Imported ${newUnique.length} track(s) from ${result.scannedLocation ?? 'folder'}.';
 
         // Register folder location for future rescans
         if (result.scannedLocation != null) {
-          _apiClient.registerImportedLocation(
+          unawaited(_apiClient.registerImportedLocation(
             result.scannedLocation!,
             isRecursive: recursive,
             songCount: result.importedSongs.length,
-          ).catchError((_) => false);
+          ).catchError((_) => false));
         }
 
         // Asynchronously synchronize imported tracks with MySQL in bulk
-        _persistImportedSongs(result.importedSongs);
+        unawaited(_persistImportedSongs(result.importedSongs));
       } else if (result.wasCancelled) {
         _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
       } else if (result.duplicateCount > 0) {
@@ -1166,13 +1190,12 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         final existingIds = _songs.map((s) => s.id).toSet();
         final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
         _songs.insertAll(0, newUnique);
-        if (_currentSong == null || _currentSong!.isDemo) {
-          _currentSong = _songs.isNotEmpty ? _songs.first : null;
+        if (_currentSong != null && !_currentSong!.isDemo) {
+          _queue = AudioPlayerService.deduplicateSongs(_songs);
+          _audioService.setQueue(_queue, initialIndex: _queueIndex);
         }
-        _queue = AudioPlayerService.deduplicateSongs(_songs);
-        _audioService.setQueue(_queue, initialIndex: _queueIndex);
         _statusNotice = 'Imported ${newUnique.length} audio file(s).';
-        _persistImportedSongs(result.importedSongs);
+        unawaited(_persistImportedSongs(result.importedSongs));
       } else if (result.wasCancelled) {
         _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
       } else if (result.duplicateCount > 0 && result.importedSongs.isEmpty) {
@@ -1227,13 +1250,12 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         final existingIds = _songs.map((s) => s.id).toSet();
         final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
         _songs.insertAll(0, newUnique);
-        if (_currentSong == null || _currentSong!.isDemo) {
-          _currentSong = _songs.isNotEmpty ? _songs.first : null;
+        if (_currentSong != null && !_currentSong!.isDemo) {
+          _queue = AudioPlayerService.deduplicateSongs(_songs);
+          _audioService.setQueue(_queue, initialIndex: _queueIndex);
         }
-        _queue = AudioPlayerService.deduplicateSongs(_songs);
-        _audioService.setQueue(_queue, initialIndex: _queueIndex);
         _statusNotice = 'Imported ${newUnique.length} track(s) from device music folders.';
-        _persistImportedSongs(result.importedSongs);
+        unawaited(_persistImportedSongs(result.importedSongs));
       } else if (result.wasCancelled) {
         _statusNotice = 'Import cancelled. ${result.importedSongs.length} track(s) kept.';
       } else if (result.duplicateCount > 0 && result.importedSongs.isEmpty) {
@@ -1298,7 +1320,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           if (res.hasImported) {
             totalNew += res.importedSongs.length;
             _songs.insertAll(0, res.importedSongs);
-            _persistImportedSongs(res.importedSongs);
+            unawaited(_persistImportedSongs(res.importedSongs));
           }
         }
       }
@@ -1427,7 +1449,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _updateSongInMemory(updated);
     notifyListeners();
 
-    _localDb.updateSong(updated).catchError((_) {});
+    unawaited(_localDb.updateSong(updated).catchError((_) {}));
 
     if (updated.dbId != null) {
       final payload = <String, dynamic>{};
@@ -1492,12 +1514,12 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _statusNotice = 'Updated language to $norm for ${targetIds.length} track(s).';
     notifyListeners();
 
-    _localDb.bulkUpdateLanguage(
+    unawaited(_localDb.bulkUpdateLanguage(
       targetIds.toList(),
       norm,
       verified: verified,
       secondaryLanguages: secondaryLanguages,
-    ).catchError((_) {});
+    ).catchError((_) {}));
 
     if (affectedDbIds.isNotEmpty) {
       await _apiClient.bulkUpdateSongs(
@@ -1637,7 +1659,6 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     String caller = 'ui',
   }) async {
     _playbackErrorMessage = null;
-    _currentSong = song;
 
     if (sourceContext != null && sourceContext.trim().isNotEmpty) {
       _playbackSourceDescription = sourceContext.trim();
@@ -1660,13 +1681,13 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _recentlyPlayed.removeLast();
     }
 
-    _localDb.recordPlaybackStart(song.id).catchError((_) {});
+    unawaited(_localDb.recordPlaybackStart(song.id).catchError((_) {}));
 
     // Ensure Android 13+ notification permission is requested for lockscreen & status-bar controls
     unawaited(PermissionService.requestNotificationPermission().catchError((_) => true));
 
     if (song.dbId != null) {
-      _apiClient.recordHistory(song.dbId!).catchError((_) => false);
+      unawaited(_apiClient.recordHistory(song.dbId!).catchError((_) => false));
     }
 
     _statusNotice = null;
@@ -1677,6 +1698,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       caller: caller,
     );
     if (ok) {
+      _currentSong = _audioService.currentSong ?? song;
       _queue = List<Song>.from(_audioService.queue);
       _queueIndex = _audioService.queueIndex;
       _isPlaying = _audioService.isPlaying;
@@ -1685,16 +1707,16 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _playbackErrorMessage = 'Could not decode or play "${song.title}".';
     }
 
-    savePlaybackStateImmediate();
+    unawaited(savePlaybackStateImmediate());
     notifyListeners();
   }
 
   Future<void> pause({String caller = 'ui_button'}) async {
     if (_isPlaying) {
       await _audioService.pause(caller: caller);
-      _isPlaying = false;
+      _isPlaying = _audioService.isPlaying;
       _flushListeningTime();
-      savePlaybackStateImmediate();
+      unawaited(savePlaybackStateImmediate());
       notifyListeners();
     }
   }
@@ -1708,9 +1730,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
     if (_isPlaying) {
       await _audioService.pause(caller: caller);
-      _isPlaying = false;
+      _isPlaying = _audioService.isPlaying;
       _flushListeningTime();
-      savePlaybackStateImmediate();
+      unawaited(savePlaybackStateImmediate());
     } else {
       if (_currentSong != null && (_currentSong!.hasFile || _currentSong!.isDemo)) {
         if (_audioService.currentSong?.id == _currentSong!.id &&
@@ -1728,7 +1750,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       } else if (_currentSong != null) {
         _isPlaying = true;
       }
-      savePlaybackStateImmediate();
+      unawaited(savePlaybackStateImmediate());
     }
     notifyListeners();
   }
@@ -1738,7 +1760,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       await _audioService.seek(position, caller: caller);
     }
     _currentPosition = position;
-    savePlaybackStateImmediate();
+    unawaited(savePlaybackStateImmediate());
     notifyListeners();
   }
 
@@ -2216,14 +2238,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         await _audioService.stop();
       } else if (isCurrent) {
         _queueIndex = _queueIndex.clamp(0, _queue.length - 1);
-        playSong(_queue[_queueIndex]);
+        unawaited(playSong(_queue[_queueIndex]));
       } else if (qIdx < _queueIndex) {
         _queueIndex--;
       }
     } else if (isCurrent) {
       if (_queue.isNotEmpty) {
         _queueIndex = 0;
-        playSong(_queue.first);
+        unawaited(playSong(_queue.first));
       } else {
         _currentSong = null;
         _isPlaying = false;
@@ -2301,7 +2323,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _queueIndex = 0;
     } else if (isCurrentRemoved) {
       _queueIndex = _queueIndex.clamp(0, _queue.length - 1);
-      playSong(_queue[_queueIndex]);
+      unawaited(playSong(_queue[_queueIndex]));
     } else if (_currentSong != null) {
       final activeIdx = _queue.indexWhere((s) => s.id == _currentSong!.id);
       _queueIndex = activeIdx >= 0 ? activeIdx : 0;
@@ -2493,6 +2515,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     positionNotifier.dispose();
     _listeningTrackerTimer?.cancel();
     _listeningTrackerTimer = null;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _apiClient.dispose();

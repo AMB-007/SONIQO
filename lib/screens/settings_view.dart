@@ -6,6 +6,7 @@ import '../services/artwork_cache_service.dart';
 import '../services/local_database_service.dart';
 import '../services/performance_monitor_service.dart';
 import '../services/permission_service.dart';
+import '../services/power_management_service.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
@@ -34,6 +35,7 @@ class _SettingsViewState extends State<SettingsView> {
   String _cacheSizeStr = 'Checking...';
   int _devTapCount = 0;
   bool _isDeveloperModeUnlocked = false;
+  bool _isIgnoringBattery = false;
 
   @override
   void initState() {
@@ -45,6 +47,7 @@ class _SettingsViewState extends State<SettingsView> {
     final resumeVal = await LocalDatabaseService.instance.getSetting('auto_resume');
     final reduceVal = await LocalDatabaseService.instance.getSetting('reduce_effects');
     final duckVal = await LocalDatabaseService.instance.getSetting('audio_duck');
+    final ignoringBattery = await PowerManagementService.isIgnoringBatteryOptimizations();
 
     // Calculate artwork cache size
     try {
@@ -62,12 +65,16 @@ class _SettingsViewState extends State<SettingsView> {
           _autoResume = resumeVal != 'false';
           _reduceEffects = reduceVal == 'true';
           _duckOnCall = duckVal != 'false';
+          _isIgnoringBattery = ignoringBattery;
           _cacheSizeStr = '$mb MB';
         });
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _cacheSizeStr = '0.0 MB');
+        setState(() {
+          _isIgnoringBattery = ignoringBattery;
+          _cacheSizeStr = '0.0 MB';
+        });
       }
     }
   }
@@ -434,6 +441,40 @@ class _SettingsViewState extends State<SettingsView> {
                       ),
                     ),
                   ),
+                ),
+                Divider(color: theme.border, height: 1),
+                ListTile(
+                  title: Row(
+                    children: [
+                      Text(
+                        'Keep Playback Alive',
+                        style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: _isIgnoringBattery ? theme.accentContainer : theme.surface,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: theme.border, width: 0.6),
+                        ),
+                        child: Text(
+                          _isIgnoringBattery ? 'Unrestricted' : 'Optimized',
+                          style: TextStyle(
+                            color: _isIgnoringBattery ? theme.accent : theme.textSecondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  subtitle: Text(
+                    'Prevent aggressive OEM battery savers (ColorOS, MIUI, OxygenOS) from killing background playback',
+                    style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                  ),
+                  trailing: Icon(Icons.battery_charging_full_rounded, color: theme.accent, size: 22),
+                  onTap: () => _showBatteryOptimizationGuidanceDialog(),
                 ),
                 Divider(color: theme.border, height: 1),
                 SwitchListTile.adaptive(
@@ -1013,7 +1054,7 @@ class _SettingsViewState extends State<SettingsView> {
           confirmText: 'Clear Cache',
           onConfirm: () async {
             await ArtworkCacheService.clearCache();
-            _loadSettings();
+            await _loadSettings();
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Artwork cache cleared successfully.')),
@@ -1022,6 +1063,67 @@ class _SettingsViewState extends State<SettingsView> {
           },
         );
       },
+    );
+  }
+
+  void _showBatteryOptimizationGuidanceDialog() {
+    final theme = context.soniqo;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.surfaceRaised,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: theme.border, width: 0.8),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.battery_alert_rounded, color: theme.accent, size: 24),
+            const SizedBox(width: 10),
+            Text('Keep Playback Alive', style: TextStyle(color: theme.textPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Aggressive task managers on ColorOS, realme, MIUI, OxygenOS, and EMUI kill background audio services when the screen turns off.',
+              style: TextStyle(color: theme.textSecondary, fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Recommended Steps:',
+              style: TextStyle(color: theme.textPrimary, fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '1. Tap "Request Exemption" below to disable battery optimization.\n'
+              '2. Lock SONIQO in Recents (swipe down or tap lock icon in app switcher).\n'
+              '3. Enable "Allow Background Activity" and "Auto-start" in App Info.',
+              style: TextStyle(color: theme.textSecondary, fontSize: 12, height: 1.4),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Close', style: TextStyle(color: theme.textSecondary)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: theme.accent,
+              foregroundColor: theme.onAccent,
+            ),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await PowerManagementService.requestIgnoreBatteryOptimizations();
+              await _loadSettings();
+            },
+            child: const Text('Request Exemption'),
+          ),
+        ],
+      ),
     );
   }
 

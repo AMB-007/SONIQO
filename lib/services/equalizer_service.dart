@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -213,7 +214,7 @@ class EqualizerService extends ChangeNotifier {
       _favoritePresetNames.add(name);
     }
     notifyListeners();
-    _persistState();
+    unawaited(_persistState());
   }
 
   Future<void> renameCustomPreset(String id, String newName) async {
@@ -235,7 +236,7 @@ class EqualizerService extends ChangeNotifier {
         _activePresetName = clean;
       }
       notifyListeners();
-      _persistState();
+      await _persistState();
     }
   }
 
@@ -305,13 +306,13 @@ class EqualizerService extends ChangeNotifier {
         await _channel.invokeMethod('setEnabled', {'enabled': enabled});
       } catch (_) {}
     }
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setPreampDb(double db) async {
     _preampDb = db.clamp(-12.0, 12.0);
     notifyListeners();
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setBassBoost(double strength) async {
@@ -326,7 +327,7 @@ class EqualizerService extends ChangeNotifier {
         });
       } catch (_) {}
     }
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setSpatialEnabled(bool enabled) async {
@@ -337,7 +338,7 @@ class EqualizerService extends ChangeNotifier {
         await _channel.invokeMethod('setSpatialEnabled', {'enabled': enabled});
       } catch (_) {}
     }
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setVirtualizerStrength(double strength) async {
@@ -350,7 +351,7 @@ class EqualizerService extends ChangeNotifier {
         });
       } catch (_) {}
     }
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setReverbPreset(String preset) async {
@@ -361,13 +362,13 @@ class EqualizerService extends ChangeNotifier {
         await _channel.invokeMethod('setReverbPreset', {'preset': preset});
       } catch (_) {}
     }
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setBandMode(EqBandMode mode) async {
     _bandMode = mode;
     notifyListeners();
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setFiveBandGain(int fiveBandIndex, double gainDb) async {
@@ -381,7 +382,7 @@ class EqualizerService extends ChangeNotifier {
     if (_isNativeSupported) {
       await applyCurrentSettings();
     }
-    _persistState();
+    await _persistState();
   }
 
   Future<void> setOutputProfile(AudioOutputProfile profile) async {
@@ -417,7 +418,7 @@ class EqualizerService extends ChangeNotifier {
     if (_isNativeSupported) {
       await applyCurrentSettings();
     }
-    _persistState();
+    await _persistState();
   }
 
   Future<void> toggleAbCompare() async {
@@ -460,7 +461,7 @@ class EqualizerService extends ChangeNotifier {
       if (_isNativeSupported) {
         await applyCurrentSettings();
       }
-      _persistState();
+      await _persistState();
     }
   }
 
@@ -489,7 +490,7 @@ class EqualizerService extends ChangeNotifier {
 
     notifyListeners();
     await applyCurrentSettings();
-    _persistState();
+    await _persistState();
   }
 
   Future<void> saveCustomPreset(String name) async {
@@ -512,17 +513,17 @@ class EqualizerService extends ChangeNotifier {
     _activePresetName = cleanName;
 
     notifyListeners();
-    _persistState();
+    await _persistState();
   }
 
   Future<void> deleteCustomPreset(String id) async {
     _customPresets.removeWhere((p) => p.id == id);
     if (_activePresetName.toLowerCase() == id.toLowerCase()) {
       _activePresetName = 'Flat';
-      selectPreset('Flat');
+      await selectPreset('Flat');
     }
     notifyListeners();
-    _persistState();
+    await _persistState();
   }
 
   Future<void> resetToFlat() async {

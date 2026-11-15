@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -306,16 +307,16 @@ void main() {
         final op = rng.nextInt(6);
         switch (op) {
           case 0:
-            audioService.resume(caller: 'soak_test');
+            unawaited(audioService.resume(caller: 'soak_test'));
             break;
           case 1:
-            audioService.pause(caller: 'soak_test');
+            unawaited(audioService.pause(caller: 'soak_test'));
             break;
           case 2:
-            audioService.playNext(caller: 'soak_test');
+            unawaited(audioService.playNext(caller: 'soak_test'));
             break;
           case 3:
-            audioService.playPrevious(caller: 'soak_test');
+            unawaited(audioService.playPrevious(caller: 'soak_test'));
             break;
           case 4:
             audioService.toggleShuffle(caller: 'soak_test');

@@ -185,10 +185,10 @@ void main() {
       await ThemeManager.instance.applyPack(ThemePacks.byId('matrix_hacker'));
       await Future.delayed(const Duration(milliseconds: 30));
 
-      ThemeManager.instance.setSkinLevel(SkinLevel.minimal);
+      await ThemeManager.instance.setSkinLevel(SkinLevel.minimal);
       await Future.delayed(const Duration(milliseconds: 30));
 
-      ThemeManager.instance.setSkinLevel(SkinLevel.fullWorld);
+      await ThemeManager.instance.setSkinLevel(SkinLevel.fullWorld);
       await Future.delayed(const Duration(milliseconds: 30));
 
       // Assert ZERO unexpected track changes occurred

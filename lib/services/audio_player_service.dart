@@ -12,6 +12,7 @@ import '../models/song.dart';
 import 'equalizer_service.dart';
 import 'artwork_cache_service.dart';
 import 'playback_diagnostics_service.dart';
+import 'power_management_service.dart';
 import 'soniqo_audio_handler.dart';
 
 /// Supported playback repeat behaviors.
@@ -42,6 +43,7 @@ class _QueuedCommand {
 /// Handles background playback, lock-screen controls, headphone unplugging, audio focus,
 /// seamless queue navigation, and hardware equalizer synchronization.
 class AudioPlayerService {
+  static int _instanceCount = 0;
   final AudioPlayer _player = AudioPlayer();
 
   PlayerEngineState _engineState = PlayerEngineState.idle;
@@ -68,9 +70,14 @@ class AudioPlayerService {
 
   final List<_QueuedCommand> _commandQueue = [];
   bool _isProcessingCommand = false;
-  DateTime? _lastSkipTime;
   Timer? _watchdogTimer;
   int _idleAnomalySeconds = 0;
+  int _stalledPlayingSeconds = 0;
+  Duration _lastObservedPosition = Duration.zero;
+  int _recoveryStage = 0;
+  final List<DateTime> _recoveryTimestamps = [];
+  int _consecutiveHealthySeconds = 0;
+  int _pendingSkipOffset = 0;
 
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _positionSub;
@@ -89,9 +96,17 @@ class AudioPlayerService {
   void Function(List<Song> queue, int queueIndex)? onQueueChanged;
   void Function()? onTrackCompleted;
   void Function(String error)? onError;
+  void Function(String notice)? onStatusNotice;
   Future<void> Function({required bool keepPlaying})? onTaskRemoved;
 
   AudioPlayerService() {
+    assert(() {
+      _instanceCount++;
+      if (!Platform.environment.containsKey('FLUTTER_TEST') && _instanceCount > 1) {
+        throw StateError('Multiple AudioPlayerService instances detected! Soniqo requires a single player service.');
+      }
+      return true;
+    }());
     _initAudioSession();
     _initAudioHandlerBridge();
     _initListeners();
@@ -105,10 +120,11 @@ class AudioPlayerService {
     _watchdogTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (currentSong == null) {
         _idleAnomalySeconds = 0;
+        _stalledPlayingSeconds = 0;
         return;
       }
 
-      // Check if engine is idle for > 2 seconds while a current song is assigned
+      // 1. Check if engine is idle for > 2 seconds while a current song is assigned
       if (_player.processingState == ProcessingState.idle) {
         _idleAnomalySeconds++;
         if (_idleAnomalySeconds >= 3 && !_isProcessingCommand) {
@@ -119,12 +135,116 @@ class AudioPlayerService {
             trackTitle: currentSong?.title,
             details: 'Player idle for > 2s with currentSong assigned; re-preparing track',
           );
-          prepareSong(currentSong!, queueContext: _queue, initialPosition: _position, caller: 'watchdog');
+          unawaited(prepareSong(currentSong!, queueContext: _queue, initialPosition: _position, caller: 'watchdog'));
         }
       } else {
         _idleAnomalySeconds = 0;
       }
+
+      // 2. Self-healing: check if state says 'playing' but position has not advanced for 3 seconds and player is not buffering
+      if (_isPlaying &&
+          _player.processingState != ProcessingState.buffering &&
+          _player.processingState != ProcessingState.loading) {
+        if (_position == _lastObservedPosition && _duration > Duration.zero) {
+          _stalledPlayingSeconds++;
+          _consecutiveHealthySeconds = 0;
+          if (_stalledPlayingSeconds >= 3 && !_isProcessingCommand) {
+            _stalledPlayingSeconds = 0;
+            unawaited(_executeRecoveryLadder(caller: 'watchdog_stalled_playback'));
+          }
+        } else {
+          _lastObservedPosition = _position;
+          _stalledPlayingSeconds = 0;
+          _consecutiveHealthySeconds++;
+          if (_consecutiveHealthySeconds >= 15) {
+            _recoveryStage = 0;
+          }
+        }
+      } else {
+        _lastObservedPosition = _position;
+        _stalledPlayingSeconds = 0;
+      }
     });
+  }
+
+  Future<void> _executeRecoveryLadder({required String caller}) async {
+    final now = DateTime.now();
+    _recoveryTimestamps.removeWhere((t) => now.difference(t).inSeconds > 60);
+
+    // Rate-limit: never loop the ladder more than 3 times per minute
+    if (_recoveryTimestamps.length >= 3) {
+      PlaybackDiagnosticsService.instance.recordEvent(
+        eventType: 'recovery_rate_limit_exceeded',
+        details: 'Recovery ladder triggered >= 3 times in 60s; aborting to error state',
+      );
+      _isPlaying = false;
+      _engineState = PlayerEngineState.error;
+      onStateChanged?.call(false);
+      onEngineStateChanged?.call(_engineState);
+      unawaited(PowerManagementService.releaseWakeLock());
+      onError?.call('Playback stalled repeatedly. Tap Settings > Developer > Playback log to review.');
+      return;
+    }
+
+    _recoveryTimestamps.add(now);
+    _recoveryStage = (_recoveryStage % 4) + 1;
+
+    PlaybackDiagnosticsService.instance.recordEvent(
+      eventType: 'recovery_ladder_step',
+      caller: caller,
+      details: 'Executing recovery stage $_recoveryStage of 4 for track: ${currentSong?.title}',
+    );
+
+    try {
+      switch (_recoveryStage) {
+        case 1:
+          // Stage 1: Re-request audio focus and trigger play
+          await _ensureAudioSessionActive(caller: 'recovery_stage_1');
+          await _player.play();
+          break;
+        case 2:
+          // Stage 2: Pause, re-prepare current item, seek to last position and play
+          try {
+            await _player.pause();
+          } catch (_) {}
+          if (currentSong != null) {
+            await prepareSong(
+              currentSong!,
+              queueContext: _queue,
+              initialPosition: _position,
+              caller: 'recovery_stage_2',
+            );
+            await _player.play();
+          }
+          break;
+        case 3:
+          // Stage 3: Recreate audio source from scratch and seek
+          if (currentSong != null) {
+            final source = await _resolveSingleAudioSource(currentSong!);
+            if (source != null) {
+              await _player.setAudioSource(source, initialPosition: _position);
+              await _ensureAudioSessionActive(caller: 'recovery_stage_3');
+              await _player.play();
+            }
+          }
+          break;
+        case 4:
+          // Stage 4: Resynchronize AudioService and full notification state
+          _syncNotificationState();
+          if (currentSong != null) {
+            _syncNotificationMediaItem(currentSong!);
+            await playSong(currentSong!, queueContext: _queue, initialPosition: _position, caller: 'recovery_stage_4');
+          }
+          break;
+      }
+      onStatusNotice?.call('Recovered playback');
+    } catch (e) {
+      debugPrint('[AudioPlayerService] Recovery stage $_recoveryStage failed: $e');
+      PlaybackDiagnosticsService.instance.recordEvent(
+        eventType: 'recovery_stage_failed',
+        details: 'Stage $_recoveryStage failed: $e',
+      );
+    }
   }
 
   Future<bool> _ensureAudioSessionActive({String caller = 'unknown'}) async {
@@ -158,37 +278,6 @@ class AudioPlayerService {
     required Future<void> Function() action,
     Duration timeout = const Duration(seconds: 4),
   }) async {
-    // Debounce rapid skips (within 250ms or while another skip is actively decoding)
-    if (name.startsWith('skip')) {
-      final now = DateTime.now();
-      final isDebounced = _lastSkipTime != null && now.difference(_lastSkipTime!).inMilliseconds < 250;
-      if (isDebounced || (_isProcessingCommand && _commandQueue.any((c) => c.name.startsWith('skip')))) {
-        PlaybackDiagnosticsService.instance.recordCommand(
-          command: name,
-          caller: caller,
-          executionTimeMs: 0,
-          status: 'debounced',
-          trackId: currentSong?.id,
-          trackTitle: currentSong?.title,
-          details: 'Debounced rapid skip within 250ms window',
-        );
-        return false;
-      }
-      if (_isProcessingCommand) {
-        PlaybackDiagnosticsService.instance.recordCommand(
-          command: name,
-          caller: caller,
-          executionTimeMs: 0,
-          status: 'debounced',
-          trackId: currentSong?.id,
-          trackTitle: currentSong?.title,
-          details: 'Debounced rapid skip while previous skip is processing',
-        );
-        return false;
-      }
-      _lastSkipTime = now;
-    }
-
     final completer = Completer<bool>();
 
     _commandQueue.add(_QueuedCommand(
@@ -199,7 +288,7 @@ class AudioPlayerService {
       timeout: timeout,
     ));
 
-    _processNextCommand();
+    unawaited(_processNextCommand());
     return completer.future;
   }
 
@@ -263,7 +352,7 @@ class AudioPlayerService {
   void _recoverFromCommandFailure(String commandName) {
     debugPrint('[AudioPlayerService] Recovering from failed command: $commandName');
     if (currentSong != null && _player.processingState == ProcessingState.idle) {
-      prepareSong(currentSong!, queueContext: _queue, caller: 'recovery');
+      unawaited(prepareSong(currentSong!, queueContext: _queue, caller: 'recovery'));
     }
   }
 
@@ -418,6 +507,7 @@ class AudioPlayerService {
         case ProcessingState.idle:
           _engineState = PlayerEngineState.idle;
           _isPlaying = false;
+          unawaited(PowerManagementService.releaseWakeLock());
           break;
         case ProcessingState.loading:
           _engineState = PlayerEngineState.loading;
@@ -428,10 +518,16 @@ class AudioPlayerService {
         case ProcessingState.ready:
           _isPlaying = playing;
           _engineState = playing ? PlayerEngineState.playing : PlayerEngineState.readyPaused;
+          if (playing) {
+            unawaited(PowerManagementService.acquireWakeLock());
+          } else {
+            unawaited(PowerManagementService.releaseWakeLock());
+          }
           break;
         case ProcessingState.completed:
           _engineState = PlayerEngineState.completed;
           _isPlaying = false;
+          unawaited(PowerManagementService.releaseWakeLock());
           break;
       }
 
@@ -971,9 +1067,9 @@ class AudioPlayerService {
       // Prevent infinite skip-on-error cascades: allow at most one auto-skip on failure
       _consecutiveErrorCount++;
       if (_consecutiveErrorCount < 2 && _queue.length > 1) {
-        Future.microtask(() => playNext(caller: 'error_recovery'));
+        unawaited(playNext(caller: 'error_recovery'));
       } else {
-        stop(caller: 'error_recovery_stopped');
+        unawaited(stop(caller: 'error_recovery_stopped'));
         _consecutiveErrorCount = 0;
       }
       return false;
@@ -1449,11 +1545,43 @@ class AudioPlayerService {
   }
 
   Future<void> playNext({String caller = 'unknown'}) async {
+    _pendingSkipOffset += 1;
+    await _enqueueOrCoalesceSkip(caller: caller);
+  }
+
+  Future<void> playPrevious({String caller = 'unknown'}) async {
+    // If more than 3 seconds into song, always restart the song
+    if (_position.inSeconds > 3) {
+      await seek(Duration.zero, caller: caller);
+      return;
+    }
+    _pendingSkipOffset -= 1;
+    await _enqueueOrCoalesceSkip(caller: caller);
+  }
+
+  Future<void> _enqueueOrCoalesceSkip({required String caller}) async {
+    // If a skip command is already queued in _commandQueue, wait for its completion
+    for (final cmd in _commandQueue) {
+      if (cmd.name == 'skipToNext' || cmd.name == 'skipToPrevious') {
+        await cmd.completer.future;
+        return;
+      }
+    }
+
+    final isNext = _pendingSkipOffset >= 0;
     await _queueCommand(
-      name: 'skipToNext',
+      name: isNext ? 'skipToNext' : 'skipToPrevious',
       caller: caller,
       action: () async {
-        if (_queue.isEmpty) return;
+        if (_queue.isEmpty) {
+          _pendingSkipOffset = 0;
+          return;
+        }
+
+        final offset = _pendingSkipOffset;
+        _pendingSkipOffset = 0;
+
+        if (offset == 0) return;
 
         // Small queues with 1 song
         if (_queue.length == 1) {
@@ -1466,9 +1594,9 @@ class AudioPlayerService {
           return;
         }
 
-        if (_repeatMode == PlaybackRepeatMode.one && currentSong != null) {
+        if (_repeatMode == PlaybackRepeatMode.one && currentSong != null && offset > 0) {
           PlaybackDiagnosticsService.instance.recordCommand(
-            command: 'skipToNext',
+            command: 'coalescedSkip',
             caller: caller,
             executionTimeMs: 0,
             status: 'repeat_one_restart',
@@ -1480,79 +1608,44 @@ class AudioPlayerService {
           return;
         }
 
-        // Small queues (2-4 songs) and large queues (1000+ songs):
-        if (_queueIndex + 1 < _queue.length) {
-          if (_shuffleSession != null) {
-            _shuffleSession!.advanceToNext(loop: _repeatMode == PlaybackRepeatMode.all);
+        int targetIndex = _queueIndex + offset;
+
+        if (targetIndex >= _queue.length) {
+          if (_repeatMode == PlaybackRepeatMode.all) {
+            targetIndex = targetIndex % _queue.length;
+          } else {
+            // At end of queue with repeat off: stop cleanly
+            await stop(caller: caller);
+            return;
           }
-          await _skipToTrackIndexInternal(_queueIndex + 1, caller: caller);
-        } else if (_repeatMode == PlaybackRepeatMode.all) {
-          // Wrap around to start of queue
-          if (_shuffleSession != null) {
-            _shuffleSession!.advanceToNext(loop: true);
+        } else if (targetIndex < 0) {
+          if (_repeatMode == PlaybackRepeatMode.all) {
+            targetIndex = ((targetIndex % _queue.length) + _queue.length) % _queue.length;
+          } else {
+            targetIndex = 0;
           }
-          await _skipToTrackIndexInternal(0, caller: caller);
-        } else {
-          // At end of queue with repeat off: stop cleanly
-          await stop(caller: caller);
-        }
-      },
-    );
-  }
-
-  Future<void> playPrevious({String caller = 'unknown'}) async {
-    await _queueCommand(
-      name: 'skipToPrevious',
-      caller: caller,
-      action: () async {
-        if (_queue.isEmpty) return;
-
-        // If more than 3 seconds into song, always restart the song
-        if (_position.inSeconds > 3) {
-          await seek(Duration.zero, caller: caller);
-          return;
         }
 
-        // Small queues with 1 song
-        if (_queue.length == 1) {
-          await seek(Duration.zero, caller: caller);
-          return;
-        }
-
-        // 1. ShuffleSession history check: guarantees true previous playback traversal
-        if (_shuffleSession != null && _shuffleSession!.history.isNotEmpty) {
-          final prevId = _shuffleSession!.popPrevious();
-          if (prevId != null) {
-            final qIdx = _queue.indexWhere((s) => s.id == prevId);
-            if (qIdx >= 0) {
-              await _skipToTrackIndexInternal(qIdx, caller: caller);
-              return;
+        if (_shuffleSession != null) {
+          if (offset > 0) {
+            for (int k = 0; k < offset; k++) {
+              _shuffleSession!.advanceToNext(loop: _repeatMode == PlaybackRepeatMode.all);
+            }
+          } else if (offset < 0) {
+            for (int k = 0; k < -offset; k++) {
+              _shuffleSession!.popPrevious();
             }
           }
-        }
-
-        // 2. Playback history stack fallback
-        if (_playbackHistory.length > 1) {
+        } else if (offset < 0 && _playbackHistory.length > 1) {
           _playbackHistory.removeLast(); // current
           final prevSong = _playbackHistory.removeLast();
           final qIdx = _queue.indexWhere((s) => s.id == prevSong.id);
           if (qIdx >= 0) {
-            await _skipToTrackIndexInternal(qIdx, caller: caller);
-            return;
-          } else {
-            await playSong(prevSong, caller: caller);
-            return;
+            targetIndex = qIdx;
           }
         }
 
-        if (_queueIndex > 0) {
-          await _skipToTrackIndexInternal(_queueIndex - 1, caller: caller);
-        } else if (_repeatMode == PlaybackRepeatMode.all) {
-          // Wrap around to end of queue
-          await _skipToTrackIndexInternal(_queue.length - 1, caller: caller);
-        } else {
-          await seek(Duration.zero, caller: caller);
-        }
+        await _skipToTrackIndexInternal(targetIndex, caller: caller);
       },
     );
   }
@@ -1568,7 +1661,7 @@ class AudioPlayerService {
         trackTitle: currentSong?.title,
       );
       onTrackCompleted?.call();
-      _player.setVolume(_volume).catchError((_) {});
+      unawaited(_player.setVolume(_volume).catchError((_) {}));
       if (!_isGapless) {
         await Future.delayed(const Duration(milliseconds: 200));
       }
@@ -1714,7 +1807,11 @@ class AudioPlayerService {
   }
 
   void dispose() {
+    if (_instanceCount > 0) {
+      _instanceCount--;
+    }
     _watchdogTimer?.cancel();
+    unawaited(PowerManagementService.releaseWakeLock());
     _stateSub?.cancel();
     _positionSub?.cancel();
     _durationSub?.cancel();

@@ -27,7 +27,7 @@ Future<void> _logErrorToLocalFile(String message, [StackTrace? stackTrace]) asyn
 }
 
 Future<void> main() async {
-  runZonedGuarded(() async {
+  await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     unawaited(PlaybackDiagnosticsService.instance.initAuditLog().catchError((_) {}));
 
@@ -36,14 +36,14 @@ Future<void> main() async {
       FlutterError.presentError(details);
       final msg = 'FlutterError: ${details.exceptionAsString()}';
       debugPrint('[SONIQO CrashLogger] $msg');
-      _logErrorToLocalFile(msg, details.stack);
+      unawaited(_logErrorToLocalFile(msg, details.stack));
     };
 
     // Platform dispatcher error handling (asynchronous unhandled errors)
     PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
       final msg = 'PlatformDispatcher Error: $error';
       debugPrint('[SONIQO CrashLogger] $msg');
-      _logErrorToLocalFile(msg, stack);
+      unawaited(_logErrorToLocalFile(msg, stack));
       return true; // Handled
     };
 
@@ -77,7 +77,7 @@ Future<void> main() async {
         );
       } catch (e, st) {
         debugPrint('[SONIQO] AudioService initialization notice: $e');
-        _logErrorToLocalFile('AudioService.init error: $e', st);
+        unawaited(_logErrorToLocalFile('AudioService.init error: $e', st));
       }
     }
 
@@ -104,6 +104,6 @@ Future<void> main() async {
     runApp(const MusicPlayerApp());
   }, (error, stack) {
     debugPrint('[SONIQO Uncaught Zone Error] $error');
-    _logErrorToLocalFile('Zone error: $error', stack);
+    unawaited(_logErrorToLocalFile('Zone error: $error', stack));
   });
 }

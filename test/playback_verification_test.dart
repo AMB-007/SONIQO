@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,8 +122,8 @@ void main() {
       );
 
       // Rapidly fire multiple selections without awaiting
-      controller.playSong(trackA);
-      controller.playSong(trackB);
+      unawaited(controller.playSong(trackA));
+      await controller.playSong(trackB);
 
       // Final active track must be trackB
       expect(controller.currentSong?.id, 'track_b');

@@ -1,6 +1,6 @@
 # SONIQO 2.0 Progress Tracker
 
-Last Updated: 2026-11-12
+Last Updated: 2026-11-15
 
 ## Phase Overview
 
@@ -14,6 +14,14 @@ Last Updated: 2026-11-12
 | **Phase 5** | Mood Player (Offline smart mixes, weighted shuffle, mood chips, library resilience) | **Completed** ✅ |
 | **Phase 6** | Completion Audit of Earlier Features (Fast scroller, Favourites, Playlists, M3U import/export, SAF tag editor, Widgets, Ambience, Crossfade) | **Completed** ✅ |
 | **Phase 7** | Performance, QA & Release (Analyze, full test suite, R8 release build, performance budget, CHANGELOG.md, LICENSES.md) | **Completed** ✅ |
+| **Mono Rewrite: Part 0** | Baseline, Safety Net & Tools (Git tag `before-mono-rewrite`, `unawaited_futures` rule, 300-event circular playback log, diagnostics view) | **Completed** ✅ |
+| **Mono Rewrite: Part 1** | Rebuild Playback Layer (Deadlock-free coalescing skip pipeline, single AudioHandler & player assertions, wake lock management, self-healing 4-stage recovery ladder, UI heartbeat, zero static warnings) | **Completed** ✅ |
+| **Mono Rewrite: Part 2** | Shuffle and Queue Rebuild (Fisher-Yates full library shuffle, unshuffle restoration, pinned Play Next / Add to Queue, deduplication) | **Next** ⏳ |
+| **Mono Rewrite: Part 3** | Delete All 10 Themes & Assets (Eliminate ThemePack/WorldKit/shaders/particles/tilt/vinyl, clean manifest & licenses) | **Pending** ⏳ |
+| **Mono Rewrite: Part 4** | The One Theme: "SONIQO MONO" (Black/White tokens, 0dp rectangles, single circle play button, ruler seek bar, monoline icons) | **Pending** ⏳ |
+| **Mono Rewrite: Part 5 & 5A** | Redesign Every Page in SONIQO MONO & Fixed-Budget Instrument Equalizer | **Pending** ⏳ |
+| **Mono Rewrite: Part 6** | Performance Optimization (Decoupled ticks, isolate queries, bounded decode size) | **Pending** ⏳ |
+| **Mono Rewrite: Part 7** | Hardening & Universal Release APK (`./SONIQO.apk`) | **Pending** ⏳ |
 | **Theme Adaptation Polish** | Dynamic `context.soniqo` binding across all remaining screens, dialogs, sheets, and widgets; updated root release APK | **Completed** ✅ |
 | **Music Import & Storage Architecture** | Resolved Android Scoped Storage / permissions block; added `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_AUDIO`, `READ_EXTERNAL_STORAGE`; fixed `file_picker` MIME handling; added 1-tap "Quick Scan Device Music"; added inline error alerts & permission settings guidance; updated root APK | **Completed** ✅ |
 | **Part 1: Playback State Persistence & Resume** | Fixed resume bug restoring first library song instead of active song; added persistent queue/shuffle order restoration; added deleted track fallback; hooked Android task removal; added "When app cleared from recents" setting; 151/151 tests passing | **Completed** ✅ |
