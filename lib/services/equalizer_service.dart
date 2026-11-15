@@ -99,6 +99,10 @@ class EqualizerService extends ChangeNotifier {
 
   factory EqualizerService() => instance;
 
+  /// Allows unit and widget tests to disable database persistence to eliminate
+  /// asynchronous locks during FakeAsync test runs.
+  bool enablePersistence = true;
+
   static const MethodChannel _channel = MethodChannel('com.soniqo.equalizer');
 
   bool _isEnabled = true;
@@ -573,6 +577,7 @@ class EqualizerService extends ChangeNotifier {
   }
 
   Future<void> _persistState() async {
+    if (!enablePersistence) return;
     try {
       final db = LocalDatabaseService.instance;
       final stateJson = jsonEncode({
@@ -596,6 +601,7 @@ class EqualizerService extends ChangeNotifier {
   }
 
   Future<void> _loadPersistedState() async {
+    if (!enablePersistence) return;
     try {
       final db = LocalDatabaseService.instance;
       final raw = await db.getSetting('equalizer_state');
