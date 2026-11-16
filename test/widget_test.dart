@@ -13,9 +13,49 @@ import 'fixtures/demo_data.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() {
+  setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+
+    final inMemoryDb = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    ''');
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS songs (
+        id TEXT PRIMARY KEY,
+        title TEXT,
+        artist TEXT,
+        album TEXT,
+        duration INTEGER,
+        duration_ms INTEGER DEFAULT 0,
+        file_path TEXT,
+        track_number INTEGER,
+        is_favorite INTEGER DEFAULT 0,
+        play_count INTEGER DEFAULT 0,
+        date_added INTEGER DEFAULT 0
+      );
+    ''');
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS playlists (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        is_smart INTEGER DEFAULT 0,
+        created_at INTEGER
+      );
+    ''');
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS playback_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        song_id TEXT,
+        duration_listened_ms INTEGER,
+        timestamp INTEGER
+      );
+    ''');
+    LocalDatabaseService.instance.setDatabaseForTesting(inMemoryDb);
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -195,14 +235,14 @@ void main() {
       expect(find.text('SONIQO'), findsOneWidget);
 
       // Verify 5-destination bottom navigation bar
-      expect(find.text('Home'), findsWidgets);
-      expect(find.text('Library'), findsWidgets);
-      expect(find.text('Playlists'), findsWidgets);
-      expect(find.text('Equalizer'), findsWidgets);
-      expect(find.text('Profile'), findsWidgets);
+      expect(find.text('HOME'), findsWidgets);
+      expect(find.text('LIBRARY'), findsWidgets);
+      expect(find.text('PLAYLISTS'), findsWidgets);
+      expect(find.text('EQ'), findsWidgets);
+      expect(find.text('PROFILE'), findsWidgets);
 
       // Tap Library tab
-      await tester.tap(find.text('Library').last);
+      await tester.tap(find.text('LIBRARY').last);
       await tester.pump(const Duration(milliseconds: 300));
 
       // Verify Library view tabs
@@ -211,7 +251,7 @@ void main() {
       expect(find.text('Folders'), findsOneWidget);
 
       // Tap Equalizer tab
-      await tester.tap(find.text('Equalizer').last);
+      await tester.tap(find.text('EQ').last);
       await tester.pump(const Duration(milliseconds: 300));
 
       // Verify Equalizer controls
@@ -225,7 +265,7 @@ void main() {
       }
 
       // Tap Profile tab
-      await tester.tap(find.text('Profile').last);
+      await tester.tap(find.text('PROFILE').last);
       await tester.runAsync(() async {
         await Future.delayed(const Duration(milliseconds: 250));
       });
@@ -233,7 +273,7 @@ void main() {
 
       // Verify Profile stats
       expect(find.text('Audiophile'), findsOneWidget);
-      expect(find.text('Listening Statistics'), findsOneWidget);
+      expect(find.text('LISTENING STATISTICS'), findsOneWidget);
 
       // Clean up widget tree and allow any background pending futures/timers to elapse
       await tester.pumpWidget(const SizedBox());
