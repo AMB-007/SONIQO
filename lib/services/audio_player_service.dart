@@ -1600,7 +1600,7 @@ class AudioPlayerService {
           return;
         }
 
-        final offset = _pendingSkipOffset;
+        final offset = _pendingSkipOffset.clamp(-1, 1);
         _pendingSkipOffset = 0;
 
         if (offset == 0) return;
