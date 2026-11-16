@@ -4,6 +4,31 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.2.0] - 2026-11-16 - Haunted In-Bar Spectral Equalizer & Occult Notification Suite
+
+### 🎛️ Equalizer Redesign & In-Bar Animated Spectral Waves
+- **In-Bar Animated Spectral Waves**: Integrated live procedural harmonic energy animations directly inside each vertical frequency tuning bar. Bass bars surge with sub-bass pulses, midrange bars ripple with resonant harmonic crests, and treble bars shimmer with high-frequency ethereal spectral flares.
+- **Master DSP Enhancements Suite**: Added tactile, zero-radius master fader cards for **Bass Boost** (0–100%), **3D Spatial Virtualizer** (0–100%), and **Master Preamp Gain** (-12dB to +12dB) with single-circle-rule compliant square thumbs.
+- **Comprehensive Music Genre Presets**: Added quick-access category filters (`ALL`, `GENRE`, `BASS & TREBLE`, `VOCAL`, `PROFILES`, `MY PRESETS`) covering all standard music player genre tunings (`Flat`, `Rock`, `Pop`, `Jazz`, `Classical`, `Bass Boost`, `Treble Boost`, `Hip-Hop`, `Electronic`, `Dance`, `Acoustic`, `Vocal Clarity`, `Loudness`, `Deep Bass`, `Gaming`, `Movie`, and user custom presets).
+- **Responsive Layout Budget**: Perfect 10/10 test pass across all screen dimensions ($360\times 640$ small phone to $800\times 1280$ tablet) and accessibility text scaling ($1.0\times$ and $1.5\times$).
+
+### 🔔 Bespoke Haunted Media Notification & Lock Screen Controls
+- **Bespoke Gothic Vector Drawables**: Created custom haunted XML vector drawables in `android/app/src/main/res/drawable/`:
+  - `ic_haunted_play.xml`: Razor curved ritual dagger pointing right.
+  - `ic_haunted_pause.xml`: Dual gothic stepped bone monoliths.
+  - `ic_haunted_next.xml`: Barbed ritual harpoon lance with stop stela.
+  - `ic_haunted_prev.xml`: Mirrored barbed ritual harpoon lance with stop stela.
+  - `ic_favorite.xml` & `ic_favorite_border.xml`: Gothic thorned sacred heart talisman.
+  - `ic_stat_music.xml`: Gothic occult diamond relic for Android status bar.
+- **System Notification Binding**: Wired bespoke vector drawables into `SoniqoAudioHandler` for Android MediaSessionCompat and lock screen notifications.
+
+### 🖼️ Seamless Artwork Resolution & Mismatch Fix
+- **Optimistic Atomic UI Updates**: `MusicPlayerController` updates current song, title, artist, and artwork simultaneously and optimistically before async audio loading, eliminating any transition desynchronization between track info and artwork.
+- **Startup Album Artwork Indexing**: Initialized background album art indexing in SQLite cache to ensure all 1,172 songs have immediate artwork resolution even across APK upgrades.
+- **Smooth Crossfades & Gapless Rendering**: Enabled `gaplessPlayback: true` across all image providers and wrapped Now Playing artwork in a 250ms `AnimatedSwitcher` to eliminate blank flickers.
+
+---
+
 ## [3.1.0] - 2026-11-15 - Haunted Occult Monolith & Playback Polish
 
 ### 🎛️ Equalizer Redesign & Haunted Spectral Wave Flora
