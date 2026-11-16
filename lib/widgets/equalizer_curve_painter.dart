@@ -59,7 +59,7 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
       vsync: this,
       duration: const Duration(milliseconds: 2400),
     );
-    if (!widget.reduceEffects) {
+    if (!widget.reduceEffects && widget.isPlaying) {
       _animController.repeat();
     }
   }
@@ -69,7 +69,7 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
     super.didUpdateWidget(oldWidget);
     if (widget.reduceEffects != oldWidget.reduceEffects ||
         widget.isPlaying != oldWidget.isPlaying) {
-      if (widget.reduceEffects) {
+      if (widget.reduceEffects || !widget.isPlaying) {
         _animController.stop();
       } else if (!_animController.isAnimating) {
         _animController.repeat();
@@ -104,9 +104,8 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
       final handleY = _gainToY(widget.bands[i].gainDb, size);
       final dist = (Offset(handleX, handleY) - touchOrigin).distance;
 
-      // Allow dragging anywhere in column or near handle
-      final colDistX = (handleX - touchOrigin.dx).abs();
-      if ((dist < 32.0 || colDistX < stepX * 0.5) && dist < minDistance) {
+      // Allow dragging handle within touch safety radius (<= 28dp)
+      if (dist <= 28.0 && dist < minDistance) {
         minDistance = dist;
         closestIndex = i;
       }
