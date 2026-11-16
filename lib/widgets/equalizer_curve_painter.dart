@@ -1,11 +1,13 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/equalizer_service.dart';
 import '../theme/app_theme.dart';
 
-/// Interactive draggable equalizer response curve in SONIQO MONO:
-/// Features a hairline grid canvas with mono frequency & dB labels, a 2px high-contrast
-/// curve line with faint fill, and SQUARE handles (hollow when idle, filled when grabbed).
+/// Interactive draggable equalizer in SONIQO MONO:
+/// Features bespoke vertical frequency tuning bars with dynamic in-bar animated
+/// spectral energy/harmonics, a 2px high-contrast response curve connecting all bands,
+/// hairline dB detents, and precision SQUARE handles.
 class InteractiveEqCurveView extends StatefulWidget {
   final List<EqBand> bands;
   final bool isEnabled;
@@ -44,9 +46,42 @@ class InteractiveEqCurveView extends StatefulWidget {
   State<InteractiveEqCurveView> createState() => _InteractiveEqCurveViewState();
 }
 
-class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView> {
+class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animController;
   int? _activeDraggedBandIndex;
   Offset? _initialPointerDownPos;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
+    if (!widget.reduceEffects) {
+      _animController.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant InteractiveEqCurveView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.reduceEffects != oldWidget.reduceEffects ||
+        widget.isPlaying != oldWidget.isPlaying) {
+      if (widget.reduceEffects) {
+        _animController.stop();
+      } else if (!_animController.isAnimating) {
+        _animController.repeat();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
 
   double _gainToY(double gainDb, Size size) {
     final clamped = gainDb.clamp(-15.0, 15.0);
@@ -69,8 +104,9 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView> {
       final handleY = _gainToY(widget.bands[i].gainDb, size);
       final dist = (Offset(handleX, handleY) - touchOrigin).distance;
 
-      // Safe touch target budget: 28dp radius
-      if (dist < 28.0 && dist < minDistance) {
+      // Allow dragging anywhere in column or near handle
+      final colDistX = (handleX - touchOrigin.dx).abs();
+      if ((dist < 32.0 || colDistX < stepX * 0.5) && dist < minDistance) {
         minDistance = dist;
         closestIndex = i;
       }
@@ -118,10 +154,9 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView> {
 
     for (int i = 0; i < count; i++) {
       final handleX = stepX * (i + 1);
-      final handleY = _gainToY(widget.bands[i].gainDb, size);
-      final dist = (Offset(handleX, handleY) - details.localPosition).distance;
+      final colDistX = (handleX - details.localPosition.dx).abs();
 
-      if (dist < 32.0) {
+      if (colDistX < stepX * 0.5) {
         HapticFeedback.mediumImpact();
         widget.onBandChanged?.call((index: i, gainDb: 0.0));
         return;
@@ -164,19 +199,27 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView> {
               child: Stack(
                 children: [
                   RepaintBoundary(
-                    child: CustomPaint(
-                      size: size,
-                      painter: _MonoEqCanvasPainter(
-                        bands: widget.bands,
-                        isEnabled: widget.isEnabled,
-                        isDark: theme.isDark,
-                        textColor: theme.textPrimary,
-                        secondaryTextColor: theme.textSecondary,
-                        tertiaryTextColor: theme.textTertiary,
-                        borderColor: theme.border,
-                        surfaceColor: theme.surfaceRaised,
-                        activeDraggedBandIndex: _activeDraggedBandIndex,
-                      ),
+                    child: AnimatedBuilder(
+                      animation: _animController,
+                      builder: (context, _) {
+                        return CustomPaint(
+                          size: size,
+                          painter: _MonoEqCanvasPainter(
+                            bands: widget.bands,
+                            isEnabled: widget.isEnabled,
+                            isDark: theme.isDark,
+                            textColor: theme.textPrimary,
+                            secondaryTextColor: theme.textSecondary,
+                            tertiaryTextColor: theme.textTertiary,
+                            borderColor: theme.border,
+                            surfaceColor: theme.surfaceRaised,
+                            activeDraggedBandIndex: _activeDraggedBandIndex,
+                            animProgress: _animController.value,
+                            isPlaying: widget.isPlaying,
+                            reduceEffects: widget.reduceEffects,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   if (widget.activePresetName != null && widget.activePresetName!.isNotEmpty)
@@ -252,7 +295,8 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView> {
   }
 }
 
-/// Instrument panel painter: hairline grid, 2px mono curve, square handles.
+/// Instrument panel painter: vertical tuning faders with in-bar animated spectral energy,
+/// hairline reference detents, 2px high-contrast response curve, and square handles.
 class _MonoEqCanvasPainter extends CustomPainter {
   final List<EqBand> bands;
   final bool isEnabled;
@@ -263,6 +307,9 @@ class _MonoEqCanvasPainter extends CustomPainter {
   final Color borderColor;
   final Color surfaceColor;
   final int? activeDraggedBandIndex;
+  final double animProgress;
+  final bool isPlaying;
+  final bool reduceEffects;
 
   _MonoEqCanvasPainter({
     required this.bands,
@@ -274,6 +321,9 @@ class _MonoEqCanvasPainter extends CustomPainter {
     required this.borderColor,
     required this.surfaceColor,
     required this.activeDraggedBandIndex,
+    required this.animProgress,
+    required this.isPlaying,
+    required this.reduceEffects,
   });
 
   @override
@@ -282,7 +332,7 @@ class _MonoEqCanvasPainter extends CustomPainter {
     final h = size.height;
 
     final gridPaint = Paint()
-      ..color = borderColor.withAlpha(isDark ? 100 : 80)
+      ..color = borderColor.withAlpha(isDark ? 80 : 60)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
@@ -326,8 +376,9 @@ class _MonoEqCanvasPainter extends CustomPainter {
 
     final count = bands.length;
     final stepX = w / (count + 1);
+    final barTrackWidth = (stepX * 0.52).clamp(10.0, 22.0);
 
-    // Vertical frequency grid lines & labels
+    // 1. Draw vertical tuning bars with in-bar animated spectral energy
     final points = <Offset>[];
     for (int i = 0; i < count; i++) {
       final x = stepX * (i + 1);
@@ -336,7 +387,82 @@ class _MonoEqCanvasPainter extends CustomPainter {
       final y = topY + (norm * (bottomY - topY));
       points.add(Offset(x, y));
 
-      canvas.drawLine(Offset(x, topY), Offset(x, bottomY), gridPaint);
+      final trackRect = Rect.fromCenter(
+        center: Offset(x, (topY + bottomY) / 2),
+        width: barTrackWidth,
+        height: bottomY - topY,
+      );
+
+      // Bar track background
+      final trackBgPaint = Paint()
+        ..color = surfaceColor.withAlpha(isDark ? 100 : 70)
+        ..style = PaintingStyle.fill;
+      canvas.drawRect(trackRect, trackBgPaint);
+
+      final trackBorderPaint = Paint()
+        ..color = borderColor.withAlpha(isDark ? 90 : 60)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0;
+      canvas.drawRect(trackRect, trackBorderPaint);
+
+      // In-Bar Animated Spectral Wave Flora / Energy
+      if (isEnabled) {
+        canvas.save();
+        canvas.clipRect(trackRect);
+
+        // Fill region from zeroY to handle y
+        final fillTop = math.min(zeroY, y);
+        final fillBottom = math.max(zeroY, y);
+        final fillRect = Rect.fromLTRB(trackRect.left, fillTop, trackRect.right, fillBottom);
+
+        final energyBasePaint = Paint()
+          ..color = textColor.withAlpha(isDark ? 28 : 20)
+          ..style = PaintingStyle.fill;
+        canvas.drawRect(fillRect, energyBasePaint);
+
+        // Dynamic spectral wave harmonics inside the bar
+        if (!reduceEffects) {
+          final speedFactor = isPlaying ? 1.0 : 0.35;
+          final bandFreqRatio = (i + 1) / count;
+          final phase = (animProgress * 2 * math.pi * speedFactor) + (i * 0.85);
+
+          final wavePaint = Paint()
+            ..color = textColor.withAlpha(isDark ? 120 : 90)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2;
+
+          // Draw undulating spectral plasma lines inside the bar column
+          final segmentHeight = 4.0;
+          for (double sy = fillTop; sy <= fillBottom; sy += segmentHeight) {
+            final waveYNorm = (sy - fillTop) / math.max(1.0, fillBottom - fillTop);
+            final waveOffset = math.sin(phase + (sy * 0.18 * bandFreqRatio)) * (barTrackWidth * 0.38);
+            final lineX1 = (x - barTrackWidth * 0.42) + waveOffset;
+            final lineX2 = (x + barTrackWidth * 0.42) + waveOffset;
+
+            final alpha = ((0.35 + 0.65 * math.sin(phase + waveYNorm * math.pi).abs()) * (isDark ? 140 : 100)).toInt();
+            wavePaint.color = textColor.withAlpha(alpha.clamp(20, 240));
+
+            canvas.drawLine(
+              Offset(lineX1.clamp(trackRect.left + 1, trackRect.right - 1), sy),
+              Offset(lineX2.clamp(trackRect.left + 1, trackRect.right - 1), sy),
+              wavePaint,
+            );
+          }
+        }
+
+        // Active meniscus hairline at current gain level
+        final meniscusPaint = Paint()
+          ..color = textColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5;
+        canvas.drawLine(
+          Offset(trackRect.left, y),
+          Offset(trackRect.right, y),
+          meniscusPaint,
+        );
+
+        canvas.restore();
+      }
 
       // Frequency label at bottom in tabular mono
       final freqLabel = _formatFreq(band.centerFreqHz);
@@ -355,7 +481,7 @@ class _MonoEqCanvasPainter extends CustomPainter {
       tp.paint(canvas, Offset(x - tp.width / 2, h - 22));
     }
 
-    // Build smooth Catmull-Rom or cubic spline curve
+    // 2. Build smooth Catmull-Rom or cubic spline response curve across bars
     final curvePath = Path()..moveTo(0, zeroY);
     final fillPath = Path()..moveTo(0, zeroY);
 
@@ -396,25 +522,29 @@ class _MonoEqCanvasPainter extends CustomPainter {
     fillPath.close();
 
     final fillPaint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withAlpha(isDark ? 18 : 12)
+      ..color = (isDark ? Colors.white : Colors.black).withAlpha(isDark ? 14 : 10)
       ..style = PaintingStyle.fill;
     canvas.drawPath(fillPath, fillPaint);
 
     // 2px high-contrast curve line
     final curvePaint = Paint()
-      ..color = isEnabled ? textColor : secondaryTextColor
+      ..color = isEnabled ? textColor.withAlpha(210) : secondaryTextColor.withAlpha(140)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.square
       ..strokeJoin = StrokeJoin.miter;
     canvas.drawPath(curvePath, curvePaint);
 
-    // SQUARE handles (hollow when idle, filled when grabbed) with mono dB bubble
+    // 3. SQUARE handles (hollow when idle, filled when grabbed) with mono dB badge
     const handleSize = 10.0;
     for (int i = 0; i < points.length; i++) {
       final pt = points[i];
       final isGrabbed = i == activeDraggedBandIndex;
-      final rect = Rect.fromCenter(center: pt, width: isGrabbed ? 14.0 : handleSize, height: isGrabbed ? 14.0 : handleSize);
+      final rect = Rect.fromCenter(
+        center: pt,
+        width: isGrabbed ? 14.0 : handleSize,
+        height: isGrabbed ? 14.0 : handleSize,
+      );
 
       if (isGrabbed) {
         // Filled square
@@ -482,6 +612,9 @@ class _MonoEqCanvasPainter extends CustomPainter {
     return oldDelegate.bands != bands ||
         oldDelegate.isEnabled != isEnabled ||
         oldDelegate.isDark != isDark ||
-        oldDelegate.activeDraggedBandIndex != activeDraggedBandIndex;
+        oldDelegate.activeDraggedBandIndex != activeDraggedBandIndex ||
+        oldDelegate.animProgress != animProgress ||
+        oldDelegate.isPlaying != isPlaying ||
+        oldDelegate.reduceEffects != reduceEffects;
   }
 }
