@@ -7,6 +7,7 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 ## [3.2.0] - 2026-11-16 - Haunted In-Bar Spectral Equalizer & Occult Notification Suite
 
 ### 🎛️ Equalizer Redesign & In-Bar Animated Spectral Waves
+- **Purged Spectral Wave Flora Visualizer**: Completely removed `HauntedWaveFloraVisualizer` and the `{ ⸸ SPECTRAL HARMONICS DORMANT ⸸ }` sine wave/spore animation from the Equalizer view as requested, expanding the clean layout budget for the interactive Sound Canvas and Presets Deck.
 - **In-Bar Animated Spectral Waves**: Integrated live procedural harmonic energy animations directly inside each vertical frequency tuning bar. Bass bars surge with sub-bass pulses, midrange bars ripple with resonant harmonic crests, and treble bars shimmer with high-frequency ethereal spectral flares.
 - **Master DSP Enhancements Suite**: Added tactile, zero-radius master fader cards for **Bass Boost** (0–100%), **3D Spatial Virtualizer** (0–100%), and **Master Preamp Gain** (-12dB to +12dB) with single-circle-rule compliant square thumbs.
 - **Comprehensive Music Genre Presets**: Added quick-access category filters (`ALL`, `GENRE`, `BASS & TREBLE`, `VOCAL`, `PROFILES`, `MY PRESETS`) covering all standard music player genre tunings (`Flat`, `Rock`, `Pop`, `Jazz`, `Classical`, `Bass Boost`, `Treble Boost`, `Hip-Hop`, `Electronic`, `Dance`, `Acoustic`, `Vocal Clarity`, `Loudness`, `Deep Bass`, `Gaming`, `Movie`, and user custom presets).
