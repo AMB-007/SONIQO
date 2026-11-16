@@ -10,7 +10,6 @@ import 'package:music_player/services/local_database_service.dart';
 import 'package:music_player/theme/theme_manager.dart';
 import 'package:music_player/widgets/equalizer_curve_painter.dart';
 import 'package:music_player/widgets/music_player_scope.dart';
-import 'package:music_player/widgets/haunted_wave_flora.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -168,8 +167,8 @@ void main() {
           expect(find.text('5-Band'), findsOneWidget);
           expect(find.text('10-Band'), findsOneWidget);
 
-          // 4. Verify Haunted Wave Flora visualizer is present & active
-          expect(find.byType(HauntedWaveFloraVisualizer), findsOneWidget);
+          // 4. Verify interactive sound canvas is present & active
+          expect(find.byType(InteractiveEqCurveView), findsOneWidget);
 
           // 5. Verify curated high-impact presets & custom save option
           expect(find.text('Flat'), findsWidgets);
