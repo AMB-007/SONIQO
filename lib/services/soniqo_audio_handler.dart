@@ -137,7 +137,7 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
           MediaAction.setRepeatMode,
           MediaAction.custom,
         },
-        androidCompactActionIndices: const [0, 1, 2, 3],
+        androidCompactActionIndices: const [0, 1, 2],
         processingState: audioProcessingState,
         playing: isPlaying,
         updatePosition: position,
