@@ -70,15 +70,8 @@ void main() {
         ),
       );
 
-      // Tap Space tab to switch from default Presets tab
-      final spaceTab = find.text('Space');
-      if (spaceTab.evaluate().isNotEmpty) {
-        await tester.tap(spaceTab);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-      }
-
-      expect(find.text('3D Soundstage & Reverb'), findsOneWidget);
+      // 3D FX is integrated into the Master DSP console row
+      expect(find.text('3D FX'), findsOneWidget);
     });
   });
 }
