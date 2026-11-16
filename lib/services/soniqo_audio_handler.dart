@@ -36,13 +36,34 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     _initDefaultState();
   }
 
+  static const hauntedPrevious = MediaControl(
+    androidIcon: 'drawable/ic_haunted_prev',
+    label: 'Previous',
+    action: MediaAction.skipToPrevious,
+  );
+  static const hauntedPlay = MediaControl(
+    androidIcon: 'drawable/ic_haunted_play',
+    label: 'Play',
+    action: MediaAction.play,
+  );
+  static const hauntedPause = MediaControl(
+    androidIcon: 'drawable/ic_haunted_pause',
+    label: 'Pause',
+    action: MediaAction.pause,
+  );
+  static const hauntedNext = MediaControl(
+    androidIcon: 'drawable/ic_haunted_next',
+    label: 'Next',
+    action: MediaAction.skipToNext,
+  );
+
   void _initDefaultState() {
     playbackState.add(
       PlaybackState(
         controls: const [
-          MediaControl.skipToPrevious,
-          MediaControl.play,
-          MediaControl.skipToNext,
+          hauntedPrevious,
+          hauntedPlay,
+          hauntedNext,
         ],
         systemActions: const {
           MediaAction.seek,
@@ -94,9 +115,9 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     );
 
     final controls = [
-      MediaControl.skipToPrevious,
-      if (isPlaying) MediaControl.pause else MediaControl.play,
-      MediaControl.skipToNext,
+      hauntedPrevious,
+      if (isPlaying) hauntedPause else hauntedPlay,
+      hauntedNext,
       favoriteControl,
     ];
 
@@ -142,11 +163,13 @@ class SoniqoAudioHandler extends BaseAudioHandler with SeekHandler, QueueHandler
     Uri? artUri;
     String? resolvedPath = artworkPath;
 
-    // 1. Verify if provided path actually exists and is non-empty
+    // 1. Verify if provided path actually exists or can be recovered across sandbox shifts
     if (resolvedPath != null && resolvedPath.isNotEmpty) {
       try {
-        final artFile = File(resolvedPath);
-        if (!artFile.existsSync() || artFile.lengthSync() == 0) {
+        final artFile = ArtworkCacheService.recoverArtworkFile(resolvedPath);
+        if (artFile != null && artFile.existsSync() && artFile.lengthSync() > 0) {
+          resolvedPath = artFile.path;
+        } else {
           resolvedPath = null;
         }
       } catch (_) {
