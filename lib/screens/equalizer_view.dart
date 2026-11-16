@@ -641,40 +641,52 @@ class _EqualizerViewState extends State<EqualizerView> {
   }
 
   /// Master DSP suite row: Bass Boost, Virtualizer 3D Surround, Preamp Gain
+  /// Streamlined into a single low-profile audiophile console strip
   Widget _buildMasterDspRow(SoniqoTheme theme) {
     final enabled = _eq.isEnabled && !_isLocked;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: theme.border, width: 0.8),
+      ),
       child: Row(
         children: [
-          _buildDspFader(
-            label: 'BASS',
-            valueStr: '${(_eq.bassBoost * 100).round()}%',
-            value: _eq.bassBoost,
-            min: 0.0,
-            max: 1.0,
-            onChanged: enabled ? (v) => _eq.setBassBoost(v) : null,
-            theme: theme,
+          Expanded(
+            child: _buildDspFader(
+              label: 'BASS',
+              valueStr: '${(_eq.bassBoost * 100).round()}%',
+              value: _eq.bassBoost,
+              min: 0.0,
+              max: 1.0,
+              onChanged: enabled ? (v) => _eq.setBassBoost(v) : null,
+              theme: theme,
+            ),
           ),
-          const SizedBox(width: 6),
-          _buildDspFader(
-            label: '3D FX',
-            valueStr: '${(_eq.virtualizerStrength * 100).round()}%',
-            value: _eq.virtualizerStrength,
-            min: 0.0,
-            max: 1.0,
-            onChanged: enabled ? (v) => _eq.setVirtualizerStrength(v) : null,
-            theme: theme,
+          Container(width: 0.8, height: 28, color: theme.border),
+          Expanded(
+            child: _buildDspFader(
+              label: '3D FX',
+              valueStr: '${(_eq.virtualizerStrength * 100).round()}%',
+              value: _eq.virtualizerStrength,
+              min: 0.0,
+              max: 1.0,
+              onChanged: enabled ? (v) => _eq.setVirtualizerStrength(v) : null,
+              theme: theme,
+            ),
           ),
-          const SizedBox(width: 6),
-          _buildDspFader(
-            label: 'PREAMP',
-            valueStr: '${_eq.preampDb > 0 ? '+' : ''}${_eq.preampDb.toStringAsFixed(1)} dB',
-            value: _eq.preampDb,
-            min: -12.0,
-            max: 12.0,
-            onChanged: enabled ? (v) => _eq.setPreampDb(v) : null,
-            theme: theme,
+          Container(width: 0.8, height: 28, color: theme.border),
+          Expanded(
+            child: _buildDspFader(
+              label: 'PREAMP',
+              valueStr: '${_eq.preampDb > 0 ? '+' : ''}${_eq.preampDb.toStringAsFixed(1)} dB',
+              value: _eq.preampDb,
+              min: -12.0,
+              max: 12.0,
+              onChanged: enabled ? (v) => _eq.setPreampDb(v) : null,
+              theme: theme,
+            ),
           ),
         ],
       ),
@@ -690,68 +702,61 @@ class _EqualizerViewState extends State<EqualizerView> {
     required ValueChanged<double>? onChanged,
     required SoniqoTheme theme,
   }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-        decoration: BoxDecoration(
-          color: theme.surface,
-          borderRadius: BorderRadius.zero,
-          border: Border.all(color: theme.border, width: 0.8),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: AppTypography.monoFont,
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                      color: theme.textSecondary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  valueStr,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: AppTypography.monoFont,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w700,
-                    color: theme.accent,
+                    letterSpacing: 0.5,
+                    color: theme.textSecondary,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            SizedBox(
-              height: 18,
-              child: SliderTheme(
-                data: SliderThemeData(
-                  trackHeight: 2.5,
-                  thumbShape: const _SquareSliderThumbShape(width: 6.0, height: 11.0),
-                  overlayShape: SliderComponentShape.noOverlay,
-                  activeTrackColor: theme.accent,
-                  inactiveTrackColor: theme.border.withAlpha(90),
-                  thumbColor: theme.textPrimary,
-                ),
-                child: Slider(
-                  value: value.clamp(min, max),
-                  min: min,
-                  max: max,
-                  onChanged: onChanged,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                valueStr,
+                style: TextStyle(
+                  fontFamily: AppTypography.monoFont,
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                  color: theme.accent,
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 1),
+          SizedBox(
+            height: 16,
+            child: SliderTheme(
+              data: SliderThemeData(
+                trackHeight: 2.0,
+                thumbShape: const _SquareSliderThumbShape(width: 5.0, height: 10.0),
+                overlayShape: SliderComponentShape.noOverlay,
+                activeTrackColor: theme.accent,
+                inactiveTrackColor: theme.border.withAlpha(90),
+                thumbColor: theme.textPrimary,
+              ),
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                onChanged: onChanged,
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -855,13 +860,13 @@ class _EqualizerViewState extends State<EqualizerView> {
               final isActive = preset.name.toLowerCase() == activePreset.name.toLowerCase();
 
               return Container(
-                margin: const EdgeInsets.only(bottom: 5),
+                margin: const EdgeInsets.only(bottom: 3),
                 decoration: BoxDecoration(
                   color: isActive ? theme.accent.withAlpha(25) : theme.surface,
                   borderRadius: BorderRadius.zero,
                   border: Border.all(
                     color: isActive ? theme.accent : theme.border.withAlpha(120),
-                    width: isActive ? 1.2 : 0.8,
+                    width: isActive ? 1.0 : 0.8,
                   ),
                 ),
                 child: InkWell(
@@ -870,59 +875,43 @@ class _EqualizerViewState extends State<EqualizerView> {
                     _eq.selectPreset(preset.name);
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     child: Row(
                       children: [
                         Text(
                           '⸸',
                           style: TextStyle(
                             color: isActive ? theme.accent : theme.textDisabled,
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                preset.name,
-                                style: TextStyle(
-                                  fontFamily: AppTypography.monoFont,
-                                  color: isActive ? theme.accent : theme.textPrimary,
-                                  fontSize: 12.0,
-                                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                              if (preset.description.isNotEmpty) ...[
-                                const SizedBox(height: 1),
-                                Text(
-                                  preset.description,
-                                  style: TextStyle(
-                                    color: theme.textSecondary,
-                                    fontSize: 10.0,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ],
+                          child: Text(
+                            preset.name,
+                            style: TextStyle(
+                              fontFamily: AppTypography.monoFont,
+                              color: isActive ? theme.accent : theme.textPrimary,
+                              fontSize: 11.5,
+                              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                              letterSpacing: 0.5,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (!preset.isBuiltIn)
                           IconButton(
-                            icon: Icon(Icons.delete_outline_rounded, size: 16, color: theme.textSecondary),
+                            icon: Icon(Icons.delete_outline_rounded, size: 15, color: theme.textSecondary),
                             tooltip: 'Delete custom preset',
                             padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                             onPressed: () => _eq.deleteCustomPreset(preset.id),
                           ),
                         if (isActive)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                             decoration: BoxDecoration(
                               color: theme.accent,
                               borderRadius: BorderRadius.zero,
@@ -932,9 +921,9 @@ class _EqualizerViewState extends State<EqualizerView> {
                               style: TextStyle(
                                 fontFamily: AppTypography.monoFont,
                                 color: theme.onAccent,
-                                fontSize: 8.5,
+                                fontSize: 8.0,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 1.0,
+                                letterSpacing: 0.8,
                               ),
                             ),
                           ),
