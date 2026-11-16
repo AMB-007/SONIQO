@@ -14,6 +14,7 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 - **Responsive Layout Budget**: Perfect 10/10 test pass across all screen dimensions ($360\times 640$ small phone to $800\times 1280$ tablet) and accessibility text scaling ($1.0\times$ and $1.5\times$).
 
 ### 🖤 Seeking & Interface Refinements
+- **Redesigned EQ Navigation Icon**: Transformed the cluttered diamond-stalk EQ icon into a precision 3-track tactile mixing console fader icon, featuring 3 continuous vertical slider tracks with tactile 0dp fader knobs at distinct musical elevations and center grip notches.
 - **Eliminated Seekbar Crosshair**: Completely removed the intersecting vertical needle line and pointer triangle from `RulerSeekBar` that formed a `+` cross with the baseline track. Replaced it with a sleek, solid 0dp rectangular monolith playhead cursor that glides smoothly without intersecting cross lines.
 - **Front Interface Geometry & Gothic Glyphs**: Enforced strict 0dp rectangular container geometry on the Continue Listening hero card and Liked Songs cover; replaced generic play icons with custom gothic dagger vectors in both Home and Mini Player.
 - **System App Info Version Sync**: Updated `pubspec.yaml` to `3.2.0+10` so Android App Info, settings view, and diagnostic dialogs accurately reflect version 3.2.0.
