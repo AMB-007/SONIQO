@@ -1376,6 +1376,21 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     final stopwatch = Stopwatch()..start();
     debugPrint('[SONIQO Diagnostic] [${DateTime.now().toIso8601String()}] Bulk persist started for ${validSongs.length} songs');
 
+    // Fast check: probe remote API liveness with a quick 250ms timeout.
+    // If offline (standard on device without local server), skip remote sync immediately.
+    // All tracks are already securely stored in local SQLite above.
+    bool isBackendAvailable = false;
+    try {
+      isBackendAvailable = await _apiClient.checkHealth().timeout(const Duration(milliseconds: 250));
+    } catch (_) {
+      isBackendAvailable = false;
+    }
+
+    if (!isBackendAvailable) {
+      debugPrint('[SONIQO Diagnostic] Remote backend offline; skipped remote sync (${validSongs.length} tracks persisted in local SQLite in ${stopwatch.elapsedMilliseconds}ms)');
+      return;
+    }
+
     const int batchSize = 100;
     bool hasUpdates = false;
 
@@ -1414,8 +1429,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           }
         }
       } catch (e) {
-        // Backend offline or timeout: tracks remain playable locally
+        // Backend offline or timeout: stop attempting subsequent batches
         debugPrint('[SONIQO Diagnostic] Bulk persist batch offline/fallback: $e');
+        break;
       }
     }
 
