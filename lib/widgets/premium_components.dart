@@ -400,36 +400,46 @@ class PremiumArtwork extends StatelessWidget {
           cacheWidth: cacheDim,
           cacheHeight: cacheDim,
           fit: BoxFit.cover,
-          gaplessPlayback: false,
+          gaplessPlayback: true,
           errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
         ),
       );
     } else {
-      // 2. Local disk file
-      final effectivePath = artworkPath ?? song?.artworkPath;
+      // 2. Local disk file with resilient fallback resolution
+      String? effectivePath = artworkPath ?? song?.artworkPath;
+      File? file;
       if (effectivePath != null && effectivePath.isNotEmpty) {
-        final file = ArtworkCacheService.recoverArtworkFile(effectivePath);
-        if (file != null && file.existsSync() && file.lengthSync() > 0) {
-          final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
-          final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
-
-          content = ClipRRect(
-            borderRadius: clipRadius,
-            child: Image.file(
-              file,
-              key: ValueKey('art_file_${song?.id ?? effectivePath}'),
-              width: effectiveSize,
-              height: effectiveSize,
-              cacheWidth: cacheDim,
-              cacheHeight: cacheDim,
-              fit: BoxFit.cover,
-              gaplessPlayback: false,
-              errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
-            ),
-          );
-        } else {
-          content = _buildFallback(context, effectiveSize, clipRadius);
+        file = ArtworkCacheService.recoverArtworkFile(effectivePath);
+      }
+      if (file == null && song != null) {
+        final resolved = ArtworkCacheService.resolveArtworkPath(
+          artworkPath: effectivePath,
+          contentHash: song!.contentHash,
+          artist: song!.artist,
+          album: song!.album,
+        );
+        if (resolved != null) {
+          file = ArtworkCacheService.recoverArtworkFile(resolved);
         }
+      }
+      if (file != null && file.existsSync() && file.lengthSync() > 0) {
+        final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
+        final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
+
+        content = ClipRRect(
+          borderRadius: clipRadius,
+          child: Image.file(
+            file,
+            key: ValueKey('art_file_${song?.id ?? file.path}'),
+            width: effectiveSize,
+            height: effectiveSize,
+            cacheWidth: cacheDim,
+            cacheHeight: cacheDim,
+            fit: BoxFit.cover,
+            gaplessPlayback: true,
+            errorBuilder: (ctx, err, stack) => _buildFallback(context, effectiveSize, clipRadius),
+          ),
+        );
       } else {
         content = _buildFallback(context, effectiveSize, clipRadius);
       }
@@ -971,11 +981,16 @@ class PremiumMiniPlayer extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Row(
                   children: [
-                    PremiumArtwork(
-                      artworkPath: song!.artworkPath,
-                      artworkBytes: song!.artworkBytes,
-                      size: 42,
-                      borderRadius: 0,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: PremiumArtwork(
+                        key: ValueKey('mini_art_${song!.id}'),
+                        song: song!,
+                        artworkPath: song!.artworkPath,
+                        artworkBytes: song!.artworkBytes,
+                        size: 42,
+                        borderRadius: 0,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
