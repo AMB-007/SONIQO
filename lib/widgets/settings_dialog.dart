@@ -108,7 +108,7 @@ class SettingsDialog extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Music Player (Desktop & Mobile)',
+                      'SONIQO Offline Music Player',
                       style: TextStyle(
                         color: primaryTextColor,
                         fontSize: 13,
@@ -117,7 +117,7 @@ class SettingsDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Version 1.0.0 • Step 2 UI Foundation\nBackend integration (FastAPI + MySQL) and local audio decoding will connect in subsequent steps.',
+                      'Version 3.2.0 • SONIQO MONO\n100% offline local Android audio engine with AudioFX hardware acceleration.',
                       style: TextStyle(
                         color: secondaryTextColor,
                         fontSize: 12,
