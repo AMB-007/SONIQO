@@ -201,7 +201,7 @@ class HomeView extends StatelessWidget {
                                 return PremiumPlaylistCard(
                                   title: pl.name,
                                   songCount: pl.songs.length,
-                                  customArtwork: const ThemedLikedCover(size: 124, borderRadius: 10),
+                                  customArtwork: const ThemedLikedCover(size: 124, borderRadius: 0),
                                   onTap: () => controller.setNavIndex(2),
                                 );
                               }
@@ -537,8 +537,8 @@ class HomeView extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.play_circle_outline_rounded, size: 14, color: theme.accent),
-                const SizedBox(width: 6),
+                ThemedIcon(icon: SoniqoIcon.play, size: 12, color: theme.accent),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'CONTINUE LISTENING',
@@ -571,11 +571,17 @@ class HomeView extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                PremiumArtwork(
-                  artworkPath: song.artworkPath,
-                  artworkBytes: song.artworkBytes,
-                  size: 54,
-                  borderRadius: 10,
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: theme.border, width: 1.0),
+                    borderRadius: BorderRadius.zero,
+                  ),
+                  child: PremiumArtwork(
+                    artworkPath: song.artworkPath,
+                    artworkBytes: song.artworkBytes,
+                    size: 54,
+                    borderRadius: 0,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
