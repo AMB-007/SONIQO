@@ -855,7 +855,7 @@ class _SettingsViewState extends State<SettingsView> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Version 2.0 (${ThemeManager.instance.activeWorld.displayName})',
+                                'Version 3.2.0 (${ThemeManager.instance.activeWorld.displayName})',
                                 style: TextStyle(
                                   color: theme.textSecondary,
                                   fontSize: 12,
