@@ -525,21 +525,40 @@ class _MonoVectorIconPainter extends CustomPainter {
         break;
 
       case SoniqoIcon.equalizer:
-        // Skeletal frequency staves with diamond tuning daggers
-        for (int i = 0; i < 5; i++) {
-          final x = w * (0.16 + i * 0.17);
-          final heights = [0.45, 0.70, 0.35, 0.80, 0.55];
-          final topY = h * (0.85 - heights[i] * 0.70);
-          canvas.drawLine(Offset(x, h * 0.85), Offset(x, topY), strokePaint);
+        // Precision 3-track tactile hardware mixing console faders
+        final topY = h * 0.14;
+        final bottomY = h * 0.86;
+        final faderW = (w * 0.22).clamp(4.0, 7.0);
+        final faderH = (h * 0.18).clamp(3.5, 6.0);
 
-          // Diamond tuning dagger
-          final diam = Path()
-            ..moveTo(x, topY - 3)
-            ..lineTo(x + 2.5, topY)
-            ..lineTo(x, topY + 3)
-            ..lineTo(x - 2.5, topY)
-            ..close();
-          canvas.drawPath(diam, fillPaint);
+        final tracks = [
+          (x: w * 0.24, knobY: h * 0.64), // Left fader: low-mid
+          (x: w * 0.50, knobY: h * 0.28), // Center fader: high
+          (x: w * 0.76, knobY: h * 0.46), // Right fader: center
+        ];
+
+        for (final track in tracks) {
+          // Continuous vertical slider track
+          canvas.drawLine(Offset(track.x, topY), Offset(track.x, bottomY), strokePaint);
+
+          // Tactile 0dp sharp hardware fader block
+          final knobRect = Rect.fromCenter(
+            center: Offset(track.x, track.knobY),
+            width: faderW,
+            height: faderH,
+          );
+          canvas.drawRect(knobRect, fillPaint);
+
+          // Center hairline tactile grip notch across fader block
+          final notchPaint = Paint()
+            ..color = strokePaint.color == Colors.black ? Colors.white : Colors.black
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0;
+          canvas.drawLine(
+            Offset(track.x - faderW * 0.35, track.knobY),
+            Offset(track.x + faderW * 0.35, track.knobY),
+            notchPaint,
+          );
         }
         break;
 
