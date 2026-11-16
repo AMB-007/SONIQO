@@ -540,6 +540,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           if (s.contentHash != null && s.contentHash!.isNotEmpty) {
             _existingContentHashes.add(s.contentHash!);
           }
+          if (s.artworkPath != null && s.artworkPath!.isNotEmpty) {
+            ArtworkCacheService.registerAlbumArtwork(s.artist, s.album, s.artworkPath!);
+          }
         }
       }
 
@@ -1699,6 +1702,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(_apiClient.recordHistory(song.dbId!).catchError((_) => false));
     }
 
+    _currentSong = song;
+    notifyListeners();
+
     _statusNotice = null;
     final ok = await _audioService.playSong(
       song,
@@ -1778,12 +1784,22 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
       _audioService.setQueue(_queue, initialIndex: _queueIndex, caller: caller);
     }
+    if (_queue.isNotEmpty && _queueIndex + 1 < _queue.length) {
+      _currentSong = _queue[_queueIndex + 1];
+      _queueIndex++;
+      notifyListeners();
+    }
     await _audioService.playNext(caller: caller);
   }
 
   Future<void> previousSong({String caller = 'ui_button'}) async {
     if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
       _audioService.setQueue(_queue, initialIndex: _queueIndex, caller: caller);
+    }
+    if (_currentPosition.inSeconds <= 3 && _queue.isNotEmpty && _queueIndex > 0) {
+      _currentSong = _queue[_queueIndex - 1];
+      _queueIndex--;
+      notifyListeners();
     }
     await _audioService.playPrevious(caller: caller);
   }
