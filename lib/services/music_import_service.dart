@@ -80,7 +80,10 @@ List<RawAudioMetadata> parseAudioFilesBatchInIsolate(List<String> filePaths) {
         final readLen = length > 65536 ? 65536 : length;
         final bytes = syncFile.readSync(readLen);
         syncFile.closeSync();
-        final hashInput = Uint8List.fromList([...bytes, ...utf8.encode(length.toString())]);
+        final lengthBytes = utf8.encode(length.toString());
+        final hashInput = Uint8List(bytes.length + lengthBytes.length);
+        hashInput.setRange(0, bytes.length, bytes);
+        hashInput.setRange(bytes.length, hashInput.length, lengthBytes);
         contentHash = sha256.convert(hashInput).toString();
       } catch (_) {}
 
@@ -714,8 +717,8 @@ class MusicImportService {
       }
     }
 
-    // Process files in bounded batches of 32 files off the UI thread via compute
-    const int batchSize = 32;
+    // Process files in bounded batches of 64 files off the UI thread via compute
+    const int batchSize = 64;
     int processedCount = 0;
 
     for (int i = 0; i < totalFiles; i += batchSize) {
@@ -1012,7 +1015,10 @@ class MusicImportService {
       final length = await file.length();
       final stream = file.openRead(0, length > 65536 ? 65536 : length);
       final bytes = await stream.expand((b) => b).toList();
-      final hashInput = Uint8List.fromList([...bytes, ...utf8.encode(length.toString())]);
+      final lengthBytes = utf8.encode(length.toString());
+      final hashInput = Uint8List(bytes.length + lengthBytes.length);
+      hashInput.setRange(0, bytes.length, bytes);
+      hashInput.setRange(bytes.length, hashInput.length, lengthBytes);
       return sha256.convert(hashInput).toString();
     } catch (_) {
       return null;
