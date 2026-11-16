@@ -340,27 +340,19 @@ class _RulerPlayheadPainter extends CustomPainter {
       ..strokeWidth = 2.0;
     canvas.drawLine(Offset(0, baselineY), Offset(needleX, baselineY), elapsedPaint);
 
-    // 2. Playhead needle (2px full-height vertical line + small pointer triangle)
-    final needlePaint = Paint()
-      ..color = textColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = isScrubbing ? 2.5 : 2.0;
-
-    final topY = isScrubbing ? 2.0 : 6.0;
-    canvas.drawLine(Offset(needleX, topY), Offset(needleX, baselineY + 2.0), needlePaint);
-
-    // Small pointer triangle at top of needle
-    final triSize = isScrubbing ? 5.5 : 4.0;
-    final triPath = Path()
-      ..moveTo(needleX - triSize, topY)
-      ..lineTo(needleX + triSize, topY)
-      ..lineTo(needleX, topY + triSize * 1.2)
-      ..close();
-
+    // 2. Playhead monolith thumb (crisp 0dp solid rectangular cursor without intersecting cross)
     final fillPaint = Paint()
       ..color = textColor
       ..style = PaintingStyle.fill;
-    canvas.drawPath(triPath, fillPaint);
+
+    final thumbWidth = isScrubbing ? 4.5 : 3.0;
+    final thumbHeight = isScrubbing ? 14.0 : 10.0;
+    final thumbRect = Rect.fromCenter(
+      center: Offset(needleX, baselineY),
+      width: thumbWidth,
+      height: thumbHeight,
+    );
+    canvas.drawRect(thumbRect, fillPaint);
   }
 
   @override
