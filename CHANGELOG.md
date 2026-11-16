@@ -4,6 +4,23 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.3.0] - 2026-11-16 - Rapid Music Import Acceleration & Sleek Equalizer Console Redesign
+
+### ⚡ Music Import Engine Acceleration
+- **Eliminated 180-Second Offline Timeout Loop**: Proactively probe backend availability with a 250ms liveness check before attempting remote sync. For standard offline device playback, bulk persist directly writes to SQLite in milliseconds and skips the 12-batch $\times$ 15s remote timeout loop, eliminating a 3-minute import delay.
+- **Optimized Hash Memory Copying**: Replaced heavy boxed integer List spreading with pre-allocated `Uint8List` and native `setRange` memory copying during SHA-256 hash generation, eliminating 65,000+ GC object allocations per audio file.
+- **Doubled Isolate Batch Concurrency**: Increased background isolate batch size from 32 to 64 files, halving isolate spawn, IPC serialization, and teardown overhead across large music collections.
+- **Predictive Skip Coalescing**: Clamped queued multi-skip offset to debounce rapid consecutive skip taps within the 250ms window into clean single-track increments without skipping off queue boundaries.
+
+### 🎛️ Sleek Equalizer Console Redesign
+- **Low-Profile Audiophile DSP Console**: Redesigned bulky floating DSP cards into a single unified hairline console rack combining Bass Boost, 3D Spatial Virtualizer, and Preamp Gain into ultra-compact tactile faders with crisp mono readouts.
+- **High-Density 1-Line Preset Audition Tiles**: Replaced bulky multiline cards with razor-sharp 30dp audiophile fader tiles featuring gothic runes, bold mono typography, and instant `ENGAGED` status badges, cutting vertical preset clutter by 50%.
+- **Active-Playback Spectral Wave Harmonics**: Restricted in-bar animated spectral wave controller to run exclusively during active audio playback, conserving battery/CPU during pause and enabling deterministic unit testing.
+- **Precision 28dp Touch Safety Radius**: Refined Sound Canvas pan gesture recognition to strictly enforce 28dp handle proximity, preventing accidental gain jumps when touching empty canvas regions.
+- **Android MediaSession Compact Action Compliance**: Constrained compact notification action indices to standard 3-item limit (`[0, 1, 2]`) for Previous, Play/Pause, and Next, ensuring 100% Android framework compliance while maintaining Favorite in expanded notifications.
+
+---
+
 ## [3.2.0] - 2026-11-16 - Haunted In-Bar Spectral Equalizer & Occult Notification Suite
 
 ### 🎛️ Equalizer Redesign & In-Bar Animated Spectral Waves
