@@ -12,6 +12,11 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 - **Comprehensive Music Genre Presets**: Added quick-access category filters (`ALL`, `GENRE`, `BASS & TREBLE`, `VOCAL`, `PROFILES`, `MY PRESETS`) covering all standard music player genre tunings (`Flat`, `Rock`, `Pop`, `Jazz`, `Classical`, `Bass Boost`, `Treble Boost`, `Hip-Hop`, `Electronic`, `Dance`, `Acoustic`, `Vocal Clarity`, `Loudness`, `Deep Bass`, `Gaming`, `Movie`, and user custom presets).
 - **Responsive Layout Budget**: Perfect 10/10 test pass across all screen dimensions ($360\times 640$ small phone to $800\times 1280$ tablet) and accessibility text scaling ($1.0\times$ and $1.5\times$).
 
+### 🖤 Seeking & Interface Refinements
+- **Eliminated Seekbar Crosshair**: Completely removed the intersecting vertical needle line and pointer triangle from `RulerSeekBar` that formed a `+` cross with the baseline track. Replaced it with a sleek, solid 0dp rectangular monolith playhead cursor that glides smoothly without intersecting cross lines.
+- **Front Interface Geometry & Gothic Glyphs**: Enforced strict 0dp rectangular container geometry on the Continue Listening hero card and Liked Songs cover; replaced generic play icons with custom gothic dagger vectors in both Home and Mini Player.
+- **System App Info Version Sync**: Updated `pubspec.yaml` to `3.2.0+10` so Android App Info, settings view, and diagnostic dialogs accurately reflect version 3.2.0.
+
 ### 🔔 Bespoke Haunted Media Notification & Lock Screen Controls
 - **Bespoke Gothic Vector Drawables**: Created custom haunted XML vector drawables in `android/app/src/main/res/drawable/`:
   - `ic_haunted_play.xml`: Razor curved ritual dagger pointing right.
