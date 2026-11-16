@@ -1042,10 +1042,12 @@ class PremiumMiniPlayer extends StatelessWidget {
                           shape: BoxShape.circle,
                           color: theme.inverse,
                         ),
-                        child: Icon(
-                          isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                          color: theme.onInverse,
-                          size: 20,
+                        child: Center(
+                          child: ThemedIcon(
+                            icon: isPlaying ? SoniqoIcon.pause : SoniqoIcon.play,
+                            color: theme.onInverse,
+                            size: 18,
+                          ),
                         ),
                       ),
                       onPressed: onPlayPause,
