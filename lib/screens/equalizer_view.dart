@@ -9,9 +9,42 @@ import '../widgets/haunted_wave_flora.dart';
 import '../widgets/themed_surface.dart';
 import '../widgets/themed_icon.dart';
 
+/// Single circle rule compliant square slider thumb shape
+class _SquareSliderThumbShape extends SliderComponentShape {
+  final double width;
+  final double height;
+  const _SquareSliderThumbShape({this.width = 6.0, this.height = 12.0});
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => Size(width, height);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final canvas = context.canvas;
+    final rect = Rect.fromCenter(center: center, width: width, height: height);
+    final paint = Paint()
+      ..color = sliderTheme.thumbColor ?? Colors.white
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(rect, paint);
+  }
+}
+
 /// Redesigned sleek, minimalist Equalizer conforming to SONIQO's gothic occult aesthetic.
-/// Eliminates bulky nested tabs (Tone, Space, Meters), curates presets to an essential high-impact set,
-/// and features the Haunted Spectral Wave Flora animation.
+/// Features a complete basic DSP suite (Bass Boost, Virtualizer, Preamp), in-bar animated
+/// spectral tuning bars, comprehensive music genre presets, and zero-overflow layout.
 class EqualizerView extends StatefulWidget {
   const EqualizerView({super.key});
 
@@ -22,17 +55,7 @@ class EqualizerView extends StatefulWidget {
 class _EqualizerViewState extends State<EqualizerView> {
   final EqualizerService _eq = EqualizerService.instance;
   bool _isLocked = false;
-
-  // Curated core preset IDs to prevent UI bloat
-  static const _corePresetIds = [
-    'flat',
-    'bass_boost',
-    'rock',
-    'vocal_clarity',
-    'acoustic',
-    'electronic',
-    'deep_bass',
-  ];
+  String _selectedCategory = 'all';
 
   void _showInfoSheet(BuildContext context, SoniqoTheme theme) {
     showModalBottomSheet(
@@ -108,7 +131,7 @@ class _EqualizerViewState extends State<EqualizerView> {
   }
 
   void _showSavePresetDialog(BuildContext context, SoniqoTheme theme) {
-    final nameCtrl = TextEditingController(text: 'My Preset');
+    final nameCtrl = TextEditingController(text: 'My Custom EQ');
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -233,7 +256,8 @@ class _EqualizerViewState extends State<EqualizerView> {
     double totalWidth,
     double totalHeight,
   ) {
-    final flexibleCanvasHeight = (totalHeight * 0.38).clamp(220.0, 300.0);
+    final flexibleCanvasHeight = (totalHeight * 0.36).clamp(220.0, 280.0);
+    final waveFloraHeight = (totalHeight * 0.075).clamp(42.0, 64.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -244,7 +268,10 @@ class _EqualizerViewState extends State<EqualizerView> {
         // 2. Compact Control Row (Speaker/Wired/BT + 5/10 Band)
         _buildCompactControlRow(theme),
 
-        // 3. Interactive Sound Canvas
+        // 3. Master DSP Enhancements Suite (Bass Boost, Virtualizer, Preamp)
+        _buildMasterDspRow(theme),
+
+        // 4. Interactive In-Bar Animated Sound Canvas
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           child: InteractiveEqCurveView(
@@ -272,13 +299,13 @@ class _EqualizerViewState extends State<EqualizerView> {
           ),
         ),
 
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
 
-        // 4. Haunted Spectral Wave Flora Visualizer
+        // 5. Haunted Spectral Wave Flora Visualizer
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: HauntedWaveFloraVisualizer(
-            height: 90.0,
+            height: waveFloraHeight,
             isPlaying: isPlaying,
             primaryColor: theme.textPrimary,
             accentColor: theme.accent,
@@ -287,11 +314,11 @@ class _EqualizerViewState extends State<EqualizerView> {
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
 
-        // 5. Curated Presets Deck
+        // 6. Comprehensive Music Player Presets Deck
         Expanded(
-          child: _buildCuratedPresetsDeck(context, theme, presets, activePreset),
+          child: _buildComprehensivePresetsDeck(context, theme, presets, activePreset),
         ),
       ],
     );
@@ -318,7 +345,7 @@ class _EqualizerViewState extends State<EqualizerView> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Left Column: Controls Row + Sound Canvas
+              // Left Column: Controls Row + DSP Faders + Sound Canvas
               Expanded(
                 flex: 5,
                 child: Padding(
@@ -326,10 +353,12 @@ class _EqualizerViewState extends State<EqualizerView> {
                   child: Column(
                     children: [
                       _buildCompactControlRow(theme),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
+                      _buildMasterDspRow(theme),
+                      const SizedBox(height: 4),
                       Expanded(
                         child: InteractiveEqCurveView(
-                          height: totalHeight - 120,
+                          height: totalHeight - 160,
                           bands: activeBands,
                           isEnabled: _eq.isEnabled,
                           accentColor: theme.accent,
@@ -357,7 +386,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                 ),
               ),
 
-              // Right Column: Haunted Wave Flora + Curated Presets Deck
+              // Right Column: Haunted Wave Flora + Comprehensive Presets Deck
               Expanded(
                 flex: 5,
                 child: Padding(
@@ -365,16 +394,16 @@ class _EqualizerViewState extends State<EqualizerView> {
                   child: Column(
                     children: [
                       HauntedWaveFloraVisualizer(
-                        height: 84.0,
+                        height: 56.0,
                         isPlaying: isPlaying,
                         primaryColor: theme.textPrimary,
                         accentColor: theme.accent,
                         surfaceColor: theme.surface,
                         bands: activeBands,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Expanded(
-                        child: _buildCuratedPresetsDeck(context, theme, presets, activePreset),
+                        child: _buildComprehensivePresetsDeck(context, theme, presets, activePreset),
                       ),
                     ],
                   ),
@@ -390,7 +419,7 @@ class _EqualizerViewState extends State<EqualizerView> {
   /// Compact header: Back + Occult Title + AudioFX info + lock + reset + A/B + power
   Widget _buildCompactHeader(BuildContext context, MusicPlayerController? controller, SoniqoTheme theme) {
     return Container(
-      height: 56,
+      height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
@@ -643,17 +672,134 @@ class _EqualizerViewState extends State<EqualizerView> {
     );
   }
 
-  /// Curated presets deck: 7 core iconic presets + user custom presets
-  Widget _buildCuratedPresetsDeck(
+  /// Master DSP suite row: Bass Boost, Virtualizer 3D Surround, Preamp Gain
+  Widget _buildMasterDspRow(SoniqoTheme theme) {
+    final enabled = _eq.isEnabled && !_isLocked;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+      child: Row(
+        children: [
+          _buildDspFader(
+            label: 'BASS',
+            valueStr: '${(_eq.bassBoost * 100).round()}%',
+            value: _eq.bassBoost,
+            min: 0.0,
+            max: 1.0,
+            onChanged: enabled ? (v) => _eq.setBassBoost(v) : null,
+            theme: theme,
+          ),
+          const SizedBox(width: 6),
+          _buildDspFader(
+            label: '3D FX',
+            valueStr: '${(_eq.virtualizerStrength * 100).round()}%',
+            value: _eq.virtualizerStrength,
+            min: 0.0,
+            max: 1.0,
+            onChanged: enabled ? (v) => _eq.setVirtualizerStrength(v) : null,
+            theme: theme,
+          ),
+          const SizedBox(width: 6),
+          _buildDspFader(
+            label: 'PREAMP',
+            valueStr: '${_eq.preampDb > 0 ? '+' : ''}${_eq.preampDb.toStringAsFixed(1)} dB',
+            value: _eq.preampDb,
+            min: -12.0,
+            max: 12.0,
+            onChanged: enabled ? (v) => _eq.setPreampDb(v) : null,
+            theme: theme,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDspFader({
+    required String label,
+    required String valueStr,
+    required double value,
+    required double min,
+    required double max,
+    required ValueChanged<double>? onChanged,
+    required SoniqoTheme theme,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+        decoration: BoxDecoration(
+          color: theme.surface,
+          borderRadius: BorderRadius.zero,
+          border: Border.all(color: theme.border, width: 0.8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppTypography.monoFont,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  valueStr,
+                  style: TextStyle(
+                    fontFamily: AppTypography.monoFont,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    color: theme.accent,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            SizedBox(
+              height: 18,
+              child: SliderTheme(
+                data: SliderThemeData(
+                  trackHeight: 2.5,
+                  thumbShape: const _SquareSliderThumbShape(width: 6.0, height: 11.0),
+                  overlayShape: SliderComponentShape.noOverlay,
+                  activeTrackColor: theme.accent,
+                  inactiveTrackColor: theme.border.withAlpha(90),
+                  thumbColor: theme.textPrimary,
+                ),
+                child: Slider(
+                  value: value.clamp(min, max),
+                  min: min,
+                  max: max,
+                  onChanged: onChanged,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Comprehensive Presets Deck: Category chips, Save action, and standard genre list
+  Widget _buildComprehensivePresetsDeck(
     BuildContext context,
     SoniqoTheme theme,
     List<EqPreset> allPresets,
     EqPreset activePreset,
   ) {
-    // Filter to core curated presets + any custom presets saved by user
-    final curatedPresets = allPresets.where((p) {
-      if (!p.isBuiltIn) return true; // Always include custom
-      return _corePresetIds.contains(p.id);
+    // Filter presets according to selected category
+    final displayedPresets = allPresets.where((p) {
+      if (_selectedCategory == 'all') return true;
+      if (_selectedCategory == 'custom') return !p.isBuiltIn;
+      return p.category == _selectedCategory;
     }).toList();
 
     return Column(
@@ -661,7 +807,7 @@ class _EqualizerViewState extends State<EqualizerView> {
       children: [
         // Presets header bar with Save Custom action
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
           child: Row(
             children: [
               Expanded(
@@ -671,9 +817,9 @@ class _EqualizerViewState extends State<EqualizerView> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: AppTypography.monoFont,
-                    fontSize: 10.5,
+                    fontSize: 10.0,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+                    letterSpacing: 1.0,
                     color: theme.textSecondary,
                   ),
                 ),
@@ -694,7 +840,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                         '+ Save Current',
                         style: TextStyle(
                           fontFamily: AppTypography.monoFont,
-                          fontSize: 9.5,
+                          fontSize: 9.0,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.8,
                           color: theme.accent,
@@ -708,17 +854,40 @@ class _EqualizerViewState extends State<EqualizerView> {
           ),
         ),
 
-        // Scrollable curated list of sleek preset items
+        // Category filter chips strip
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildCategoryChip('all', 'ALL', theme),
+                const SizedBox(width: 4),
+                _buildCategoryChip('genre', 'GENRE', theme),
+                const SizedBox(width: 4),
+                _buildCategoryChip('bassTreble', 'BASS & TREBLE', theme),
+                const SizedBox(width: 4),
+                _buildCategoryChip('vocal', 'VOCAL', theme),
+                const SizedBox(width: 4),
+                _buildCategoryChip('profile', 'PROFILES', theme),
+                const SizedBox(width: 4),
+                _buildCategoryChip('custom', 'MY PRESETS', theme),
+              ],
+            ),
+          ),
+        ),
+
+        // Scrollable list of sleek preset items
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            itemCount: curatedPresets.length,
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+            itemCount: displayedPresets.length,
             itemBuilder: (ctx, i) {
-              final preset = curatedPresets[i];
+              final preset = displayedPresets[i];
               final isActive = preset.name.toLowerCase() == activePreset.name.toLowerCase();
 
               return Container(
-                margin: const EdgeInsets.only(bottom: 6),
+                margin: const EdgeInsets.only(bottom: 5),
                 decoration: BoxDecoration(
                   color: isActive ? theme.accent.withAlpha(25) : theme.surface,
                   borderRadius: BorderRadius.zero,
@@ -733,18 +902,18 @@ class _EqualizerViewState extends State<EqualizerView> {
                     _eq.selectPreset(preset.name);
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     child: Row(
                       children: [
                         Text(
                           '⸸',
                           style: TextStyle(
                             color: isActive ? theme.accent : theme.textDisabled,
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -755,7 +924,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                                 style: TextStyle(
                                   fontFamily: AppTypography.monoFont,
                                   color: isActive ? theme.accent : theme.textPrimary,
-                                  fontSize: 12.5,
+                                  fontSize: 12.0,
                                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
                                   letterSpacing: 0.5,
                                 ),
@@ -766,7 +935,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                                   preset.description,
                                   style: TextStyle(
                                     color: theme.textSecondary,
-                                    fontSize: 10.5,
+                                    fontSize: 10.0,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -775,6 +944,14 @@ class _EqualizerViewState extends State<EqualizerView> {
                             ],
                           ),
                         ),
+                        if (!preset.isBuiltIn)
+                          IconButton(
+                            icon: Icon(Icons.delete_outline_rounded, size: 16, color: theme.textSecondary),
+                            tooltip: 'Delete custom preset',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                            onPressed: () => _eq.deleteCustomPreset(preset.id),
+                          ),
                         if (isActive)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -787,7 +964,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                               style: TextStyle(
                                 fontFamily: AppTypography.monoFont,
                                 color: theme.onAccent,
-                                fontSize: 9.0,
+                                fontSize: 8.5,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.0,
                               ),
@@ -802,6 +979,38 @@ class _EqualizerViewState extends State<EqualizerView> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildCategoryChip(String id, String label, SoniqoTheme theme) {
+    final isSelected = _selectedCategory == id;
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() => _selectedCategory = id);
+      },
+      borderRadius: BorderRadius.zero,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: isSelected ? theme.accent : theme.surface,
+          borderRadius: BorderRadius.zero,
+          border: Border.all(
+            color: isSelected ? theme.accent : theme.border,
+            width: 0.8,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: AppTypography.monoFont,
+            fontSize: 9.0,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            letterSpacing: 0.5,
+            color: isSelected ? theme.onAccent : theme.textSecondary,
+          ),
+        ),
+      ),
     );
   }
 }
