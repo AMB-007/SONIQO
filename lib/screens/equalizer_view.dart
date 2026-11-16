@@ -5,7 +5,6 @@ import '../services/equalizer_service.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/equalizer_curve_painter.dart';
 import '../widgets/music_player_scope.dart';
-import '../widgets/haunted_wave_flora.dart';
 import '../widgets/themed_surface.dart';
 import '../widgets/themed_icon.dart';
 
@@ -256,8 +255,7 @@ class _EqualizerViewState extends State<EqualizerView> {
     double totalWidth,
     double totalHeight,
   ) {
-    final flexibleCanvasHeight = (totalHeight * 0.36).clamp(220.0, 280.0);
-    final waveFloraHeight = (totalHeight * 0.075).clamp(42.0, 64.0);
+    final flexibleCanvasHeight = (totalHeight * 0.40).clamp(230.0, 310.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,24 +297,9 @@ class _EqualizerViewState extends State<EqualizerView> {
           ),
         ),
 
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
 
-        // 5. Haunted Spectral Wave Flora Visualizer
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: HauntedWaveFloraVisualizer(
-            height: waveFloraHeight,
-            isPlaying: isPlaying,
-            primaryColor: theme.textPrimary,
-            accentColor: theme.accent,
-            surfaceColor: theme.surface,
-            bands: activeBands,
-          ),
-        ),
-
-        const SizedBox(height: 4),
-
-        // 6. Comprehensive Music Player Presets Deck
+        // 5. Comprehensive Music Player Presets Deck
         Expanded(
           child: _buildComprehensivePresetsDeck(context, theme, presets, activePreset),
         ),
@@ -386,27 +369,12 @@ class _EqualizerViewState extends State<EqualizerView> {
                 ),
               ),
 
-              // Right Column: Haunted Wave Flora + Comprehensive Presets Deck
+              // Right Column: Comprehensive Presets Deck
               Expanded(
                 flex: 5,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 14, 12),
-                  child: Column(
-                    children: [
-                      HauntedWaveFloraVisualizer(
-                        height: 56.0,
-                        isPlaying: isPlaying,
-                        primaryColor: theme.textPrimary,
-                        accentColor: theme.accent,
-                        surfaceColor: theme.surface,
-                        bands: activeBands,
-                      ),
-                      const SizedBox(height: 6),
-                      Expanded(
-                        child: _buildComprehensivePresetsDeck(context, theme, presets, activePreset),
-                      ),
-                    ],
-                  ),
+                  child: _buildComprehensivePresetsDeck(context, theme, presets, activePreset),
                 ),
               ),
             ],
