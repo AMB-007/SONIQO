@@ -893,8 +893,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
     for (final songs in map.values) {
       songs.sort((a, b) {
-        if (a.trackNumber != null && b.trackNumber != null && a.trackNumber != b.trackNumber) {
-          return a.trackNumber!.compareTo(b.trackNumber!);
+        if (a.trackNumber != b.trackNumber) {
+          return a.trackNumber.compareTo(b.trackNumber);
         }
         return compareAlphabetical(a.title, b.title);
       });
@@ -1065,8 +1065,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
     for (final songs in map.values) {
       songs.sort((a, b) {
-        if (a.trackNumber != null && b.trackNumber != null && a.trackNumber != b.trackNumber) {
-          return a.trackNumber!.compareTo(b.trackNumber!);
+        if (a.trackNumber != b.trackNumber) {
+          return a.trackNumber.compareTo(b.trackNumber);
         }
         return compareAlphabetical(a.title, b.title);
       });
@@ -1083,8 +1083,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
     for (final songs in map.values) {
       songs.sort((a, b) {
-        if (a.trackNumber != null && b.trackNumber != null && a.trackNumber != b.trackNumber) {
-          return a.trackNumber!.compareTo(b.trackNumber!);
+        if (a.trackNumber != b.trackNumber) {
+          return a.trackNumber.compareTo(b.trackNumber);
         }
         return compareAlphabetical(a.title, b.title);
       });
