@@ -241,7 +241,7 @@ class _EqualizerViewState extends State<EqualizerView> {
     );
   }
 
-  /// Portrait layout with strict fixed-budget proportions and streamlined preset visualizer
+  /// Portrait layout with separate cards for Equalizer Toggle and Presets
   Widget _buildPortraitLayout(
     BuildContext context,
     MusicPlayerController? controller,
@@ -255,16 +255,16 @@ class _EqualizerViewState extends State<EqualizerView> {
     double totalWidth,
     double totalHeight,
   ) {
-    final flexibleCanvasHeight = (totalHeight * 0.40).clamp(230.0, 310.0);
+    final flexibleCanvasHeight = (totalHeight * 0.36).clamp(220.0, 280.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Compact Header
+        // 1. Compact Header (Back, Title, AudioFX Info, Lock)
         _buildCompactHeader(context, controller, theme),
 
-        // 2. Compact Control Row (Speaker/Wired/BT + 5/10 Band)
-        _buildCompactControlRow(theme),
+        // 2. Separate Dedicated Card for Master Equalizer Toggle & Engine Controls
+        _buildEqualizerToggleCard(theme),
 
         // 3. Master DSP Enhancements Suite (Bass Boost, Virtualizer, Preamp)
         _buildMasterDspRow(theme),
@@ -297,9 +297,9 @@ class _EqualizerViewState extends State<EqualizerView> {
           ),
         ),
 
-        const SizedBox(height: 6),
+        const SizedBox(height: 2),
 
-        // 5. Comprehensive Music Player Presets Deck
+        // 5. Separate Dedicated Card for Archived Frequency Presets
         Expanded(
           child: _buildComprehensivePresetsDeck(context, theme, presets, activePreset),
         ),
@@ -328,17 +328,17 @@ class _EqualizerViewState extends State<EqualizerView> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Left Column: Controls Row + DSP Faders + Sound Canvas
+              // Left Column: Equalizer Toggle Card + DSP Faders + Sound Canvas
               Expanded(
                 flex: 5,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 0, 8, 12),
+                  padding: const EdgeInsets.fromLTRB(14, 0, 8, 8),
                   child: Column(
                     children: [
-                      _buildCompactControlRow(theme),
-                      const SizedBox(height: 4),
+                      _buildEqualizerToggleCard(theme),
+                      const SizedBox(height: 3),
                       _buildMasterDspRow(theme),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Expanded(
                         child: InteractiveEqCurveView(
                           height: totalHeight - 160,
@@ -369,11 +369,11 @@ class _EqualizerViewState extends State<EqualizerView> {
                 ),
               ),
 
-              // Right Column: Comprehensive Presets Deck
+              // Right Column: Separate Presets Card
               Expanded(
                 flex: 5,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 14, 12),
+                  padding: const EdgeInsets.fromLTRB(8, 0, 14, 8),
                   child: _buildComprehensivePresetsDeck(context, theme, presets, activePreset),
                 ),
               ),
@@ -384,11 +384,11 @@ class _EqualizerViewState extends State<EqualizerView> {
     );
   }
 
-  /// Compact header: Back + Occult Title + AudioFX info + lock + reset + A/B + power
+  /// Compact header: Back + Title + AudioFX info + Lock toggle
   Widget _buildCompactHeader(BuildContext context, MusicPlayerController? controller, SoniqoTheme theme) {
     return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         children: [
           IconButton(
@@ -453,90 +453,144 @@ class _EqualizerViewState extends State<EqualizerView> {
               setState(() => _isLocked = !_isLocked);
             },
           ),
-
-          // Reset Flat Button
-          IconButton(
-            icon: Icon(
-              Icons.restart_alt_rounded,
-              size: 19,
-              color: (_eq.isEnabled && !_isLocked) ? theme.accent : theme.textDisabled,
-            ),
-            tooltip: 'Reset Flat (0 dB)',
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            onPressed: (_eq.isEnabled && !_isLocked)
-                ? () async {
-                    await HapticFeedback.mediumImpact();
-                    await _eq.resetToFlat();
-                  }
-                : null,
-          ),
-          const SizedBox(width: 2),
-
-          // A/B Compare Toggle Button
-          InkWell(
-            onTap: _eq.isEnabled ? () => _eq.toggleAbCompare() : null,
-            borderRadius: BorderRadius.zero,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-              decoration: BoxDecoration(
-                color: _eq.isAbComparing ? theme.accentDeep.withAlpha(80) : theme.surfaceRaised,
-                borderRadius: BorderRadius.zero,
-                border: Border.all(
-                  color: _eq.isAbComparing ? theme.accentDeep : theme.border,
-                  width: 0.8,
-                ),
-              ),
-              child: Text(
-                _eq.isAbComparing ? 'B: FLAT' : 'A: EQ',
-                style: TextStyle(
-                  color: _eq.isAbComparing ? theme.accentDeep : theme.accent,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-
-          // Master Power Switch
-          Transform.scale(
-            scale: 0.80,
-            child: Switch.adaptive(
-              value: _eq.isEnabled,
-              activeThumbColor: theme.accent,
-              activeTrackColor: theme.accentDeep.withAlpha(120),
-              inactiveThumbColor: theme.textDisabled,
-              inactiveTrackColor: theme.surfaceRaised,
-              onChanged: (val) => _eq.setEnabled(val),
-            ),
-          ),
         ],
       ),
     );
   }
 
-  /// Compact control row: Output profile chips + 5/10-Band sliding toggle
-  Widget _buildCompactControlRow(SoniqoTheme theme) {
+  /// Separate dedicated card container for Master Equalizer Toggle & Engine Controls
+  Widget _buildEqualizerToggleCard(SoniqoTheme theme) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 4,
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.zero,
+        border: Border.all(
+          color: _eq.isEnabled ? theme.accent.withAlpha(90) : theme.border,
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              _buildOutputChip(AudioOutputProfile.speaker, Icons.volume_up_rounded, 'Speaker', theme),
-              const SizedBox(width: 3),
-              _buildOutputChip(AudioOutputProfile.wired, Icons.headphones_rounded, 'Wired', theme),
-              const SizedBox(width: 3),
-              _buildOutputChip(AudioOutputProfile.bluetooth, Icons.bluetooth_rounded, 'BT', theme),
+              ThemedIcon(
+                icon: SoniqoIcon.equalizer,
+                size: 16,
+                color: _eq.isEnabled ? theme.accent : theme.textDisabled,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'EQUALIZER ENGINE',
+                      style: TextStyle(
+                        fontFamily: AppTypography.monoFont,
+                        color: theme.textPrimary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      _eq.isEnabled
+                          ? (_eq.isAbComparing ? 'BYPASS MODE (B: FLAT)' : 'DSP ACTIVE (${_eq.bandMode == EqBandMode.five ? 5 : 10}-BAND)')
+                          : 'BYPASSED (DIRECT AUDIO)',
+                      style: TextStyle(
+                        fontFamily: AppTypography.monoFont,
+                        color: _eq.isEnabled ? theme.accent : theme.textDisabled,
+                        fontSize: 9.0,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // A/B Compare Toggle Button
+              InkWell(
+                onTap: _eq.isEnabled ? () => _eq.toggleAbCompare() : null,
+                borderRadius: BorderRadius.zero,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _eq.isAbComparing ? theme.accentDeep.withAlpha(80) : theme.surfaceRaised,
+                    borderRadius: BorderRadius.zero,
+                    border: Border.all(
+                      color: _eq.isAbComparing ? theme.accentDeep : theme.border,
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    _eq.isAbComparing ? 'B: FLAT' : 'A: EQ',
+                    style: TextStyle(
+                      fontFamily: AppTypography.monoFont,
+                      color: _eq.isAbComparing ? theme.accentDeep : theme.accent,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              // Reset Flat Button
+              IconButton(
+                icon: Icon(
+                  Icons.restart_alt_rounded,
+                  size: 18,
+                  color: (_eq.isEnabled && !_isLocked) ? theme.accent : theme.textDisabled,
+                ),
+                tooltip: 'Reset Flat (0 dB)',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                onPressed: (_eq.isEnabled && !_isLocked)
+                    ? () async {
+                        await HapticFeedback.mediumImpact();
+                        await _eq.resetToFlat();
+                      }
+                    : null,
+              ),
+              const SizedBox(width: 4),
+              // Master Power Switch
+              Transform.scale(
+                scale: 0.80,
+                child: Switch.adaptive(
+                  value: _eq.isEnabled,
+                  activeThumbColor: theme.accent,
+                  activeTrackColor: theme.accentDeep.withAlpha(120),
+                  inactiveThumbColor: theme.textDisabled,
+                  inactiveTrackColor: theme.surfaceRaised,
+                  onChanged: (val) => _eq.setEnabled(val),
+                ),
+              ),
             ],
           ),
-          _buildBandModeSegment(theme),
+          const SizedBox(height: 5),
+          Divider(color: theme.border.withAlpha(80), height: 1),
+          const SizedBox(height: 4),
+          // Output Profile Chips + 5/10-Band Mode Toggle
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildOutputChip(AudioOutputProfile.speaker, Icons.volume_up_rounded, 'Speaker', theme),
+                  const SizedBox(width: 3),
+                  _buildOutputChip(AudioOutputProfile.wired, Icons.headphones_rounded, 'Wired', theme),
+                  const SizedBox(width: 3),
+                  _buildOutputChip(AudioOutputProfile.bluetooth, Icons.bluetooth_rounded, 'BT', theme),
+                ],
+              ),
+              _buildBandModeSegment(theme),
+            ],
+          ),
         ],
       ),
     );
@@ -761,7 +815,7 @@ class _EqualizerViewState extends State<EqualizerView> {
     );
   }
 
-  /// Comprehensive Presets Deck: Category chips, Save action, and standard genre list
+  /// Separate dedicated card container for archived frequency presets & custom profiles
   Widget _buildComprehensivePresetsDeck(
     BuildContext context,
     SoniqoTheme theme,
@@ -775,167 +829,191 @@ class _EqualizerViewState extends State<EqualizerView> {
       return p.category == _selectedCategory;
     }).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Presets header bar with Save Custom action
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppTypography.monoFont,
-                    fontSize: 10.0,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.0,
-                    color: theme.textSecondary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: () => _showSavePresetDialog(context, theme),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: theme.surface,
-                    border: Border.all(color: theme.border, width: 0.8),
-                  ),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 2, 14, 4),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: theme.border, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Presets Card Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+            child: Row(
+              children: [
+                Expanded(
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '+ Save Current',
+                        '⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩',
                         style: TextStyle(
                           fontFamily: AppTypography.monoFont,
-                          fontSize: 9.0,
+                          fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.8,
-                          color: theme.accent,
+                          color: theme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: theme.accent.withAlpha(20),
+                          border: Border.all(color: theme.accent.withAlpha(60), width: 0.6),
+                        ),
+                        child: Text(
+                          activePreset.name.toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: AppTypography.monoFont,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                            color: theme.accent,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-
-        // Category filter chips strip
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildCategoryChip('all', 'ALL', theme),
-                const SizedBox(width: 4),
-                _buildCategoryChip('genre', 'GENRE', theme),
-                const SizedBox(width: 4),
-                _buildCategoryChip('bassTreble', 'BASS & TREBLE', theme),
-                const SizedBox(width: 4),
-                _buildCategoryChip('vocal', 'VOCAL', theme),
-                const SizedBox(width: 4),
-                _buildCategoryChip('profile', 'PROFILES', theme),
-                const SizedBox(width: 4),
-                _buildCategoryChip('custom', 'MY PRESETS', theme),
-              ],
-            ),
-          ),
-        ),
-
-        // Scrollable list of sleek preset items
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
-            itemCount: displayedPresets.length,
-            itemBuilder: (ctx, i) {
-              final preset = displayedPresets[i];
-              final isActive = preset.name.toLowerCase() == activePreset.name.toLowerCase();
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 3),
-                decoration: BoxDecoration(
-                  color: isActive ? theme.accent.withAlpha(25) : theme.surface,
-                  borderRadius: BorderRadius.zero,
-                  border: Border.all(
-                    color: isActive ? theme.accent : theme.border.withAlpha(120),
-                    width: isActive ? 1.0 : 0.8,
-                  ),
-                ),
-                child: InkWell(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _eq.selectPreset(preset.name);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    child: Row(
-                      children: [
-                        Text(
-                          '⸸',
-                          style: TextStyle(
-                            color: isActive ? theme.accent : theme.textDisabled,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            preset.name,
-                            style: TextStyle(
-                              fontFamily: AppTypography.monoFont,
-                              color: isActive ? theme.accent : theme.textPrimary,
-                              fontSize: 11.5,
-                              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                              letterSpacing: 0.5,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (!preset.isBuiltIn)
-                          IconButton(
-                            icon: Icon(Icons.delete_outline_rounded, size: 15, color: theme.textSecondary),
-                            tooltip: 'Delete custom preset',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                            onPressed: () => _eq.deleteCustomPreset(preset.id),
-                          ),
-                        if (isActive)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: theme.accent,
-                              borderRadius: BorderRadius.zero,
-                            ),
-                            child: Text(
-                              'ENGAGED',
-                              style: TextStyle(
-                                fontFamily: AppTypography.monoFont,
-                                color: theme.onAccent,
-                                fontSize: 8.0,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ),
-                      ],
+                InkWell(
+                  onTap: () => _showSavePresetDialog(context, theme),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                    decoration: BoxDecoration(
+                      color: theme.surfaceRaised,
+                      border: Border.all(color: theme.border, width: 0.8),
+                    ),
+                    child: Text(
+                      '+ Save Current',
+                      style: TextStyle(
+                        fontFamily: AppTypography.monoFont,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: theme.accent,
+                      ),
                     ),
                   ),
                 ),
-              );
-            },
+              ],
+            ),
           ),
-        ),
-      ],
+
+          // Category filter chips strip
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildCategoryChip('all', 'ALL', theme),
+                  const SizedBox(width: 4),
+                  _buildCategoryChip('genre', 'GENRE', theme),
+                  const SizedBox(width: 4),
+                  _buildCategoryChip('bassTreble', 'BASS & TREBLE', theme),
+                  const SizedBox(width: 4),
+                  _buildCategoryChip('vocal', 'VOCAL', theme),
+                  const SizedBox(width: 4),
+                  _buildCategoryChip('profile', 'PROFILES', theme),
+                  const SizedBox(width: 4),
+                  _buildCategoryChip('custom', 'MY PRESETS', theme),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 2),
+          Divider(color: theme.border.withAlpha(80), height: 1),
+
+          // Scrollable list of sleek preset items inside the Presets Card
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+              itemCount: displayedPresets.length,
+              itemBuilder: (ctx, i) {
+                final preset = displayedPresets[i];
+                final isActive = preset.name.toLowerCase() == activePreset.name.toLowerCase();
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 3),
+                  decoration: BoxDecoration(
+                    color: isActive ? theme.accent.withAlpha(25) : theme.surfaceRaised,
+                    borderRadius: BorderRadius.zero,
+                    border: Border.all(
+                      color: isActive ? theme.accent : theme.border.withAlpha(100),
+                      width: isActive ? 1.0 : 0.6,
+                    ),
+                  ),
+                  child: InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      _eq.selectPreset(preset.name);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      child: Row(
+                        children: [
+                          Text(
+                            '⸸',
+                            style: TextStyle(
+                              color: isActive ? theme.accent : theme.textDisabled,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              preset.name,
+                              style: TextStyle(
+                                fontFamily: AppTypography.monoFont,
+                                color: isActive ? theme.accent : theme.textPrimary,
+                                fontSize: 11.5,
+                                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                                letterSpacing: 0.5,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (!preset.isBuiltIn)
+                            IconButton(
+                              icon: Icon(Icons.delete_outline_rounded, size: 15, color: theme.textSecondary),
+                              tooltip: 'Delete custom preset',
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                              onPressed: () => _eq.deleteCustomPreset(preset.id),
+                            ),
+                          if (isActive)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: theme.accent,
+                                borderRadius: BorderRadius.zero,
+                              ),
+                              child: Text(
+                                'ENGAGED',
+                                style: TextStyle(
+                                  fontFamily: AppTypography.monoFont,
+                                  color: theme.onAccent,
+                                  fontSize: 8.0,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 
