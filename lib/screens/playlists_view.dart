@@ -4,11 +4,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/music_player_controller.dart';
 import '../models/playlist.dart';
+import '../models/song.dart';
 import '../theme/theme_manager.dart';
 import '../utils/app_strings.dart';
 import '../widgets/create_playlist_dialog.dart';
 import '../widgets/music_player_scope.dart';
 import '../widgets/premium_components.dart';
+
+/// Sorting options for the playlists collection view.
+enum PlaylistSortOption {
+  nameAsc, // A–Z
+  nameDesc, // Z–A
+  tracksDesc, // Most Tracks
+  recentlyCreated, // Newest first
+}
+
+/// Sorting options for tracks within a playlist detail view.
+enum PlaylistTrackSortOption {
+  defaultOrder, // Original playlist order / Folder track order
+  titleAsc, // Title (A–Z)
+  artistAsc, // Artist (A–Z)
+  durationDesc, // Longest first
+}
 
 /// Playlists management screen supporting local persistence, creation, renaming,
 /// deletion, track reordering, and instant playback.
@@ -23,6 +40,22 @@ class PlaylistsView extends StatefulWidget {
 class _PlaylistsViewState extends State<PlaylistsView> {
   String? _selectedPlaylistId;
   int _filterIndex = 0; // 0: All, 1: Liked, 2: Folders, 3: Mine
+  PlaylistSortOption _sortOption = PlaylistSortOption.nameAsc;
+  PlaylistTrackSortOption _detailTrackSortOption = PlaylistTrackSortOption.defaultOrder;
+
+  void _sortPlaylistList(List<Playlist> list) {
+    list.sort((a, b) {
+      if (a.isPinned && !b.isPinned) return -1;
+      if (!a.isPinned && b.isPinned) return 1;
+      return switch (_sortOption) {
+        PlaylistSortOption.nameAsc => compareAlphabetical(a.name, b.name),
+        PlaylistSortOption.nameDesc => compareAlphabetical(b.name, a.name),
+        PlaylistSortOption.tracksDesc => b.songs.length.compareTo(a.songs.length),
+        PlaylistSortOption.recentlyCreated => (b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+            .compareTo(a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)),
+      };
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +85,10 @@ class _PlaylistsViewState extends State<PlaylistsView> {
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            setState(() => _selectedPlaylistId = null);
+            setState(() {
+              _selectedPlaylistId = null;
+              _detailTrackSortOption = PlaylistTrackSortOption.defaultOrder;
+            });
           },
           child: _buildPlaylistDetailView(context, controller, selected),
         );
@@ -60,12 +96,27 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     }
 
     final theme = context.soniqo;
-    final List<Playlist> displayedPlaylists = switch (_filterIndex) {
-      1 => [liked],
-      2 => folderPlaylists,
-      3 => userPlaylists,
-      _ => [liked, ...userPlaylists, ...folderPlaylists],
-    };
+    final List<Playlist> displayedPlaylists;
+    switch (_filterIndex) {
+      case 1:
+        displayedPlaylists = [liked];
+        break;
+      case 2:
+        final fList = List<Playlist>.from(folderPlaylists);
+        _sortPlaylistList(fList);
+        displayedPlaylists = fList;
+        break;
+      case 3:
+        final uList = List<Playlist>.from(userPlaylists);
+        _sortPlaylistList(uList);
+        displayedPlaylists = uList;
+        break;
+      default:
+        final others = [...userPlaylists, ...folderPlaylists];
+        _sortPlaylistList(others);
+        displayedPlaylists = [liked, ...others];
+        break;
+    }
 
     return ThemedBackground(
       showAmbient: true,
@@ -75,6 +126,22 @@ class _PlaylistsViewState extends State<PlaylistsView> {
         title: 'Playlists',
         subtitle: AppStrings.playlists(displayedPlaylists.length),
         actions: [
+          PopupMenuButton<PlaylistSortOption>(
+            icon: Icon(Icons.sort_rounded, color: theme.accent, size: 22),
+            tooltip: 'Sort Playlists',
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.zero,
+              side: BorderSide(color: theme.border, width: 1),
+            ),
+            color: theme.surfaceRaised,
+            onSelected: (opt) => setState(() => _sortOption = opt),
+            itemBuilder: (ctx) => [
+              _buildPlaylistSortItem(PlaylistSortOption.nameAsc, 'Name (A–Z)', theme),
+              _buildPlaylistSortItem(PlaylistSortOption.nameDesc, 'Name (Z–A)', theme),
+              _buildPlaylistSortItem(PlaylistSortOption.tracksDesc, 'Most Tracks', theme),
+              _buildPlaylistSortItem(PlaylistSortOption.recentlyCreated, 'Recently Created', theme),
+            ],
+          ),
           IconButton(
             icon: Icon(Icons.file_download_outlined, color: theme.accent, size: 22),
             tooltip: 'Import M3U Playlist',
@@ -262,16 +329,91 @@ class _PlaylistsViewState extends State<PlaylistsView> {
     );
   }
 
+  PopupMenuItem<PlaylistSortOption> _buildPlaylistSortItem(
+    PlaylistSortOption opt,
+    String label,
+    SoniqoTheme theme,
+  ) {
+    final isSelected = _sortOption == opt;
+    return PopupMenuItem<PlaylistSortOption>(
+      value: opt,
+      height: 40,
+      child: Row(
+        children: [
+          Icon(
+            isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+            color: isSelected ? theme.accent : theme.textDisabled,
+            size: 16,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? theme.textPrimary : theme.textSecondary,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  PopupMenuItem<PlaylistTrackSortOption> _buildTrackSortItem(
+    PlaylistTrackSortOption opt,
+    String label,
+    SoniqoTheme theme,
+  ) {
+    final isSelected = _detailTrackSortOption == opt;
+    return PopupMenuItem<PlaylistTrackSortOption>(
+      value: opt,
+      height: 40,
+      child: Row(
+        children: [
+          Icon(
+            isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+            color: isSelected ? theme.accent : theme.textDisabled,
+            size: 16,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? theme.textPrimary : theme.textSecondary,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPlaylistDetailView(
     BuildContext context,
     MusicPlayerController controller,
     Playlist playlist,
   ) {
     final theme = context.soniqo;
-    final firstSong = playlist.songs.isNotEmpty ? playlist.songs.first : null;
+    final List<Song> displaySongs = List<Song>.from(playlist.songs);
+    switch (_detailTrackSortOption) {
+      case PlaylistTrackSortOption.titleAsc:
+        displaySongs.sort((a, b) => compareAlphabetical(a.title, b.title));
+        break;
+      case PlaylistTrackSortOption.artistAsc:
+        displaySongs.sort((a, b) => compareAlphabetical(a.artist, b.artist));
+        break;
+      case PlaylistTrackSortOption.durationDesc:
+        displaySongs.sort((a, b) => b.duration.compareTo(a.duration));
+        break;
+      case PlaylistTrackSortOption.defaultOrder:
+        break;
+    }
+
+    final firstSong = displaySongs.isNotEmpty ? displaySongs.first : null;
     final firstArtwork = firstSong?.artworkPath;
     final firstBytes = firstSong?.artworkBytes;
-    final totalDuration = playlist.songs.fold(
+    final totalDuration = displaySongs.fold(
       Duration.zero,
       (acc, s) => acc + s.duration,
     );
@@ -284,15 +426,34 @@ class _PlaylistsViewState extends State<PlaylistsView> {
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary),
           tooltip: 'Back to Playlists',
-          onPressed: () => setState(() => _selectedPlaylistId = null),
+          onPressed: () => setState(() {
+            _selectedPlaylistId = null;
+            _detailTrackSortOption = PlaylistTrackSortOption.defaultOrder;
+          }),
         ),
         title: playlist.name,
-        subtitle: AppStrings.songs(playlist.songs.length),
+        subtitle: AppStrings.songs(displaySongs.length),
         actions: [
+          PopupMenuButton<PlaylistTrackSortOption>(
+            icon: Icon(Icons.sort_rounded, color: theme.accent, size: 22),
+            tooltip: 'Sort Songs',
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.zero,
+              side: BorderSide(color: theme.border, width: 1),
+            ),
+            color: theme.surfaceRaised,
+            onSelected: (opt) => setState(() => _detailTrackSortOption = opt),
+            itemBuilder: (ctx) => [
+              _buildTrackSortItem(PlaylistTrackSortOption.defaultOrder, 'Default Order', theme),
+              _buildTrackSortItem(PlaylistTrackSortOption.titleAsc, 'Title (A–Z)', theme),
+              _buildTrackSortItem(PlaylistTrackSortOption.artistAsc, 'Artist (A–Z)', theme),
+              _buildTrackSortItem(PlaylistTrackSortOption.durationDesc, 'Duration (Longest)', theme),
+            ],
+          ),
           IconButton(
             icon: Icon(Icons.shuffle_rounded, color: theme.accent),
             tooltip: 'Shuffle Play',
-            onPressed: playlist.songs.isNotEmpty ? () => controller.shufflePlay(playlist.songs) : null,
+            onPressed: displaySongs.isNotEmpty ? () => controller.shufflePlay(displaySongs) : null,
           ),
           IconButton(
             icon: Icon(Icons.more_vert_rounded, color: theme.textSecondary),
@@ -302,7 +463,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
           const SizedBox(width: 4),
         ],
       ),
-      body: playlist.songs.isEmpty
+      body: displaySongs.isEmpty
           ? Center(
               child: PremiumEmptyState(
                 icon: Icons.music_off_rounded,
@@ -310,7 +471,10 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 message: 'Add songs from your library by tapping "..." on any track.',
                 buttonText: 'Browse Library',
                 onButtonPressed: () {
-                  setState(() => _selectedPlaylistId = null);
+                  setState(() {
+                    _selectedPlaylistId = null;
+                    _detailTrackSortOption = PlaylistTrackSortOption.defaultOrder;
+                  });
                   controller.setNavIndex(1); // switch to library
                 },
               ),
@@ -350,7 +514,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${AppStrings.songs(playlist.songs.length)} • ${_formatTotalDuration(totalDuration)}',
+                              '${AppStrings.songs(displaySongs.length)} • ${_formatTotalDuration(totalDuration)}',
                               style: TextStyle(color: theme.textSecondary, fontSize: 12),
                             ),
                             const SizedBox(height: 10),
@@ -370,7 +534,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                   ),
                                   onPressed: () {
                                     controller.setPlaybackSourceDescription('Playing from ${playlist.name}');
-                                    controller.playAll(playlist.songs);
+                                    controller.playAll(displaySongs);
                                   },
                                 ),
                                 OutlinedButton.icon(
@@ -382,7 +546,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                   ),
                                   onPressed: () {
                                     controller.setPlaybackSourceDescription('Playing from ${playlist.name}');
-                                    controller.shufflePlay(playlist.songs);
+                                    controller.shufflePlay(displaySongs);
                                   },
                                 ),
                                 if (playlist.isFolder)
@@ -414,14 +578,16 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 Expanded(
                   child: ReorderableListView.builder(
                     physics: const BouncingScrollPhysics(),
-                    itemCount: playlist.songs.length,
+                    itemCount: displaySongs.length,
                     onReorderItem: (oldIndex, newIndex) {
-                      if (!playlist.isSystem && !playlist.isFolder) {
+                      if (_detailTrackSortOption == PlaylistTrackSortOption.defaultOrder &&
+                          !playlist.isSystem &&
+                          !playlist.isFolder) {
                         controller.reorderPlaylistSongs(playlist.id, oldIndex, newIndex);
                       }
                     },
                     itemBuilder: (context, idx) {
-                      final song = playlist.songs[idx];
+                      final song = displaySongs[idx];
                       final isPlaying = controller.currentSong?.id == song.id && controller.isPlaying;
                       final isFav = controller.isFavorite(song.id);
 
@@ -432,7 +598,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                         isFavorite: isFav,
                         onTap: () => controller.playSong(
                           song,
-                          queueContext: playlist.songs,
+                          queueContext: displaySongs,
                           sourceContext: 'Playing from ${playlist.name}',
                         ),
                         onFavoriteToggle: () => controller.toggleFavorite(song.id),
