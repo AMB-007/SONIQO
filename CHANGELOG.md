@@ -4,6 +4,22 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.3.1] - 2026-11-17 - Alphabetical A–Z Catalog Organization & Playlist Sort System
+
+### 🔤 Alphabetical (A–Z) Catalog Organization
+- **Case-Insensitive A–Z Artist Indexing**: Upgraded `artistMap` and `albumMap` in `MusicPlayerController` to use `SplayTreeMap` backed by standard case-insensitive comparator `compareAlphabetical`. Artists, albums, and folder structures are now strictly ordered A–Z globally, eliminating arbitrary insertion/reverse orderings.
+- **FastAlphabetScroller Index Alignment**: Ensured `FastAlphabetScroller` receives pre-sorted A–Z artist lists, restoring accurate letter jumping, smooth scrolling, and letter bubble navigation across the Library tab.
+- **Natural Track/Title Sorting in Folders**: Guaranteed that tracks inside folders and artist views are ordered by track number, then title (A–Z), completely fixing reverse Z–A track ordering caused by descending `date_added` database queries.
+- **Artists Grid View Sorting**: Updated `ArtistsView` to sort artists strictly A–Z with non-Latin and numerical titles cleanly grouped under `#`.
+
+### 📂 Playlists Organization & Reversible Sort Controls
+- **Alphabetical Playlists Collection Sorting**: Playlists list in `PlaylistsView` now displays non-liked playlists (both custom user playlists and discovered folder playlists) in ascending alphabetical (A–Z) order by default, keeping `Liked Songs` securely pinned at the top.
+- **Playlist Sort Menu**: Added a sort dropdown menu in `PlaylistsView` AppBar offering instant sorting by `Name (A–Z)` [Default], `Name (Z–A)`, `Most Tracks`, and `Recently Created`.
+- **Detail View Track Order Controls**: Added track sorting menu in `_buildPlaylistDetailView` allowing users to switch between `Default Order` (preserves folder track number / custom order), `Title (A–Z)`, `Artist (A–Z)`, and `Duration (Longest)`.
+- **Home Carousel Ordering**: Fixed Home Screen Playlists carousel ordering so folders like `Duplicates` naturally precede `Music` in clean A–Z order.
+
+---
+
 ## [3.3.0] - 2026-11-16 - Rapid Music Import Acceleration & Sleek Equalizer Console Redesign
 
 ### ⚡ Music Import Engine Acceleration
