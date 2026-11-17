@@ -51,8 +51,7 @@ class _PlaylistsViewState extends State<PlaylistsView> {
         PlaylistSortOption.nameAsc => compareAlphabetical(a.name, b.name),
         PlaylistSortOption.nameDesc => compareAlphabetical(b.name, a.name),
         PlaylistSortOption.tracksDesc => b.songs.length.compareTo(a.songs.length),
-        PlaylistSortOption.recentlyCreated => (b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
-            .compareTo(a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)),
+        PlaylistSortOption.recentlyCreated => b.createdAt.compareTo(a.createdAt),
       };
     });
   }
