@@ -4,6 +4,16 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.3.2] - 2026-11-17 - Equalizer Persistent Shell Footer & Dedicated Modular Card Architecture
+
+### 🎛️ Equalizer Persistent Shell Navigation & Mini-Player
+- **Persistent Bottom Shell on EQ View**: Restored both `PremiumMiniPlayer` (song playing bar) and `PremiumBottomNavigation` (Home, Library, Playlists, EQ, Profile) to remain continuously visible and functional on the Equalizer view, allowing seamless playback control, track progress scrub, and instant tab switching without exiting the equalizer.
+- **Dedicated Equalizer Toggle Card**: Modularized the Master Equalizer Toggle and Audio Engine controls into an isolated high-contrast card container with real-time DSP status, A/B bypass compare, flat 0 dB reset, output profile switcher (`Speaker`, `Wired`, `BT`), and `5-Band` / `10-Band` segment.
+- **Dedicated Presets Deck Card**: Modularized the Archived Frequencies presets deck (`⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩`) into a standalone card container with active preset badge, `+ Save Current` action, genre filter chips, and high-density 1-line audition tiles.
+- **Overflow-Proof Responsive Layout**: Resolved horizontal and vertical RenderFlex overflow edge cases across compact screens ($360\text{ dp}$) and accessibility font scaling ($1.5\times$) by wrapping control rows and adding text ellipsis protection.
+
+---
+
 ## [3.3.1] - 2026-11-17 - Alphabetical A–Z Catalog Organization & Playlist Sort System
 
 ### 🔤 Alphabetical (A–Z) Catalog Organization
