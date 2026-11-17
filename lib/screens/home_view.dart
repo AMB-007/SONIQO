@@ -173,13 +173,16 @@ class HomeView extends StatelessWidget {
                   const SizedBox(height: 18),
                 ],
 
-                // 2. Playlists Carousel (Liked Songs + User Playlists + Folder Playlists)
+                // 2. Playlists Carousel (Liked Songs + User Playlists + Folder Playlists sorted A–Z)
                 Builder(
                   builder: (context) {
-                    final allDisplayPlaylists = [
-                      controller.likedSongsPlaylist,
+                    final otherPlaylists = [
                       ...playlists,
                       ...controller.folderPlaylists,
+                    ]..sort((a, b) => compareAlphabetical(a.name, b.name));
+                    final allDisplayPlaylists = [
+                      controller.likedSongsPlaylist,
+                      ...otherPlaylists,
                     ];
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
