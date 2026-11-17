@@ -5,7 +5,6 @@ import 'package:music_player/models/song.dart';
 import 'package:music_player/screens/playlists_view.dart';
 import 'package:music_player/services/api_client.dart';
 import 'package:music_player/services/audio_player_service.dart';
-import 'package:music_player/services/local_database_service.dart';
 import 'package:music_player/widgets/music_player_scope.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
