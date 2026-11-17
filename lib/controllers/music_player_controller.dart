@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:ui' show FrameTiming;
 import 'package:flutter/foundation.dart';
@@ -35,6 +36,29 @@ enum SongSortOption {
   dateAdded,
   duration,
   mostPlayed,
+}
+
+/// Standard case-insensitive alphabetical comparator.
+/// Sorts Latin characters A–Z first, and groups numerals, symbols, and non-Latin
+/// scripts (Malayalam, Tamil, Hindi, etc.) under the trailing '#' group.
+int compareAlphabetical(String a, String b) {
+  final aTrim = a.trim();
+  final bTrim = b.trim();
+  if (aTrim.isEmpty && bTrim.isEmpty) return 0;
+  if (aTrim.isEmpty) return 1;
+  if (bTrim.isEmpty) return -1;
+
+  final aFirst = aTrim[0].toUpperCase();
+  final bFirst = bTrim[0].toUpperCase();
+
+  final aIsAlpha = aFirst.codeUnitAt(0) >= 65 && aFirst.codeUnitAt(0) <= 90;
+  final bIsAlpha = bFirst.codeUnitAt(0) >= 65 && bFirst.codeUnitAt(0) <= 90;
+
+  if (aIsAlpha && !bIsAlpha) return -1;
+  if (!aIsAlpha && bIsAlpha) return 1;
+
+  final cmp = aTrim.toLowerCase().compareTo(bTrim.toLowerCase());
+  return cmp != 0 ? cmp : aTrim.compareTo(bTrim);
 }
 
 /// Central state controller managing the audio playback engine,
@@ -812,6 +836,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   );
 
   /// Auto-generated playlists derived dynamically from storage folders containing audio.
+  /// Folders and track contents are naturally sorted in alphabetical (A–Z) order.
   List<Playlist> get folderPlaylists {
     final list = <Playlist>[];
     folderMap.forEach((folderPath, songs) {
@@ -825,12 +850,13 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
             id: 'folder_${folderPath.hashCode}',
             name: folderName,
             description: folderPath,
-            songs: songs,
+            songs: List<Song>.from(songs),
             isFolder: true,
           ),
         );
       }
     });
+    list.sort((a, b) => compareAlphabetical(a.name, b.name));
     return list;
   }
 
@@ -847,7 +873,11 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Map<String, List<Song>> get folderMap {
-    final map = <String, List<Song>>{};
+    final map = SplayTreeMap<String, List<Song>>((a, b) {
+      final aName = a.split(RegExp(r'[\\/]')).lastWhere((s) => s.isNotEmpty, orElse: () => a);
+      final bName = b.split(RegExp(r'[\\/]')).lastWhere((s) => s.isNotEmpty, orElse: () => b);
+      return compareAlphabetical(aName, bName);
+    });
     for (final song in _songs) {
       final fp = song.filePath;
       if (fp != null && fp.isNotEmpty && !fp.startsWith('http') && !fp.startsWith('asset:')) {
@@ -860,6 +890,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       } else {
         map.putIfAbsent('Internal Audio', () => []).add(song);
       }
+    }
+    for (final songs in map.values) {
+      songs.sort((a, b) {
+        if (a.trackNumber != null && b.trackNumber != null && a.trackNumber != b.trackNumber) {
+          return a.trackNumber!.compareTo(b.trackNumber!);
+        }
+        return compareAlphabetical(a.title, b.title);
+      });
     }
     return map;
   }
@@ -1021,19 +1059,35 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   int get missingFilesCount => _songs.where((s) => !s.isAvailable).length;
 
   Map<String, List<Song>> get albumMap {
-    final map = <String, List<Song>>{};
+    final map = SplayTreeMap<String, List<Song>>(compareAlphabetical);
     for (final song in _songs) {
       map.putIfAbsent(song.album, () => []).add(song);
+    }
+    for (final songs in map.values) {
+      songs.sort((a, b) {
+        if (a.trackNumber != null && b.trackNumber != null && a.trackNumber != b.trackNumber) {
+          return a.trackNumber!.compareTo(b.trackNumber!);
+        }
+        return compareAlphabetical(a.title, b.title);
+      });
     }
     return map;
   }
 
   Map<String, List<Song>> get artistMap {
-    final map = <String, List<Song>>{};
+    final map = SplayTreeMap<String, List<Song>>(compareAlphabetical);
     for (final song in _songs) {
       for (final artist in song.individualArtists) {
         map.putIfAbsent(artist, () => []).add(song);
       }
+    }
+    for (final songs in map.values) {
+      songs.sort((a, b) {
+        if (a.trackNumber != null && b.trackNumber != null && a.trackNumber != b.trackNumber) {
+          return a.trackNumber!.compareTo(b.trackNumber!);
+        }
+        return compareAlphabetical(a.title, b.title);
+      });
     }
     return map;
   }
