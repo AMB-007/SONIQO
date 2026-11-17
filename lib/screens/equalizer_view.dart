@@ -489,6 +489,8 @@ class _EqualizerViewState extends State<EqualizerView> {
                   children: [
                     Text(
                       'EQUALIZER ENGINE',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: AppTypography.monoFont,
                         color: theme.textPrimary,
@@ -502,6 +504,8 @@ class _EqualizerViewState extends State<EqualizerView> {
                       _eq.isEnabled
                           ? (_eq.isAbComparing ? 'BYPASS MODE (B: FLAT)' : 'DSP ACTIVE (${_eq.bandMode == EqBandMode.five ? 5 : 10}-BAND)')
                           : 'BYPASSED (DIRECT AUDIO)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: AppTypography.monoFont,
                         color: _eq.isEnabled ? theme.accent : theme.textDisabled,
@@ -518,7 +522,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                 onTap: _eq.isEnabled ? () => _eq.toggleAbCompare() : null,
                 borderRadius: BorderRadius.zero,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                   decoration: BoxDecoration(
                     color: _eq.isAbComparing ? theme.accentDeep.withAlpha(80) : theme.surfaceRaised,
                     borderRadius: BorderRadius.zero,
@@ -532,13 +536,13 @@ class _EqualizerViewState extends State<EqualizerView> {
                     style: TextStyle(
                       fontFamily: AppTypography.monoFont,
                       color: _eq.isAbComparing ? theme.accentDeep : theme.accent,
-                      fontSize: 10,
+                      fontSize: 9.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 4),
               // Reset Flat Button
               IconButton(
                 icon: Icon(
@@ -548,7 +552,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                 ),
                 tooltip: 'Reset Flat (0 dB)',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                 onPressed: (_eq.isEnabled && !_isLocked)
                     ? () async {
                         await HapticFeedback.mediumImpact();
@@ -556,10 +560,10 @@ class _EqualizerViewState extends State<EqualizerView> {
                       }
                     : null,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 2),
               // Master Power Switch
               Transform.scale(
-                scale: 0.80,
+                scale: 0.78,
                 child: Switch.adaptive(
                   value: _eq.isEnabled,
                   activeThumbColor: theme.accent,
@@ -575,19 +579,16 @@ class _EqualizerViewState extends State<EqualizerView> {
           Divider(color: theme.border.withAlpha(80), height: 1),
           const SizedBox(height: 4),
           // Output Profile Chips + 5/10-Band Mode Toggle
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            runAlignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 5,
+            runSpacing: 4,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildOutputChip(AudioOutputProfile.speaker, Icons.volume_up_rounded, 'Speaker', theme),
-                  const SizedBox(width: 3),
-                  _buildOutputChip(AudioOutputProfile.wired, Icons.headphones_rounded, 'Wired', theme),
-                  const SizedBox(width: 3),
-                  _buildOutputChip(AudioOutputProfile.bluetooth, Icons.bluetooth_rounded, 'BT', theme),
-                ],
-              ),
+              _buildOutputChip(AudioOutputProfile.speaker, Icons.volume_up_rounded, 'Speaker', theme),
+              _buildOutputChip(AudioOutputProfile.wired, Icons.headphones_rounded, 'Wired', theme),
+              _buildOutputChip(AudioOutputProfile.bluetooth, Icons.bluetooth_rounded, 'BT', theme),
               _buildBandModeSegment(theme),
             ],
           ),
@@ -605,7 +606,7 @@ class _EqualizerViewState extends State<EqualizerView> {
       },
       borderRadius: BorderRadius.zero,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
+        padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 3.0),
         decoration: BoxDecoration(
           color: isSelected ? theme.accent : theme.surface,
           borderRadius: BorderRadius.zero,
@@ -619,15 +620,15 @@ class _EqualizerViewState extends State<EqualizerView> {
           children: [
             Icon(
               icon,
-              size: 13,
+              size: 12,
               color: isSelected ? theme.onAccent : theme.textSecondary,
             ),
-            const SizedBox(width: 3),
+            const SizedBox(width: 2.5),
             Text(
               label,
               style: TextStyle(
                 color: isSelected ? theme.onAccent : theme.textSecondary,
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
@@ -847,25 +848,31 @@ class _EqualizerViewState extends State<EqualizerView> {
                 Expanded(
                   child: Row(
                     children: [
-                      Text(
-                        '⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩',
-                        style: TextStyle(
-                          fontFamily: AppTypography.monoFont,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: theme.textSecondary,
+                      Flexible(
+                        child: Text(
+                          '⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTypography.monoFont,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: theme.textSecondary,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                         decoration: BoxDecoration(
                           color: theme.accent.withAlpha(20),
                           border: Border.all(color: theme.accent.withAlpha(60), width: 0.6),
                         ),
                         child: Text(
                           activePreset.name.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: AppTypography.monoFont,
                             fontSize: 8.5,
