@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../controllers/music_player_controller.dart' show compareAlphabetical;
 import '../theme/app_theme.dart';
 import '../theme/theme_manager.dart';
 import '../utils/app_strings.dart';
@@ -14,7 +15,7 @@ class ArtistsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = MusicPlayerScope.of(context);
     final artistMap = controller.artistMap;
-    final artists = artistMap.keys.toList();
+    final artists = artistMap.keys.toList()..sort(compareAlphabetical);
 
     return Scaffold(
       backgroundColor: context.soniqo.background,
