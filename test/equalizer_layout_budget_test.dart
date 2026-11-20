@@ -47,6 +47,17 @@ void main() {
         listening_ms INTEGER NOT NULL
       );
     ''');
+    await inMemoryDb.execute('''
+      CREATE TABLE IF NOT EXISTS artwork_records (
+        art_key TEXT PRIMARY KEY,
+        state TEXT NOT NULL DEFAULT 'none',
+        file_path TEXT,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        last_checked_at INTEGER NOT NULL DEFAULT 0,
+        retry_count INTEGER NOT NULL DEFAULT 0,
+        next_retry_at INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
     LocalDatabaseService.instance.setDatabaseForTesting(inMemoryDb);
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
