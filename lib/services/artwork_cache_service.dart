@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
@@ -8,7 +9,8 @@ import 'package:path_provider/path_provider.dart';
 /// Persistent local artwork caching engine.
 ///
 /// Ensures embedded album artwork is extracted once, validated, atomically
-/// cached to the local device storage, and referenced by canonical path.
+/// stored in persistent local app storage (surviving Android "Clear Cache"),
+/// and referenced by canonical path.
 /// Prevents UI freezes, eliminates repeated disk reads, and survives app restarts.
 class ArtworkCacheService {
   static final ArtworkCacheService instance = ArtworkCacheService._internal();
@@ -18,32 +20,58 @@ class ArtworkCacheService {
   factory ArtworkCacheService() => instance;
 
   static Directory? _cachedDirectory;
+  static String? _explicitPath;
   static final Map<String, String> _albumArtworkIndex = {};
   static final LinkedHashMap<String, Uint8List> _memoryImageCache = LinkedHashMap();
   static const int _maxMemoryCacheEntries = 64;
 
+  static final StreamController<String> _artworkUpdateController = StreamController<String>.broadcast();
+
+  /// Broadcast stream emitting updated song IDs whenever artwork is written or regenerated.
+  static Stream<String> get artworkUpdateStream => _artworkUpdateController.stream;
+
+  /// Notifies all active UI listeners that artwork for [songId] has been written or updated.
+  static void notifyArtworkUpdated(String songId, String artworkPath, {String? albumKey}) {
+    if (albumKey != null) {
+      _albumArtworkIndex[albumKey] = artworkPath;
+    }
+    _artworkUpdateController.add(songId);
+  }
+
   /// Returns the persistent directory designated for artwork storage.
-  static Future<Directory> getCacheDirectory() async {
+  /// On Android, resolves to getApplicationSupportDirectory() (app files/support),
+  /// ensuring artwork permanently survives Android system 'Clear Cache' operations.
+  static Future<Directory> getPersistentArtworkDirectory() async {
     if (_cachedDirectory != null && _cachedDirectory!.existsSync()) {
       return _cachedDirectory!;
+    }
+    if (_explicitPath != null) {
+      final dir = Directory(_explicitPath!);
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      _cachedDirectory = dir;
+      return dir;
     }
 
     Directory baseDir;
     try {
       baseDir = await getApplicationSupportDirectory();
     } catch (_) {
-      // Fallback for desktop test harnesses or non-standard environments
-      if (!kIsWeb && Platform.isWindows) {
-        final localAppData = Platform.environment['LOCALAPPDATA'] ??
-            Platform.environment['APPDATA'] ??
-            Directory.systemTemp.path;
-        baseDir = Directory('$localAppData${Platform.pathSeparator}SONIQO');
-      } else {
-        baseDir = Directory.systemTemp;
+      try {
+        baseDir = await getApplicationDocumentsDirectory();
+      } catch (_) {
+        // Fallback for desktop test harnesses or non-standard environments
+        if (!kIsWeb && Platform.isWindows) {
+          final localAppData = Platform.environment['LOCALAPPDATA'] ??
+              Platform.environment['APPDATA'] ??
+              Directory.systemTemp.path;
+          baseDir = Directory('$localAppData${Platform.pathSeparator}SONIQO');
+        } else {
+          baseDir = Directory.systemTemp;
+        }
       }
     }
 
-    final artworkDir = Directory('${baseDir.path}${Platform.pathSeparator}artwork_cache');
+    final artworkDir = Directory('${baseDir.path}${Platform.pathSeparator}soniqo_persistent_artwork');
     if (!artworkDir.existsSync()) {
       artworkDir.createSync(recursive: true);
     }
@@ -51,16 +79,16 @@ class ArtworkCacheService {
     return artworkDir;
   }
 
+  /// Backward-compatible alias for getPersistentArtworkDirectory.
+  static Future<Directory> getCacheDirectory() => getPersistentArtworkDirectory();
+
   /// Synchronous directory getter when directory is already prepared or falls back to system paths.
   static Directory getSyncCacheDirectory() {
     if (_cachedDirectory != null && _cachedDirectory!.existsSync()) {
       return _cachedDirectory!;
     }
-    if (!kIsWeb && Platform.isWindows) {
-      final localAppData = Platform.environment['LOCALAPPDATA'] ??
-          Platform.environment['APPDATA'] ??
-          Directory.systemTemp.path;
-      final dir = Directory('$localAppData${Platform.pathSeparator}SONIQO${Platform.pathSeparator}artwork_cache');
+    if (_explicitPath != null) {
+      final dir = Directory(_explicitPath!);
       if (!dir.existsSync()) {
         try {
           dir.createSync(recursive: true);
@@ -69,18 +97,32 @@ class ArtworkCacheService {
       _cachedDirectory = dir;
       return dir;
     }
-    final tempDir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}soniqo_artwork_cache');
-    if (!tempDir.existsSync()) {
+    if (!kIsWeb && Platform.isWindows) {
+      final localAppData = Platform.environment['LOCALAPPDATA'] ??
+          Platform.environment['APPDATA'] ??
+          Directory.systemTemp.path;
+      final dir = Directory('$localAppData${Platform.pathSeparator}SONIQO${Platform.pathSeparator}soniqo_persistent_artwork');
+      if (!dir.existsSync()) {
+        try {
+          dir.createSync(recursive: true);
+        } catch (_) {}
+      }
+      _cachedDirectory = dir;
+      return dir;
+    }
+    final persistentDir = Directory('${Directory.systemTemp.path}${Platform.pathSeparator}soniqo_persistent_artwork');
+    if (!persistentDir.existsSync()) {
       try {
-        tempDir.createSync(recursive: true);
+        persistentDir.createSync(recursive: true);
       } catch (_) {}
     }
-    _cachedDirectory = tempDir;
-    return tempDir;
+    _cachedDirectory = persistentDir;
+    return persistentDir;
   }
 
   /// Explicitly sets cache directory (useful for testing and custom storage paths).
   static void setExplicitCacheDirectory(String path) {
+    _explicitPath = path;
     _cachedDirectory = Directory(path);
   }
 
@@ -261,11 +303,12 @@ class ArtworkCacheService {
     _memoryImageCache.clear();
   }
 
-  /// Clears persistent disk artwork cache and in-memory caches.
-  static Future<void> clearCache() async {
+  /// Clears persistent disk artwork thumbnails and in-memory caches.
+  static Future<void> clearThumbnails() async {
     clearMemoryCache();
+    _albumArtworkIndex.clear();
     try {
-      final dir = await getCacheDirectory();
+      final dir = await getPersistentArtworkDirectory();
       if (dir.existsSync()) {
         for (final entity in dir.listSync()) {
           try {
@@ -275,6 +318,9 @@ class ArtworkCacheService {
       }
     } catch (_) {}
   }
+
+  /// Clears persistent disk artwork cache and in-memory caches.
+  static Future<void> clearCache() => clearThumbnails();
 
   /// Safely resolves an artwork file even across APK upgrades where internal app storage paths change.
   static File? recoverArtworkFile(String? path) {
