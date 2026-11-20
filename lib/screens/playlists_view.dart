@@ -557,6 +557,12 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     ),
                                     onPressed: () {
+                                      if (playlist.songs.isEmpty) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Folder is empty — no playlist created')),
+                                        );
+                                        return;
+                                      }
                                       controller.duplicateFolderAsPlaylist(playlist);
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(content: Text('Created custom playlist "${playlist.name} (Custom)"')),
@@ -687,6 +693,12 @@ class _PlaylistsViewState extends State<PlaylistsView> {
                 subtitle: Text('Duplicate as an editable custom playlist', style: TextStyle(color: theme.textSecondary, fontSize: 11)),
                 onTap: () {
                   Navigator.of(context).pop();
+                  if (playlist.songs.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Folder is empty — no playlist created')),
+                    );
+                    return;
+                  }
                   controller.duplicateFolderAsPlaylist(playlist);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Created custom playlist "${playlist.name} (Custom)"')),
