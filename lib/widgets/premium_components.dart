@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'themed_icon.dart';
 import 'themed_song_tile_decorator.dart';
 import '../models/song.dart';
 import '../services/artwork_cache_service.dart';
+import '../services/artwork_regeneration_service.dart';
 import '../theme/theme_manager.dart';
 import 'soniqo_brand_assets.dart';
 import 'song_actions_bottom_sheet.dart';
@@ -341,7 +343,8 @@ class PremiumIconButton extends StatelessWidget {
 
 /// Square or circular album/track artwork viewer that NEVER tints or filters real artwork,
 /// and features a responsive, bespoke monochrome vinyl groove placeholder when artwork is absent.
-class PremiumArtwork extends StatelessWidget {
+/// Listens to live artwork regeneration events and immediately re-renders when art is restored.
+class PremiumArtwork extends StatefulWidget {
   final String? artworkPath;
   final Uint8List? artworkBytes;
   final Song? song;
@@ -364,8 +367,57 @@ class PremiumArtwork extends StatelessWidget {
   });
 
   @override
+  State<PremiumArtwork> createState() => _PremiumArtworkState();
+}
+
+class _PremiumArtworkState extends State<PremiumArtwork> {
+  StreamSubscription<String>? _artworkSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkArtworkAvailability();
+    _subscribeArtworkUpdates();
+  }
+
+  @override
+  void didUpdateWidget(covariant PremiumArtwork oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.song?.id != widget.song?.id ||
+        oldWidget.artworkPath != widget.artworkPath ||
+        oldWidget.artworkBytes != widget.artworkBytes) {
+      _checkArtworkAvailability();
+    }
+  }
+
+  void _subscribeArtworkUpdates() {
+    _artworkSub = ArtworkCacheService.artworkUpdateStream.listen((updatedSongId) {
+      if (!mounted) return;
+      if (widget.song?.id == updatedSongId ||
+          (widget.song != null && widget.song!.hasFile && widget.artworkPath == null)) {
+        setState(() {});
+      }
+    });
+  }
+
+  void _checkArtworkAvailability() {
+    if (widget.song != null && (widget.artworkBytes == null || widget.artworkBytes!.isEmpty)) {
+      final path = widget.artworkPath ?? widget.song?.artworkPath;
+      if (path == null || path.isEmpty || !File(path).existsSync()) {
+        ArtworkRegenerationService.instance.requestVisibleArtwork(widget.song!);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _artworkSub?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (size == double.infinity) {
+    if (widget.size == double.infinity) {
       return LayoutBuilder(
         builder: (context, constraints) {
           final effective = constraints.biggest.isFinite && constraints.biggest.shortestSide > 0
@@ -375,18 +427,18 @@ class PremiumArtwork extends StatelessWidget {
         },
       );
     }
-    return _buildContent(context, size);
+    return _buildContent(context, widget.size);
   }
 
   Widget _buildContent(BuildContext context, double effectiveSize) {
-    final clipRadius = isCircular
+    final clipRadius = widget.isCircular
         ? BorderRadius.circular(effectiveSize / 2)
-        : (borderRadius <= 0 ? BorderRadius.zero : BorderRadius.circular(borderRadius));
+        : (widget.borderRadius <= 0 ? BorderRadius.zero : BorderRadius.circular(widget.borderRadius));
 
     Widget content;
 
     // 1. In-memory bytes
-    final effectiveBytes = artworkBytes ?? song?.artworkBytes;
+    final effectiveBytes = widget.artworkBytes ?? widget.song?.artworkBytes;
     if (effectiveBytes != null && effectiveBytes.isNotEmpty) {
       final pixelRatio = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0;
       final cacheDim = (effectiveSize * pixelRatio).round().clamp(64, 1200);
@@ -395,7 +447,7 @@ class PremiumArtwork extends StatelessWidget {
         borderRadius: clipRadius,
         child: Image.memory(
           effectiveBytes,
-          key: ValueKey('art_mem_${song?.id ?? effectiveBytes.hashCode}'),
+          key: ValueKey('art_mem_${widget.song?.id ?? effectiveBytes.hashCode}'),
           width: effectiveSize,
           height: effectiveSize,
           cacheWidth: cacheDim,
@@ -407,17 +459,17 @@ class PremiumArtwork extends StatelessWidget {
       );
     } else {
       // 2. Local disk file with resilient fallback resolution
-      String? effectivePath = artworkPath ?? song?.artworkPath;
+      String? effectivePath = widget.artworkPath ?? widget.song?.artworkPath;
       File? file;
       if (effectivePath != null && effectivePath.isNotEmpty) {
         file = ArtworkCacheService.recoverArtworkFile(effectivePath);
       }
-      if (file == null && song != null) {
+      if (file == null && widget.song != null) {
         final resolved = ArtworkCacheService.resolveArtworkPath(
           artworkPath: effectivePath,
-          contentHash: song!.contentHash,
-          artist: song!.artist,
-          album: song!.album,
+          contentHash: widget.song!.contentHash,
+          artist: widget.song!.artist,
+          album: widget.song!.album,
         );
         if (resolved != null) {
           file = ArtworkCacheService.recoverArtworkFile(resolved);
@@ -431,7 +483,7 @@ class PremiumArtwork extends StatelessWidget {
           borderRadius: clipRadius,
           child: Image.file(
             file,
-            key: ValueKey('art_file_${song?.id ?? file.path}'),
+            key: ValueKey('art_file_${widget.song?.id ?? file.path}'),
             width: effectiveSize,
             height: effectiveSize,
             cacheWidth: cacheDim,
@@ -457,9 +509,9 @@ class PremiumArtwork extends StatelessWidget {
       child: content,
     );
 
-    if (heroTag != null && heroTag!.isNotEmpty) {
+    if (widget.heroTag != null && widget.heroTag!.isNotEmpty) {
       return Hero(
-        tag: heroTag!,
+        tag: widget.heroTag!,
         child: content,
       );
     }
@@ -482,7 +534,7 @@ class PremiumArtwork extends StatelessWidget {
         ),
         child: Center(
           child: Icon(
-            fallbackIcon,
+            widget.fallbackIcon,
             size: iconSize,
             color: theme.accent.withAlpha(200),
           ),
