@@ -57,24 +57,13 @@ class _InteractiveEqCurveViewState extends State<InteractiveEqCurveView>
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
+      duration: const Duration(milliseconds: 300),
     );
-    if (!widget.reduceEffects && widget.isPlaying) {
-      _animController.repeat();
-    }
   }
 
   @override
   void didUpdateWidget(covariant InteractiveEqCurveView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.reduceEffects != oldWidget.reduceEffects ||
-        widget.isPlaying != oldWidget.isPlaying) {
-      if (widget.reduceEffects || !widget.isPlaying) {
-        _animController.stop();
-      } else if (!_animController.isAnimating) {
-        _animController.repeat();
-      }
-    }
   }
 
   @override
@@ -350,7 +339,18 @@ class _MonoEqCanvasPainter extends CustomPainter {
       final norm = (15.0 - db) / 30.0;
       final y = topY + (norm * (bottomY - topY));
       if (db == 0.0) {
-        canvas.drawLine(Offset(0, y), Offset(w, y), zeroDbPaint);
+        // Dashed 0 dB flat baseline so active EQ curve is immediately contrasted
+        final dashWidth = 4.0;
+        final dashSpace = 4.0;
+        double curX = 0;
+        while (curX < w) {
+          canvas.drawLine(
+            Offset(curX, y),
+            Offset(math.min(curX + dashWidth, w), y),
+            zeroDbPaint,
+          );
+          curX += dashWidth + dashSpace;
+        }
       } else {
         canvas.drawLine(Offset(0, y), Offset(w, y), gridPaint);
       }
@@ -377,7 +377,7 @@ class _MonoEqCanvasPainter extends CustomPainter {
     final stepX = w / (count + 1);
     final barTrackWidth = (stepX * 0.52).clamp(10.0, 22.0);
 
-    // 1. Draw vertical tuning bars with in-bar animated spectral energy
+    // 1. Draw vertical tuning bars with precision instrument gain detents
     final points = <Offset>[];
     for (int i = 0; i < count; i++) {
       final x = stepX * (i + 1);
@@ -404,7 +404,7 @@ class _MonoEqCanvasPainter extends CustomPainter {
         ..strokeWidth = 1.0;
       canvas.drawRect(trackRect, trackBorderPaint);
 
-      // In-Bar Animated Spectral Wave Flora / Energy
+      // Bar column gain level fill and meniscus
       if (isEnabled) {
         canvas.save();
         canvas.clipRect(trackRect);
@@ -415,38 +415,23 @@ class _MonoEqCanvasPainter extends CustomPainter {
         final fillRect = Rect.fromLTRB(trackRect.left, fillTop, trackRect.right, fillBottom);
 
         final energyBasePaint = Paint()
-          ..color = textColor.withAlpha(isDark ? 28 : 20)
+          ..color = textColor.withAlpha(isDark ? 36 : 24)
           ..style = PaintingStyle.fill;
         canvas.drawRect(fillRect, energyBasePaint);
 
-        // Dynamic spectral wave harmonics inside the bar
-        if (!reduceEffects) {
-          final speedFactor = isPlaying ? 1.0 : 0.35;
-          final bandFreqRatio = (i + 1) / count;
-          final phase = (animProgress * 2 * math.pi * speedFactor) + (i * 0.85);
-
-          final wavePaint = Paint()
-            ..color = textColor.withAlpha(isDark ? 120 : 90)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2;
-
-          // Draw undulating spectral plasma lines inside the bar column
-          final segmentHeight = 4.0;
-          for (double sy = fillTop; sy <= fillBottom; sy += segmentHeight) {
-            final waveYNorm = (sy - fillTop) / math.max(1.0, fillBottom - fillTop);
-            final waveOffset = math.sin(phase + (sy * 0.18 * bandFreqRatio)) * (barTrackWidth * 0.38);
-            final lineX1 = (x - barTrackWidth * 0.42) + waveOffset;
-            final lineX2 = (x + barTrackWidth * 0.42) + waveOffset;
-
-            final alpha = ((0.35 + 0.65 * math.sin(phase + waveYNorm * math.pi).abs()) * (isDark ? 140 : 100)).toInt();
-            wavePaint.color = textColor.withAlpha(alpha.clamp(20, 240));
-
-            canvas.drawLine(
-              Offset(lineX1.clamp(trackRect.left + 1, trackRect.right - 1), sy),
-              Offset(lineX2.clamp(trackRect.left + 1, trackRect.right - 1), sy),
-              wavePaint,
-            );
-          }
+        // Subtle discrete detents inside the column track
+        final detentPaint = Paint()
+          ..color = borderColor.withAlpha(isDark ? 80 : 50)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8;
+        for (final db in dbLevels) {
+          final detentNorm = (15.0 - db) / 30.0;
+          final dy = topY + (detentNorm * (bottomY - topY));
+          canvas.drawLine(
+            Offset(trackRect.left + 2, dy),
+            Offset(trackRect.right - 2, dy),
+            detentPaint,
+          );
         }
 
         // Active meniscus hairline at current gain level
@@ -535,14 +520,14 @@ class _MonoEqCanvasPainter extends CustomPainter {
     canvas.drawPath(curvePath, curvePaint);
 
     // 3. SQUARE handles (hollow when idle, filled when grabbed) with mono dB badge
-    const handleSize = 10.0;
+    const handleSize = 12.0;
     for (int i = 0; i < points.length; i++) {
       final pt = points[i];
       final isGrabbed = i == activeDraggedBandIndex;
       final rect = Rect.fromCenter(
         center: pt,
-        width: isGrabbed ? 14.0 : handleSize,
-        height: isGrabbed ? 14.0 : handleSize,
+        width: isGrabbed ? 16.0 : handleSize,
+        height: isGrabbed ? 16.0 : handleSize,
       );
 
       if (isGrabbed) {
