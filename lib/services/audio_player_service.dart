@@ -544,9 +544,15 @@ class AudioPlayerService {
           break;
         case ProcessingState.loading:
           _engineState = PlayerEngineState.loading;
+          if (playing) {
+            _isPlaying = true;
+          }
           break;
         case ProcessingState.buffering:
           _engineState = PlayerEngineState.buffering;
+          if (playing) {
+            _isPlaying = true;
+          }
           break;
         case ProcessingState.ready:
           _isPlaying = playing;
@@ -1080,6 +1086,8 @@ class AudioPlayerService {
         onEngineStateChanged?.call(_engineState);
         onDurationChanged?.call(_duration);
         onCurrentSongChanged?.call(song);
+        _syncNotificationState();
+        _syncNotificationMediaItem(song);
         PlaybackDiagnosticsService.instance.recordCommand(
           command: autoPlay ? 'play' : 'prepare',
           caller: caller,
