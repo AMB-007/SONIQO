@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../controllers/music_player_controller.dart';
 import '../services/performance_monitor_service.dart';
 import '../theme/theme_manager.dart';
 import '../widgets/music_player_scope.dart';
@@ -69,9 +70,47 @@ class _MusicMainShellState extends State<MusicMainShell> {
             }
           },
           child: PremiumAppScaffold(
-            body: IndexedStack(
-              index: navIndex,
-              children: destinations,
+            body: Column(
+              children: [
+                if (controller.isSafeMode)
+                  InkWell(
+                    onTap: () => _showSafeModeDialog(context, controller, theme),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: theme.surfaceRaised,
+                        border: Border(bottom: BorderSide(color: theme.border, width: 0.8)),
+                      ),
+                      child: SafeArea(
+                        bottom: false,
+                        child: Row(
+                          children: [
+                            Icon(Icons.shield_outlined, size: 16, color: theme.textPrimary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Safe mode: tap for details',
+                                style: TextStyle(
+                                  color: theme.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, size: 16, color: theme.textSecondary),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: IndexedStack(
+                    index: navIndex,
+                    children: destinations,
+                  ),
+                ),
+              ],
             ),
             miniPlayer: (currentSong != null)
                 ? PremiumMiniPlayer(
@@ -133,6 +172,53 @@ class _MusicMainShellState extends State<MusicMainShell> {
           ),
         );
       },
+    );
+  }
+
+  void _showSafeModeDialog(BuildContext context, MusicPlayerController controller, dynamic theme) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.surfaceRaised,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        title: Text(
+          'Safe Mode Active',
+          style: TextStyle(color: theme.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'SONIQO recovered from an abnormal exit (${controller.safeModeReason ?? "abnormal termination"}). Background scans and artwork regeneration are paused for 60 seconds to safeguard performance.',
+          style: TextStyle(color: theme.textSecondary, fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              controller.dismissSafeMode();
+            },
+            child: Text('Dismiss', style: TextStyle(color: theme.textPrimary)),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              controller.resetQueueAndState();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Playback queue reset')),
+              );
+            },
+            child: Text('Reset Queue', style: TextStyle(color: theme.textPrimary)),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              controller.resetDatabaseCorrupted();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Database reset')),
+              );
+            },
+            child: Text('Reset Database', style: TextStyle(color: theme.textPrimary)),
+          ),
+        ],
+      ),
     );
   }
 }
