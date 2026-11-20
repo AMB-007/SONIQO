@@ -444,6 +444,15 @@ class AudioPlayerService {
     );
   }
 
+  /// Refreshes the active MediaItem artwork in the notification and lockscreen
+  /// when background artwork regeneration completes.
+  void refreshCurrentMediaItemArtwork([String? artworkPath]) {
+    if (currentSong != null) {
+      final updated = artworkPath != null ? currentSong!.copyWith(artworkPath: artworkPath) : currentSong!;
+      _syncNotificationMediaItem(updated);
+    }
+  }
+
   Future<void> _initAudioSession() async {
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
 
