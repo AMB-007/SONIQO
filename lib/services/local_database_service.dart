@@ -64,7 +64,7 @@ class LocalDatabaseService {
 
     return await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
       onOpen: (db) async {
@@ -75,6 +75,18 @@ class LocalDatabaseService {
             excluded_at INTEGER NOT NULL
           );
         ''');
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS artwork_records (
+            art_key TEXT PRIMARY KEY,
+            state TEXT NOT NULL DEFAULT 'none',
+            file_path TEXT,
+            size_bytes INTEGER NOT NULL DEFAULT 0,
+            last_checked_at INTEGER NOT NULL DEFAULT 0,
+            retry_count INTEGER NOT NULL DEFAULT 0,
+            next_retry_at INTEGER NOT NULL DEFAULT 0
+          );
+        ''');
+        await db.execute('CREATE INDEX IF NOT EXISTS idx_art_state ON artwork_records (state);');
         await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_title ON songs (title COLLATE NOCASE);');
         await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_artist ON songs (artist COLLATE NOCASE);');
         await db.execute('CREATE INDEX IF NOT EXISTS idx_songs_album ON songs (album COLLATE NOCASE);');
@@ -96,6 +108,20 @@ class LocalDatabaseService {
           excluded_at INTEGER NOT NULL
         );
       ''');
+    }
+    if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS artwork_records (
+          art_key TEXT PRIMARY KEY,
+          state TEXT NOT NULL DEFAULT 'none',
+          file_path TEXT,
+          size_bytes INTEGER NOT NULL DEFAULT 0,
+          last_checked_at INTEGER NOT NULL DEFAULT 0,
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          next_retry_at INTEGER NOT NULL DEFAULT 0
+        );
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_art_state ON artwork_records (state);');
     }
   }
 
@@ -201,6 +227,20 @@ class LocalDatabaseService {
         value TEXT NOT NULL
       );
     ''');
+
+    // 7. Persistent Artwork Records
+    batch.execute('''
+      CREATE TABLE IF NOT EXISTS artwork_records (
+        art_key TEXT PRIMARY KEY,
+        state TEXT NOT NULL DEFAULT 'none',
+        file_path TEXT,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        last_checked_at INTEGER NOT NULL DEFAULT 0,
+        retry_count INTEGER NOT NULL DEFAULT 0,
+        next_retry_at INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+    batch.execute('CREATE INDEX IF NOT EXISTS idx_art_state ON artwork_records (state);');
 
     await batch.commit(noResult: true);
   }
@@ -698,6 +738,97 @@ class LocalDatabaseService {
       moods: moodsCsv.isNotEmpty ? moodsCsv.split(',').map((s) => s.trim()).toList() : [],
     );
   }
+
+  // ===========================================================================
+  // ARTWORK RECORDS
+  // ===========================================================================
+
+  Future<ArtworkRecord?> getArtworkRecord(String artKey) async {
+    try {
+      final db = await database;
+      final rows = await db.query(
+        'artwork_records',
+        where: 'art_key = ?',
+        whereArgs: [artKey],
+        limit: 1,
+      );
+      if (rows.isNotEmpty) {
+        return ArtworkRecord.fromMap(rows.first);
+      }
+    } catch (e) {
+      debugPrint('[LocalDB] getArtworkRecord error: $e');
+    }
+    return null;
+  }
+
+  Future<void> upsertArtworkRecord(ArtworkRecord record) async {
+    try {
+      final db = await database;
+      await db.insert(
+        'artwork_records',
+        record.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } catch (e) {
+      debugPrint('[LocalDB] upsertArtworkRecord error: $e');
+    }
+  }
+
+  Future<void> bulkUpsertArtworkRecords(List<ArtworkRecord> records) async {
+    if (records.isEmpty) return;
+    try {
+      final db = await database;
+      final batch = db.batch();
+      for (final r in records) {
+        batch.insert(
+          'artwork_records',
+          r.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+    } catch (e) {
+      debugPrint('[LocalDB] bulkUpsertArtworkRecords error: $e');
+    }
+  }
+
+  Future<Map<String, ArtworkRecord>> getAllArtworkRecords() async {
+    final Map<String, ArtworkRecord> result = {};
+    try {
+      final db = await database;
+      final rows = await db.query('artwork_records');
+      for (final row in rows) {
+        final rec = ArtworkRecord.fromMap(row);
+        result[rec.artKey] = rec;
+      }
+    } catch (e) {
+      debugPrint('[LocalDB] getAllArtworkRecords error: $e');
+    }
+    return result;
+  }
+
+  Future<void> updateSongArtworkPath(String songId, String artworkPath) async {
+    try {
+      final db = await database;
+      await db.update(
+        'songs',
+        {'artwork_path': artworkPath},
+        where: 'id = ?',
+        whereArgs: [songId],
+      );
+    } catch (e) {
+      debugPrint('[LocalDB] updateSongArtworkPath error: $e');
+    }
+  }
+
+  Future<void> clearAllArtworkRecords() async {
+    try {
+      final db = await database;
+      await db.delete('artwork_records');
+    } catch (e) {
+      debugPrint('[LocalDB] clearAllArtworkRecords error: $e');
+    }
+  }
 }
 
 /// Structured container holding full playback queue, index, position, and audio modes
@@ -768,6 +899,71 @@ class SavedPlaybackState {
       sourceId: map['sourceId'] as String?,
       timestamp: DateTime.fromMillisecondsSinceEpoch(map['timestamp'] as int? ?? 0),
       shuffleSessionData: map['shuffleSessionData'] != null ? Map<String, dynamic>.from(map['shuffleSessionData'] as Map) : null,
+    );
+  }
+}
+
+/// Persistent metadata record for album or track cover artwork.
+class ArtworkRecord {
+  final String artKey;
+  final String state; // 'none', 'extracted', 'failed'
+  final String? filePath;
+  final int sizeBytes;
+  final int lastCheckedAt;
+  final int retryCount;
+  final int nextRetryAt;
+
+  const ArtworkRecord({
+    required this.artKey,
+    required this.state,
+    this.filePath,
+    this.sizeBytes = 0,
+    this.lastCheckedAt = 0,
+    this.retryCount = 0,
+    this.nextRetryAt = 0,
+  });
+
+  factory ArtworkRecord.fromMap(Map<String, dynamic> map) {
+    return ArtworkRecord(
+      artKey: map['art_key'] as String,
+      state: map['state'] as String? ?? 'none',
+      filePath: map['file_path'] as String?,
+      sizeBytes: (map['size_bytes'] as num?)?.toInt() ?? 0,
+      lastCheckedAt: (map['last_checked_at'] as num?)?.toInt() ?? 0,
+      retryCount: (map['retry_count'] as num?)?.toInt() ?? 0,
+      nextRetryAt: (map['next_retry_at'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'art_key': artKey,
+      'state': state,
+      'file_path': filePath,
+      'size_bytes': sizeBytes,
+      'last_checked_at': lastCheckedAt,
+      'retry_count': retryCount,
+      'next_retry_at': nextRetryAt,
+    };
+  }
+
+  ArtworkRecord copyWith({
+    String? artKey,
+    String? state,
+    String? filePath,
+    int? sizeBytes,
+    int? lastCheckedAt,
+    int? retryCount,
+    int? nextRetryAt,
+  }) {
+    return ArtworkRecord(
+      artKey: artKey ?? this.artKey,
+      state: state ?? this.state,
+      filePath: filePath ?? this.filePath,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
+      retryCount: retryCount ?? this.retryCount,
+      nextRetryAt: nextRetryAt ?? this.nextRetryAt,
     );
   }
 }
