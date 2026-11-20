@@ -1,8 +1,10 @@
 import '../widgets/themed_surface.dart';
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../controllers/music_player_controller.dart';
 import '../services/artwork_cache_service.dart';
+import '../services/artwork_regeneration_service.dart';
 import '../services/local_database_service.dart';
 import '../services/performance_monitor_service.dart';
 import '../services/permission_service.dart';
@@ -555,10 +557,50 @@ class _SettingsViewState extends State<SettingsView> {
                     'Currently using $_cacheSizeStr',
                     style: TextStyle(color: theme.textSecondary, fontSize: 12),
                   ),
-                  trailing: TextButton(
-                    onPressed: _showClearCacheDialog,
-                    child: Text('Clear', style: TextStyle(color: theme.accent)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextButton(
+                        onPressed: _showClearCacheDialog,
+                        child: Text('Clear', style: TextStyle(color: theme.accent)),
+                      ),
+                      const SizedBox(width: 4),
+                      TextButton(
+                        onPressed: _showRebuildArtworkDialog,
+                        child: Text('Rebuild', style: TextStyle(color: theme.accent)),
+                      ),
+                    ],
                   ),
+                ),
+                ValueListenableBuilder<ArtworkRegenerationProgress>(
+                  valueListenable: ArtworkRegenerationService.instance.progressNotifier,
+                  builder: (context, progress, _) {
+                    if (!progress.isRunning && progress.completed == 0) return const SizedBox.shrink();
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      color: theme.surfaceRaised,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            progress.displayCounter,
+                            style: TextStyle(
+                              fontFamily: AppTypography.monoFont,
+                              fontSize: 12,
+                              color: theme.textSecondary,
+                            ),
+                          ),
+                          if (progress.isRunning)
+                            TextButton(
+                              onPressed: () => ArtworkRegenerationService.instance.cancel(),
+                              child: Text('Cancel', style: TextStyle(color: theme.accent, fontSize: 12)),
+                            )
+                          else
+                            Text('Complete', style: TextStyle(color: theme.accent, fontSize: 12)),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 Divider(color: theme.border, height: 1),
                 ListTile(
@@ -893,15 +935,47 @@ class _SettingsViewState extends State<SettingsView> {
       builder: (ctx) {
         return PremiumConfirmationDialog(
           title: 'Clear Artwork Cache',
-          message: 'This will purge extracted artwork from cache. Original music files are never altered, and artwork will safely regenerate as tracks are played.',
+          message: 'This will purge extracted artwork thumbnails. Original music files are never altered, and artwork will safely regenerate automatically.',
           confirmText: 'Clear Cache',
           onConfirm: () async {
-            await ArtworkCacheService.clearCache();
+            await ArtworkCacheService.clearThumbnails();
             await _loadSettings();
             if (mounted) {
+              final controller = MusicPlayerScope.of(context);
+              unawaited(ArtworkRegenerationService.instance.startColdStartVerification(
+                allSongs: controller.allSongs,
+                currentSong: controller.currentSong,
+                queue: controller.queue,
+                continueListening: controller.recentlyPlayed,
+              ));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Artwork cache cleared successfully.')),
+                const SnackBar(content: Text('Artwork thumbnails cleared. Regenerating in background.')),
               );
+            }
+          },
+        );
+      },
+    );
+  }
+
+  void _showRebuildArtworkDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return PremiumConfirmationDialog(
+          title: 'Rebuild Artwork',
+          message: 'Force re-extract all album and track cover art from embedded audio tags in background.',
+          confirmText: 'Rebuild All',
+          onConfirm: () async {
+            if (mounted) {
+              final controller = MusicPlayerScope.of(context);
+              await ArtworkRegenerationService.instance.forceRebuildAllArtwork(controller.allSongs);
+              await _loadSettings();
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Force rebuilding artwork in background...')),
+                );
+              }
             }
           },
         );
