@@ -387,15 +387,15 @@ class _EqualizerViewState extends State<EqualizerView> {
   /// Compact header: Back + Title + AudioFX info + Lock toggle
   Widget _buildCompactHeader(BuildContext context, MusicPlayerController? controller, SoniqoTheme theme) {
     return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      height: 54,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Row(
         children: [
           IconButton(
             icon: Icon(Icons.arrow_back_rounded, color: theme.textPrimary, size: 20),
             tooltip: 'Back',
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () {
               if (Navigator.canPop(context)) {
                 Navigator.pop(context);
@@ -404,7 +404,7 @@ class _EqualizerViewState extends State<EqualizerView> {
               }
             },
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 2),
 
           // Title + AudioFX Info tap
           Expanded(
@@ -431,7 +431,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                   const SizedBox(width: 6),
                   Tooltip(
                     message: 'AudioFX Session Info',
-                    child: Icon(Icons.info_outline_rounded, size: 14, color: theme.textSecondary),
+                    child: Icon(Icons.info_outline_rounded, size: 15, color: theme.textSecondary),
                   ),
                 ],
               ),
@@ -442,12 +442,12 @@ class _EqualizerViewState extends State<EqualizerView> {
           IconButton(
             icon: Icon(
               _isLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
-              size: 18,
+              size: 19,
               color: _isLocked ? theme.accent : theme.textSecondary,
             ),
             tooltip: _isLocked ? 'Locked (Tap to unlock)' : 'Unlocked (Tap to lock)',
             padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () {
               HapticFeedback.selectionClick();
               setState(() => _isLocked = !_isLocked);
@@ -683,7 +683,7 @@ class _EqualizerViewState extends State<EqualizerView> {
   }
 
   /// Master DSP suite row: Bass Boost, Virtualizer 3D Surround, Preamp Gain
-  /// Streamlined into a single low-profile audiophile console strip
+  /// Streamlined into a single low-profile audiophile console strip with >=48dp touch targets
   Widget _buildMasterDspRow(SoniqoTheme theme) {
     final enabled = _eq.isEnabled && !_isLocked;
     return Container(
@@ -703,10 +703,16 @@ class _EqualizerViewState extends State<EqualizerView> {
               min: 0.0,
               max: 1.0,
               onChanged: enabled ? (v) => _eq.setBassBoost(v) : null,
+              onDoubleTap: enabled
+                  ? () async {
+                      await HapticFeedback.mediumImpact();
+                      await _eq.setBassBoost(0.0);
+                    }
+                  : null,
               theme: theme,
             ),
           ),
-          Container(width: 0.8, height: 28, color: theme.border),
+          Container(width: 0.8, height: 38, color: theme.border),
           Expanded(
             child: _buildDspFader(
               label: '3D FX',
@@ -715,10 +721,16 @@ class _EqualizerViewState extends State<EqualizerView> {
               min: 0.0,
               max: 1.0,
               onChanged: enabled ? (v) => _eq.setVirtualizerStrength(v) : null,
+              onDoubleTap: enabled
+                  ? () async {
+                      await HapticFeedback.mediumImpact();
+                      await _eq.setVirtualizerStrength(0.0);
+                    }
+                  : null,
               theme: theme,
             ),
           ),
-          Container(width: 0.8, height: 28, color: theme.border),
+          Container(width: 0.8, height: 38, color: theme.border),
           Expanded(
             child: _buildDspFader(
               label: 'PREAMP',
@@ -727,6 +739,12 @@ class _EqualizerViewState extends State<EqualizerView> {
               min: -12.0,
               max: 12.0,
               onChanged: enabled ? (v) => _eq.setPreampDb(v) : null,
+              onDoubleTap: enabled
+                  ? () async {
+                      await HapticFeedback.mediumImpact();
+                      await _eq.setPreampDb(0.0);
+                    }
+                  : null,
               theme: theme,
             ),
           ),
@@ -742,63 +760,68 @@ class _EqualizerViewState extends State<EqualizerView> {
     required double min,
     required double max,
     required ValueChanged<double>? onChanged,
+    VoidCallback? onDoubleTap,
     required SoniqoTheme theme,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onDoubleTap: onDoubleTap,
+      borderRadius: BorderRadius.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppTypography.monoFont,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: theme.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  valueStr,
                   style: TextStyle(
                     fontFamily: AppTypography.monoFont,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: theme.textSecondary,
+                    color: theme.accent,
                   ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                valueStr,
-                style: TextStyle(
-                  fontFamily: AppTypography.monoFont,
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w700,
-                  color: theme.accent,
+              ],
+            ),
+            const SizedBox(height: 2),
+            SizedBox(
+              height: 32,
+              child: SliderTheme(
+                data: SliderThemeData(
+                  trackHeight: 3.0,
+                  thumbShape: const _SquareSliderThumbShape(width: 8.0, height: 18.0),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 14.0),
+                  activeTrackColor: theme.accent,
+                  inactiveTrackColor: theme.border.withAlpha(90),
+                  thumbColor: theme.textPrimary,
+                ),
+                child: Slider(
+                  value: value.clamp(min, max),
+                  min: min,
+                  max: max,
+                  onChanged: onChanged,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 1),
-          SizedBox(
-            height: 16,
-            child: SliderTheme(
-              data: SliderThemeData(
-                trackHeight: 2.0,
-                thumbShape: const _SquareSliderThumbShape(width: 5.0, height: 10.0),
-                overlayShape: SliderComponentShape.noOverlay,
-                activeTrackColor: theme.accent,
-                inactiveTrackColor: theme.border.withAlpha(90),
-                thumbColor: theme.textPrimary,
-              ),
-              child: Slider(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                onChanged: onChanged,
-              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -924,7 +947,7 @@ class _EqualizerViewState extends State<EqualizerView> {
           // Scrollable list of sleek preset items inside the Presets Card
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
               itemCount: displayedPresets.length,
               itemBuilder: (ctx, i) {
                 final preset = displayedPresets[i];
@@ -946,7 +969,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                       _eq.selectPreset(preset.name);
                     },
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                       child: Row(
                         children: [
                           Text(
