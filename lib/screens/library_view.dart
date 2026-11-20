@@ -250,15 +250,27 @@ class _LibraryViewState extends State<LibraryView> with SingleTickerProviderStat
             if (_isMultiSelect) _buildMultiSelectBar(context, controller, songs),
 
             Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  _buildSongsTab(context, controller, songs),
-                  _buildAlbumsTab(context, controller, albums),
-                  _buildArtistsTab(context, controller, artists),
-                  _buildFoldersTab(context, controller, folders),
-                ],
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification is ScrollUpdateNotification) {
+                    if (notification.scrollDelta?.abs() != null && notification.scrollDelta!.abs() > 25.0) {
+                      controller.setFastScrolling(true);
+                    }
+                  } else if (notification is ScrollEndNotification) {
+                    controller.setFastScrolling(false);
+                  }
+                  return false;
+                },
+                child: TabBarView(
+                  controller: _tabController,
+                  physics: const BouncingScrollPhysics(),
+                  children: [
+                    _buildSongsTab(context, controller, songs),
+                    _buildAlbumsTab(context, controller, albums),
+                    _buildArtistsTab(context, controller, artists),
+                    _buildFoldersTab(context, controller, folders),
+                  ],
+                ),
               ),
             ),
           ],
