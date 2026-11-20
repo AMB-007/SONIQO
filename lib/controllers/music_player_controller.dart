@@ -608,7 +608,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
       final savedPlaylists = await _localDb.getAllPlaylists();
       _playlists.clear();
-      _playlists.addAll(savedPlaylists);
+      // Silently discard any empty (Custom) playlists that may have persisted (fix P8)
+      _playlists.addAll(savedPlaylists.where((p) => !(p.songs.isEmpty && p.name.contains('(Custom)'))));
 
       final excluded = await _localDb.getExcludedNormalizedPaths();
       _excludedNormalizedPaths.clear();
@@ -941,6 +942,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Converts an auto-generated folder playlist into an editable user playlist.
   void duplicateFolderAsPlaylist(Playlist folderPlaylist) {
+    if (folderPlaylist.songs.isEmpty) return; // Never auto-create empty custom playlists (fix P8)
     final customName = '${folderPlaylist.name} (Custom)';
     createPlaylist(customName);
     final created = _playlists.lastWhere((p) => p.name == customName, orElse: () => Playlist(id: '', name: ''));
