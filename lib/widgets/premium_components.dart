@@ -1201,13 +1201,10 @@ class PremiumSectionHeader extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '⸸',
-                style: TextStyle(
-                  color: theme.accent,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
+              Container(
+                width: 4,
+                height: 4,
+                color: theme.accent,
               ),
               const SizedBox(width: 8),
               Text(
