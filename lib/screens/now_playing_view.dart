@@ -189,7 +189,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       ),
                       // Queue button
                       IconButton(
-                        icon: ThemedIcon(icon: SoniqoIcon.playlist, color: theme.textPrimary, size: 22),
+                        icon: ThemedIcon(icon: SoniqoIcon.queue, color: theme.textPrimary, size: 22),
                         tooltip: 'Queue',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -290,40 +290,7 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                         ),
                                       ),
                                     ),
-                                    // 3. Four sharp gothic occult corner talismans (⌜ ⌝ ⌞ ⌟)
-                                    Positioned(
-                                      top: 2,
-                                      left: 2,
-                                      child: CustomPaint(
-                                        size: const Size(20, 20),
-                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: true, isLeft: true),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      top: 2,
-                                      right: 2,
-                                      child: CustomPaint(
-                                        size: const Size(20, 20),
-                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: true, isLeft: false),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      bottom: 2,
-                                      left: 2,
-                                      child: CustomPaint(
-                                        size: const Size(20, 20),
-                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: false, isLeft: true),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      bottom: 2,
-                                      right: 2,
-                                      child: CustomPaint(
-                                        size: const Size(20, 20),
-                                        painter: _GothicCornerTalismanPainter(color: theme.textPrimary, isTop: false, isLeft: false),
-                                      ),
-                                    ),
-                                    // 4. Occult Runes / Header Tag
+                                    // 3. Audio format & duration tag
                                     Positioned(
                                       bottom: -10,
                                       child: Container(
@@ -333,11 +300,11 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                                           border: Border.all(color: theme.border, width: 1.0),
                                         ),
                                         child: Text(
-                                          '⟨ ⸸ SPECTRAL RELIC // OFFLINE ⸸ ⟩',
+                                          '${song.fileFormat.toUpperCase()} • ${song.formattedDuration}',
                                           style: TextStyle(
                                             fontFamily: AppTypography.monoFont,
                                             fontSize: 9.5,
-                                            letterSpacing: 2.0,
+                                            letterSpacing: 1.2,
                                             fontWeight: FontWeight.w700,
                                             color: theme.textSecondary,
                                           ),
@@ -725,59 +692,6 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
 
 }
 
-/// Sharp gothic corner talisman painter (⌜ ⌝ ⌞ ⌟) for occult album framing
-class _GothicCornerTalismanPainter extends CustomPainter {
-  final Color color;
-  final bool isTop;
-  final bool isLeft;
-
-  const _GothicCornerTalismanPainter({
-    required this.color,
-    required this.isTop,
-    required this.isLeft,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.square;
-
-    final fill = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    final w = size.width;
-    final h = size.height;
-
-    final startX = isLeft ? 0.0 : w;
-    final endX = isLeft ? w : 0.0;
-    final startY = isTop ? 0.0 : h;
-    final endY = isTop ? h : 0.0;
-
-    // Corner L bracket
-    final path = Path()
-      ..moveTo(endX, startY)
-      ..lineTo(startX, startY)
-      ..lineTo(startX, endY);
-    canvas.drawPath(path, paint);
-
-    // Corner talon diamond
-    final diam = Path()
-      ..moveTo(startX, startY)
-      ..lineTo(startX + (isLeft ? 4 : -4), startY + (isTop ? 2 : -2))
-      ..lineTo(startX + (isLeft ? 5 : -5), startY + (isTop ? 5 : -5))
-      ..lineTo(startX + (isLeft ? 2 : -2), startY + (isTop ? 4 : -4))
-      ..close();
-    canvas.drawPath(diam, fill);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GothicCornerTalismanPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.isTop != isTop || oldDelegate.isLeft != isLeft;
-}
 
 class _PlayingBarsIndicator extends StatefulWidget {
   final Color color;
