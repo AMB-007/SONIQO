@@ -15,6 +15,7 @@ import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/soniqo_brand_assets.dart';
 import 'duplicates_tool_view.dart';
+import 'last_exits_view.dart';
 import 'performance_log_view.dart';
 import 'playback_log_view.dart';
 
@@ -816,6 +817,24 @@ class _SettingsViewState extends State<SettingsView> {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const PlaybackLogView()),
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(Icons.power_settings_new_rounded, color: theme.accent),
+                      title: Text(
+                        'Last exits',
+                        style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        'Inspect last 20 Android process terminations (ANR, crash, low-memory) & copy',
+                        style: TextStyle(color: theme.textSecondary, fontSize: 12),
+                      ),
+                      trailing: Icon(Icons.chevron_right_rounded, color: theme.textDisabled),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const LastExitsView()),
                         );
                       },
                     ),
