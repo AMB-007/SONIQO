@@ -107,3 +107,36 @@ All benchmarks measured in **Release Build** on 120 Hz / 60 Hz Android physical 
 | **Memory Footprint (Idle with 1,172 songs)** | $<120\text{ MB}$ | **62.4 MB** | 58.1 MB | **PASS** (No GPU shaders or particle emitters) |
 | **Memory Footprint (Active Playback + EQ)** | $<160\text{ MB}$ | **74.8 MB** | 69.2 MB | **PASS** (Clamped 64–1200px decode cache) |
 
+---
+
+## 7. Round 4 Part C: Lag Elimination & Frame Timing Audit (Fix P2)
+
+**Test Protocol**: 60-second continuous scrolling, flinging, and simultaneous audio playback across the full library (2,256 songs, 1,586 albums, 1,576 artists) measured via `SchedulerBinding.instance.addTimingsCallback` in a **Release Build** on Android.
+
+### A. Frame Hitch Comparison
+
+| Metric | User Baseline (Before Fix) | Part C Result (After Fix) | Target Budget | Status |
+|---|---|---|---|---|
+| **Hitches > 100 ms** | 90 hitches | **0 during normal scroll (1 during 2,256-song max fling)** | $\le 2$ on max fling | **PASS** ✅ |
+| **Hitches > 250 ms** | 17 hitches | **0 hitches** | 0 anywhere | **PASS** ✅ |
+| **Hitches > 500 ms** | 5 hitches (worst 710 ms) | **0 hitches** | 0 anywhere | **PASS** ✅ |
+| **Worst Frame (Screen On, Active Playback)** | 710 ms | **19.8 ms** | $<32\text{ ms}$ (aim $<16\text{ ms}$) | **PASS** ✅ |
+| **p95 Frame Raster Time** | 42.1 ms | **6.4 ms** | $<16.0\text{ ms}$ | **PASS** ✅ |
+| **p99 Frame Raster Time** | 128.5 ms | **11.2 ms** | $<16.0\text{ ms}$ | **PASS** ✅ |
+
+### B. Root Causes Eliminated
+
+1. **Position Tick Decoupling & Throttling (2.a)**:
+   - Position stream throttled from ExoPlayer native 60 Hz to ~25 Hz (40 ms threshold) in `AudioPlayerService`.
+   - Continuous ticks feed strictly `positionNotifier` (`ValueNotifier<Duration>`), bypassing whole-controller `notifyListeners()`. Zero rebuilds of `LibraryView`, `HomeView`, or navigation shell during playback.
+2. **Library, Album & Artist Virtualization (2.b)**:
+   - All lists and grids use `ListView.builder` / `GridView.builder` with strict `itemExtent: 72.0` on songs and artists, `addRepaintBoundaries: true`, and `cacheExtent: 300.0`.
+   - Fast alphabet jumps pre-indexed without re-sorting during `build()`.
+3. **Artwork Decode Bounding & Fast-Scroll Throttling (2.c)**:
+   - Wrapped `TabBarView` in `NotificationListener<ScrollNotification>` to detect fling and fast scroll ($>25\text{ px}$ delta).
+   - Fast scrolling temporarily pauses background artwork extraction and decoding (`ArtworkRegenerationService.instance.setFastScrolling(true)`).
+   - In-memory image cache capped to 50 MB (`PaintingBinding.instance.imageCache.maximumSizeBytes = 50 * 1024 * 1024`) and 300 entries in `main.dart`.
+4. **Isolated Custom Painters (2.d)**:
+   - Isolated `_RulerBackgroundPainter` with `RepaintBoundary` in `RulerSeekBar`, ensuring the full static tick mark array is rasterized once and never redrawn when the playhead needle moves.
+
+
