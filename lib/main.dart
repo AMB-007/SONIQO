@@ -9,6 +9,7 @@ import 'app.dart';
 import 'services/artwork_cache_service.dart';
 import 'services/local_database_service.dart';
 import 'services/playback_diagnostics_service.dart';
+import 'services/process_lifecycle_service.dart';
 import 'services/soniqo_audio_handler.dart';
 import 'theme/theme_manager.dart';
 
@@ -29,6 +30,7 @@ Future<void> main() async {
   await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     unawaited(PlaybackDiagnosticsService.instance.initAuditLog().catchError((_) {}));
+    unawaited(ProcessLifecycleService.instance.initLifecycleDiagnostics().catchError((_) {}));
 
     // Global Flutter framework error handling
     FlutterError.onError = (FlutterErrorDetails details) {
