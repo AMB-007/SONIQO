@@ -116,13 +116,15 @@ class _RulerSeekBarState extends State<RulerSeekBar> {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      // Cached Background Ticks & Baseline
-                      CustomPaint(
-                        size: Size(trackWidth, rulerHeight),
-                        painter: _RulerBackgroundPainter(
-                          durationSeconds: widget.duration.inSeconds,
-                          tickColor: theme.textTertiary,
-                          hairlineColor: theme.border,
+                      // Cached Background Ticks & Baseline isolated in discrete repaint boundary
+                      RepaintBoundary(
+                        child: CustomPaint(
+                          size: Size(trackWidth, rulerHeight),
+                          painter: _RulerBackgroundPainter(
+                            durationSeconds: widget.duration.inSeconds,
+                            tickColor: theme.textTertiary,
+                            hairlineColor: theme.border,
+                          ),
                         ),
                       ),
                       // RepaintBoundary for elapsed baseline and playhead needle
