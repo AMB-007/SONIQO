@@ -483,35 +483,22 @@ class _EqualizerViewState extends State<EqualizerView> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+                child: Row(
                   children: [
-                    Text(
-                      'EQUALIZER ENGINE',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppTypography.monoFont,
-                        color: theme.textPrimary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      color: _eq.isEnabled ? theme.accent : theme.textDisabled,
                     ),
-                    const SizedBox(height: 1),
+                    const SizedBox(width: 6),
                     Text(
-                      _eq.isEnabled
-                          ? (_eq.isAbComparing ? 'BYPASS MODE (B: FLAT)' : 'DSP ACTIVE (${_eq.bandMode == EqBandMode.five ? 5 : 10}-BAND)')
-                          : 'BYPASSED (DIRECT AUDIO)',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      _eq.isEnabled ? 'On' : 'Off',
                       style: TextStyle(
                         fontFamily: AppTypography.monoFont,
                         color: _eq.isEnabled ? theme.accent : theme.textDisabled,
-                        fontSize: 9.0,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.4,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
                       ),
                     ),
                   ],
@@ -850,7 +837,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                     children: [
                       Flexible(
                         child: Text(
-                          '⟨ ⸸ ARCHIVED FREQUENCIES ⸸ ⟩',
+                          'Presets',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -963,7 +950,7 @@ class _EqualizerViewState extends State<EqualizerView> {
                       child: Row(
                         children: [
                           Text(
-                            '⸸',
+                            '•',
                             style: TextStyle(
                               color: isActive ? theme.accent : theme.textDisabled,
                               fontSize: 11,
