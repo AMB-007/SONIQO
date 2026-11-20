@@ -443,8 +443,9 @@ class LocalDatabaseService {
         ''', [plId]);
 
         final songs = songRows.map(_songFromRow).toList();
-        // Silently remove legacy empty seed playlists if present from older installations
-        if (songs.isEmpty && (plId == 'pl_soniqo_1' || plId == 'pl_soniqo_2')) {
+        // Silently remove legacy empty seed playlists or empty auto-created custom playlists (fix P8)
+        final plName = pl['name']?.toString() ?? '';
+        if (songs.isEmpty && (plId == 'pl_soniqo_1' || plId == 'pl_soniqo_2' || plName.contains('(Custom)'))) {
           await db.delete('playlists', where: 'id = ?', whereArgs: [plId]);
           continue;
         }
