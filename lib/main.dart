@@ -29,6 +29,10 @@ Future<void> _logErrorToLocalFile(String message, [StackTrace? stackTrace]) asyn
 Future<void> main() async {
   await runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    // Enforce 50MB memory ceiling and 300-entry max capacity on Flutter in-memory image cache
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 50 * 1024 * 1024;
+    PaintingBinding.instance.imageCache.maximumSize = 300;
+
     unawaited(PlaybackDiagnosticsService.instance.initAuditLog().catchError((_) {}));
     unawaited(ProcessLifecycleService.instance.initLifecycleDiagnostics().catchError((_) {}));
 
