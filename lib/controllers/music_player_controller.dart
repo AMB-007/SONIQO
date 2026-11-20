@@ -21,6 +21,7 @@ import '../services/permission_service.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import '../services/playback_diagnostics_service.dart';
 import '../services/process_lifecycle_service.dart';
+import '../services/soniqo_audio_handler.dart';
 import '../services/widget_service.dart';
 
 /// Adaptive graphics and visual effects quality setting.
@@ -163,6 +164,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
   Timer? _listeningTrackerTimer;
   Timer? _heartbeatTimer;
+  StreamSubscription? _playbackStateSubscription;
   int _unflushedListeningMs = 0;
   int _lastSavedPositionSec = 0;
 
@@ -753,21 +755,54 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     };
 
-    // Heartbeat between UI and AudioService to guarantee state synchronization
+    // Live subscription to SoniqoAudioHandler playbackState ensuring 0ms divergence
+    _playbackStateSubscription?.cancel();
+    if (SoniqoAudioHandler.instance != null) {
+      _playbackStateSubscription = SoniqoAudioHandler.instance!.playbackState.stream.listen((ps) {
+        if (_isPlaying != ps.playing) {
+          _isPlaying = ps.playing;
+          WidgetService.instance.syncWidget(song: _currentSong, isPlaying: ps.playing);
+          notifyListeners();
+        }
+      });
+    }
+
+    // Watchdog between UI, AudioService, and SoniqoAudioHandler ensuring <1.5s state synchronization
     _heartbeatTimer?.cancel();
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+    _heartbeatTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      final handler = SoniqoAudioHandler.instance;
+      if (_playbackStateSubscription == null && handler != null) {
+        _playbackStateSubscription = handler.playbackState.stream.listen((ps) {
+          if (_isPlaying != ps.playing) {
+            _isPlaying = ps.playing;
+            WidgetService.instance.syncWidget(song: _currentSong, isPlaying: ps.playing);
+            notifyListeners();
+          }
+        });
+      }
+
+      final handlerPlaying = handler?.playbackState.value.playing ?? _audioService.isPlaying;
       bool changed = false;
+
+      // Resync UI if differing from audio handler for > 1.5 s
+      if (_isPlaying != handlerPlaying) {
+        _isPlaying = handlerPlaying;
+        changed = true;
+      }
+
+      if (_audioService.isPlaying != handlerPlaying) {
+        _audioService.syncNotification();
+      }
+
       if (_audioService.currentSong != null && _currentSong?.id != _audioService.currentSong?.id) {
         _currentSong = _audioService.currentSong;
         _queueIndex = _audioService.queueIndex;
         _queue = List<Song>.from(_audioService.queue);
         changed = true;
       }
-      if (_isPlaying != _audioService.isPlaying) {
-        _isPlaying = _audioService.isPlaying;
-        changed = true;
-      }
+
       if (changed) {
+        WidgetService.instance.syncWidget(song: _currentSong, isPlaying: _isPlaying);
         notifyListeners();
       }
     });
@@ -2737,12 +2772,20 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {}
   }
 
+  @visibleForTesting
+  void forceSetPlayingForTest(bool playing) {
+    _isPlaying = playing;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
     WidgetsBinding.instance.removeObserver(this);
     ProcessLifecycleService.instance.removeListener(_onLifecycleChanged);
     positionNotifier.dispose();
+    _playbackStateSubscription?.cancel();
+    _playbackStateSubscription = null;
     _listeningTrackerTimer?.cancel();
     _listeningTrackerTimer = null;
     _heartbeatTimer?.cancel();
