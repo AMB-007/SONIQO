@@ -43,7 +43,18 @@ class _QueuedCommand {
 /// Handles background playback, lock-screen controls, headphone unplugging, audio focus,
 /// seamless queue navigation, and hardware equalizer synchronization.
 class AudioPlayerService {
+  static AudioPlayerService? _instance;
   static int _instanceCount = 0;
+
+  static AudioPlayerService get instance => _instance ??= AudioPlayerService._internal();
+
+  factory AudioPlayerService({bool forceNew = false}) {
+    if (forceNew || Platform.environment.containsKey('FLUTTER_TEST')) {
+      return AudioPlayerService._internal();
+    }
+    return instance;
+  }
+
   final AudioPlayer _player = AudioPlayer();
 
   PlayerEngineState _engineState = PlayerEngineState.idle;
@@ -102,7 +113,7 @@ class AudioPlayerService {
   void Function()? onToggleFavorite;
   bool Function(String songId)? isFavoriteChecker;
 
-  AudioPlayerService() {
+  AudioPlayerService._internal() {
     assert(() {
       _instanceCount++;
       if (!Platform.environment.containsKey('FLUTTER_TEST') && _instanceCount > 1) {
@@ -363,7 +374,7 @@ class AudioPlayerService {
 
   SoniqoAudioHandler? _getAudioHandler() {
     final handler = SoniqoAudioHandler.instance;
-    if (handler != null && handler.onPlay == null) {
+    if (handler != null) {
       handler.onPlay = ({String caller = 'notification'}) => resume(caller: caller);
       handler.onPause = ({String caller = 'notification'}) => pause(caller: caller);
       handler.onStop = ({String caller = 'notification'}) => stop(caller: caller);
@@ -1139,8 +1150,14 @@ class AudioPlayerService {
         final file = File(filePath);
         if (file.existsSync()) {
           return AudioSource.uri(file.uri, tag: _buildMediaItem(song));
-        } else if (song.isDemo) {
-          return await _resolveDemoAssetFallback(song);
+        } else {
+          // If file does not exist, retry once after 500ms in case SD card is mounting
+          await Future.delayed(const Duration(milliseconds: 500));
+          if (file.existsSync()) {
+            return AudioSource.uri(file.uri, tag: _buildMediaItem(song));
+          } else if (song.isDemo) {
+            return await _resolveDemoAssetFallback(song);
+          }
         }
       }
     } else if (song.isDemo || kDebugMode) {
@@ -1843,6 +1860,7 @@ class AudioPlayerService {
     if (_instanceCount > 0) {
       _instanceCount--;
     }
+    _instance = null;
     _watchdogTimer?.cancel();
     unawaited(PowerManagementService.releaseWakeLock());
     _stateSub?.cancel();
@@ -1852,5 +1870,11 @@ class AudioPlayerService {
     _sessionIdSub?.cancel();
     _currentIndexSub?.cancel();
     _player.dispose().catchError((_) {});
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _instance = null;
+    _instanceCount = 0;
   }
 }
