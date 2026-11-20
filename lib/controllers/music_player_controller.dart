@@ -20,6 +20,7 @@ import '../services/music_import_service.dart';
 import '../services/permission_service.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import '../services/playback_diagnostics_service.dart';
+import '../services/process_lifecycle_service.dart';
 import '../services/widget_service.dart';
 
 /// Adaptive graphics and visual effects quality setting.
@@ -229,12 +230,29 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     }
     ArtworkRegenerationService.instance.onSongArtworkUpdated = updateSongArtwork;
     WidgetsBinding.instance.addObserver(this);
+    ProcessLifecycleService.instance.addListener(_onLifecycleChanged);
     _startListeningTracker();
     _initAudioListeners();
-    _initLocalDatabase();
     _initPermissions();
     _initAdaptiveQualityMonitor();
-    initBackendSync();
+
+    // In production, defer heavy database parsing and queue restoration to after the first frame
+    // so the initial interactive UI renders immediately within the 1.5s cold start budget.
+    // In Flutter test environment, initialize immediately so unit tests do not hang waiting for a frame.
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      _initLocalDatabase();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _initLocalDatabase();
+      });
+    }
+  }
+
+  void _onLifecycleChanged() {
+    if (ProcessLifecycleService.instance.isSafeMode) {
+      ArtworkRegenerationService.instance.setPaused(true);
+    }
+    notifyListeners();
   }
 
   @visibleForTesting
@@ -399,8 +417,17 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
       if (!_autoResume) return;
 
-      // Do not overwrite if playback has already been actively engaged
-      if (_isPlaying) return;
+      // Do not overwrite if playback has already been actively engaged or if background service is actively playing
+      if (_isPlaying || _audioService.isPlaying) {
+        _isPlaying = _audioService.isPlaying;
+        _currentSong = _audioService.currentSong;
+        _queue = List<Song>.from(_audioService.queue);
+        _queueIndex = _audioService.queueIndex;
+        _currentPosition = _audioService.position;
+        _currentDuration = _audioService.duration;
+        notifyListeners();
+        return;
+      }
 
       final saved = await _localDb.loadPlaybackState();
       if (saved == null || saved.queueTrackIds.isEmpty) return;
@@ -411,11 +438,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       for (final id in saved.queueTrackIds) {
         final s = songMap[id];
         if (s != null) {
-          // If song has a file path and is not demo, verify file still exists
+          // If song has a file path and is not demo, verify file still exists.
+          // SD card resilience: if the file is on external storage (/storage/ or /sdcard/),
+          // do not discard it on startup in case the SD card is temporarily unmounted or slow.
           if (s.filePath != null && s.filePath!.isNotEmpty && !s.isDemo) {
             try {
-              if (!File(s.filePath!).existsSync()) {
-                continue; // Skip moved or deleted file safely
+              final isExternal = s.filePath!.contains('/storage/') || s.filePath!.contains('/sdcard');
+              if (!isExternal && !File(s.filePath!).existsSync()) {
+                continue; // Skip permanently deleted internal file safely
               }
             } catch (_) {}
           }
@@ -431,7 +461,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         if (s != null) {
           if (s.filePath != null && s.filePath!.isNotEmpty && !s.isDemo) {
             try {
-              if (!File(s.filePath!).existsSync()) continue;
+              final isExternal = s.filePath!.contains('/storage/') || s.filePath!.contains('/sdcard');
+              if (!isExternal && !File(s.filePath!).existsSync()) continue;
             } catch (_) {}
           }
           restoredOriginalQueue.add(s);
@@ -512,7 +543,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           : (savedPos < Duration.zero ? Duration.zero : savedPos);
 
       // Final re-check: if playback started while async query was running, do not clobber
-      if (_isPlaying) return;
+      if (_isPlaying || _audioService.isPlaying) return;
 
       _queue = restoredQueue;
       _queueIndex = targetIdx;
@@ -587,17 +618,52 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       await _restorePlaybackState();
 
       // Verify persistent artwork and lazily regenerate missing covers
-      unawaited(ArtworkRegenerationService.instance.startColdStartVerification(
-        allSongs: List<Song>.from(_songs),
-        currentSong: _currentSong,
-        queue: List<Song>.from(_queue),
-        continueListening: List<Song>.from(_recentlyPlayed),
-      ));
+      // Only proceed with background extraction if not in safe mode
+      if (!ProcessLifecycleService.instance.isSafeMode) {
+        unawaited(ArtworkRegenerationService.instance.startColdStartVerification(
+          allSongs: List<Song>.from(_songs),
+          currentSong: _currentSong,
+          queue: List<Song>.from(_queue),
+          continueListening: List<Song>.from(_recentlyPlayed),
+        ));
+      }
 
       notifyListeners();
     } catch (e) {
       debugPrint('[Controller] Local DB init note: $e');
     }
+  }
+
+  // Safe Start Mode management
+  bool get isSafeMode => ProcessLifecycleService.instance.isSafeMode;
+  String? get safeModeReason => ProcessLifecycleService.instance.safeModeReason;
+
+  void dismissSafeMode() {
+    ProcessLifecycleService.instance.dismissSafeMode();
+    notifyListeners();
+  }
+
+  Future<void> resetQueueAndState() async {
+    await _audioService.stop(caller: 'safe_mode_reset');
+    _queue.clear();
+    _currentSong = null;
+    _queueIndex = -1;
+    await _localDb.clearPlaybackState();
+    dismissSafeMode();
+    notifyListeners();
+  }
+
+  Future<void> resetDatabaseCorrupted() async {
+    await _audioService.stop(caller: 'safe_mode_db_reset');
+    _songs.clear();
+    _queue.clear();
+    _currentSong = null;
+    _queueIndex = -1;
+    await _localDb.clearSongs();
+    await _localDb.clearPlaybackState();
+    await ArtworkCacheService.clearThumbnails();
+    dismissSafeMode();
+    notifyListeners();
   }
 
   void _initAudioListeners() {
@@ -2673,6 +2739,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     _isDisposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    ProcessLifecycleService.instance.removeListener(_onLifecycleChanged);
     positionNotifier.dispose();
     _listeningTrackerTimer?.cancel();
     _listeningTrackerTimer = null;
