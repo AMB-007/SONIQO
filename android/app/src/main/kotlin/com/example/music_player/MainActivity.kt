@@ -1,5 +1,7 @@
 package com.example.music_player
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +11,13 @@ import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
 import android.media.audiofx.EnvironmentalReverb
 import android.media.audiofx.AudioEffect
+import java.io.File
+import java.io.FileWriter
+import java.io.PrintWriter
+import java.io.StringWriter
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import android.os.Build
 import android.os.Bundle
@@ -31,7 +40,24 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setupNativeCrashHandler()
         createNotificationChannel()
+    }
+
+    private fun setupNativeCrashHandler() {
+        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                val crashFile = File(filesDir, "soniqo_native_crash.log")
+                val sw = StringWriter()
+                val pw = PrintWriter(sw)
+                throwable.printStackTrace(pw)
+                val time = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.US).format(Date())
+                val logEntry = "[$time] [Native/JVM Crash] Thread: ${thread.name}\n${sw}\n----------------------------------------\n"
+                FileWriter(crashFile, true).use { it.write(logEntry) }
+            } catch (_: Exception) {}
+            defaultHandler?.uncaughtException(thread, throwable)
+        }
     }
 
     private fun createNotificationChannel() {
@@ -59,7 +85,7 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    override fun provideFlutterEngine(context: Context): FlutterEngine {
+    override fun provideFlutterEngine(context: Context): FlutterEngine? {
         return AudioServicePlugin.getFlutterEngine(context)
     }
 
@@ -292,6 +318,69 @@ class MainActivity : AudioServiceActivity() {
                         result.success(powerManager.isIgnoringBatteryOptimizations(packageName))
                     } else {
                         result.success(true)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        val DIAGNOSTICS_CHANNEL = "com.soniqo.diagnostics"
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DIAGNOSTICS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getHistoricalExitReasons" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        try {
+                            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                            val reasons = am.getHistoricalProcessExitReasons(packageName, 0, 20)
+                            val list = mutableListOf<Map<String, Any?>>()
+                            for (record in reasons) {
+                                val reasonStr = when (record.reason) {
+                                    ApplicationExitInfo.REASON_ANR -> "ANR"
+                                    ApplicationExitInfo.REASON_CRASH -> "CRASH"
+                                    ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
+                                    ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
+                                    ApplicationExitInfo.REASON_USER_REQUESTED -> "USER_REQUESTED"
+                                    ApplicationExitInfo.REASON_USER_STOPPED -> "USER_STOPPED"
+                                    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE_USAGE"
+                                    ApplicationExitInfo.REASON_EXIT_SELF -> "EXIT_SELF"
+                                    ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
+                                    ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "INITIALIZATION_FAILURE"
+                                    ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "PERMISSION_CHANGE"
+                                    ApplicationExitInfo.REASON_OTHER -> "OTHER"
+                                    else -> "UNKNOWN (${record.reason})"
+                                }
+                                list.add(mapOf(
+                                    "reason" to reasonStr,
+                                    "reasonCode" to record.reason,
+                                    "timestamp" to record.timestamp,
+                                    "description" to (record.description ?: ""),
+                                    "importance" to record.importance,
+                                    "status" to record.status,
+                                    "pss" to record.pss,
+                                    "rss" to record.rss,
+                                    "processName" to (record.processName ?: "")
+                                ))
+                            }
+                            result.success(list)
+                        } catch (e: Exception) {
+                            result.error("DIAGNOSTICS_ERROR", e.message, null)
+                        }
+                    } else {
+                        result.success(emptyList<Map<String, Any?>>())
+                    }
+                }
+                "getNativeCrashLog" -> {
+                    try {
+                        val crashFile = File(filesDir, "soniqo_native_crash.log")
+                        if (crashFile.exists()) {
+                            val content = crashFile.readText()
+                            crashFile.delete()
+                            result.success(content)
+                        } else {
+                            result.success(null)
+                        }
+                    } catch (e: Exception) {
+                        result.success(null)
                     }
                 }
                 else -> result.notImplemented()
