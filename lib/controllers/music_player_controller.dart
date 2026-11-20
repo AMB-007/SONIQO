@@ -13,6 +13,7 @@ import '../services/api_client.dart';
 import '../services/audio_metadata_editor_service.dart';
 import '../services/audio_player_service.dart';
 import '../services/artwork_cache_service.dart';
+import '../services/artwork_regeneration_service.dart';
 import '../services/equalizer_service.dart';
 import '../services/local_database_service.dart';
 import '../services/music_import_service.dart';
@@ -226,6 +227,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       _queue = List<Song>.from(_songs);
       _audioService.setQueue(_queue, initialIndex: 0);
     }
+    ArtworkRegenerationService.instance.onSongArtworkUpdated = updateSongArtwork;
     WidgetsBinding.instance.addObserver(this);
     _startListeningTracker();
     _initAudioListeners();
@@ -255,8 +257,11 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached ||
         state == AppLifecycleState.hidden) {
+      ArtworkRegenerationService.instance.setPaused(true);
       _flushListeningTime();
       savePlaybackStateImmediate();
+    } else if (state == AppLifecycleState.resumed) {
+      ArtworkRegenerationService.instance.setPaused(false);
     }
   }
 
@@ -580,6 +585,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
 
       // Restore persistent queue, track, and position on cold start
       await _restorePlaybackState();
+
+      // Verify persistent artwork and lazily regenerate missing covers
+      unawaited(ArtworkRegenerationService.instance.startColdStartVerification(
+        allSongs: List<Song>.from(_songs),
+        currentSong: _currentSong,
+        queue: List<Song>.from(_queue),
+        continueListening: List<Song>.from(_recentlyPlayed),
+      ));
 
       notifyListeners();
     } catch (e) {
@@ -2134,6 +2147,57 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       } else {
         _apiClient.addFavorite(song.dbId!).catchError((_) => false);
       }
+    }
+  }
+
+  // =========================================================================
+  // ARTWORK UPDATE & FAST SCROLL
+  // =========================================================================
+
+  bool _isFastScrolling = false;
+  bool get isFastScrolling => _isFastScrolling;
+
+  void setFastScrolling(bool isFast) {
+    if (_isFastScrolling == isFast) return;
+    _isFastScrolling = isFast;
+    ArtworkRegenerationService.instance.setPaused(isFast);
+  }
+
+  void updateSongArtwork(String songId, String artworkPath) {
+    bool changed = false;
+
+    // 1. Update in master _songs
+    final idx = _songs.indexWhere((s) => s.id == songId);
+    if (idx != -1) {
+      _songs[idx] = _songs[idx].copyWith(artworkPath: artworkPath);
+      changed = true;
+    }
+
+    // 2. Update in current queue
+    for (int i = 0; i < _queue.length; i++) {
+      if (_queue[i].id == songId) {
+        _queue[i] = _queue[i].copyWith(artworkPath: artworkPath);
+        changed = true;
+      }
+    }
+
+    // 3. Update in recently played
+    for (int i = 0; i < _recentlyPlayed.length; i++) {
+      if (_recentlyPlayed[i].id == songId) {
+        _recentlyPlayed[i] = _recentlyPlayed[i].copyWith(artworkPath: artworkPath);
+        changed = true;
+      }
+    }
+
+    // 4. Update in active song and refresh notification MediaItem
+    if (_currentSong?.id == songId) {
+      _currentSong = _currentSong!.copyWith(artworkPath: artworkPath);
+      _audioService.refreshCurrentMediaItemArtwork(artworkPath);
+      changed = true;
+    }
+
+    if (changed) {
+      notifyListeners();
     }
   }
 
