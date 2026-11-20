@@ -593,9 +593,15 @@ class AudioPlayerService {
       onError?.call('Playback error occurred. Advancing to next track.');
     });
 
+    DateTime lastPositionEmit = DateTime.fromMillisecondsSinceEpoch(0);
     _positionSub = _player.positionStream.listen((pos) {
       _position = pos;
-      onPositionChanged?.call(pos);
+      final now = DateTime.now();
+      // Throttle continuous playback ticks to ~25 Hz (40ms) to eliminate redundant UI wakeups
+      if (now.difference(lastPositionEmit).inMilliseconds >= 40) {
+        lastPositionEmit = now;
+        onPositionChanged?.call(pos);
+      }
 
       // Experimental volume crossfade transition as track approaches completion
       if (_crossfadeSeconds > 0 && _duration > Duration(seconds: _crossfadeSeconds * 2)) {
