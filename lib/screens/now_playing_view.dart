@@ -13,7 +13,6 @@ import '../widgets/premium_components.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_actions_bottom_sheet.dart';
 import '../widgets/themed_progress_slider.dart';
-import 'equalizer_view.dart';
 
 /// Full-screen luxury Monochrome Now Playing experience with dynamic ambient color,
 /// motion system, morphing play/pause, swipe gestures, queue management, and sleep timer.
@@ -642,9 +641,8 @@ class _NowPlayingViewState extends State<NowPlayingView> with TickerProviderStat
                       InkWell(
                         onTap: () {
                           _safeHaptic();
-                          Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const EqualizerView()),
-                          );
+                          Navigator.of(context).pop();
+                          controller.setNavIndex(3);
                         },
                         borderRadius: BorderRadius.zero,
                         child: Container(
