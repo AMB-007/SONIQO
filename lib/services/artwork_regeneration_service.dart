@@ -96,6 +96,20 @@ List<ArtworkExtractionResult> _extractArtworkBatchIsolateWorker(_ArtworkBatchInp
         continue;
       }
 
+      // Check if valid extracted artwork already exists on disk (verified inside isolate off UI thread)
+      if (task.existingArtworkPath != null && task.existingArtworkPath!.isNotEmpty) {
+        final existingFile = File(task.existingArtworkPath!);
+        if (existingFile.existsSync() && existingFile.lengthSync() > 0) {
+          results.add(ArtworkExtractionResult(
+            songId: task.songId,
+            artworkPath: task.existingArtworkPath!,
+            success: true,
+            sizeBytes: existingFile.lengthSync(),
+          ));
+          continue;
+        }
+      }
+
       Uint8List? rawBytes;
       try {
         final metadata = readMetadata(file, getImage: true);
@@ -345,8 +359,8 @@ class ArtworkRegenerationService {
       return false;
     }
 
-    // Check if valid file already exists on disk
-    if (!ignoreCache && song.artworkPath != null && song.artworkPath!.isNotEmpty) {
+    // Check if valid file already exists on disk (immediate check on main thread for high-priority items)
+    if (isHighPriority && !ignoreCache && song.artworkPath != null && song.artworkPath!.isNotEmpty) {
       final f = File(song.artworkPath!);
       if (f.existsSync() && f.lengthSync() > 0) {
         _completedCount++;
