@@ -62,6 +62,7 @@ class AudioPlayerService {
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   double _volume = 1.0;
+  double _lastAppliedVolume = 1.0;
   String? _lastError;
   int _currentPlayRequestId = 0;
 
@@ -81,7 +82,7 @@ class AudioPlayerService {
 
   final List<_QueuedCommand> _commandQueue = [];
   bool _isProcessingCommand = false;
-  _QueuedCommand? _activeCommand;
+  Completer<void>? _activeSkipCompleter;
   Timer? _watchdogTimer;
   int _idleAnomalySeconds = 0;
   int _stalledPlayingSeconds = 0;
@@ -310,7 +311,6 @@ class AudioPlayerService {
     if (_isProcessingCommand || _commandQueue.isEmpty) return;
     _isProcessingCommand = true;
     final cmd = _commandQueue.removeAt(0);
-    _activeCommand = cmd;
     final sw = Stopwatch()..start();
 
     try {
@@ -357,7 +357,6 @@ class AudioPlayerService {
       _lastError = e.toString();
       _recoverFromCommandFailure(cmd.name);
     } finally {
-      _activeCommand = null;
       _isProcessingCommand = false;
       if (_commandQueue.isNotEmpty) {
         scheduleMicrotask(_processNextCommand);
@@ -610,14 +609,17 @@ class AudioPlayerService {
       }
 
       // Experimental volume crossfade transition as track approaches completion
+      double targetVolume = _volume;
       if (_crossfadeSeconds > 0 && _duration > Duration(seconds: _crossfadeSeconds * 2)) {
         final remaining = _duration - pos;
         if (remaining <= Duration(seconds: _crossfadeSeconds) && remaining > Duration.zero) {
           final factor = remaining.inMilliseconds / (_crossfadeSeconds * 1000);
-          _player.setVolume((_volume * factor).clamp(0.0, 1.0)).catchError((_) {});
-        } else {
-          _player.setVolume(_volume).catchError((_) {});
+          targetVolume = (_volume * factor).clamp(0.0, 1.0);
         }
+      }
+      if ((targetVolume - _lastAppliedVolume).abs() > 0.02) {
+        _lastAppliedVolume = targetVolume;
+        _player.setVolume(targetVolume).catchError((_) {});
       }
     }, onError: (err) {
       debugPrint('[AudioPlayerService] Position error: $err');
@@ -1047,9 +1049,6 @@ class AudioPlayerService {
       return true;
     } catch (e) {
       sw.stop();
-      _engineState = PlayerEngineState.error;
-      onEngineStateChanged?.call(_engineState);
-
       if (requestId != _currentPlayRequestId) {
         PlaybackDiagnosticsService.instance.recordCommand(
           command: autoPlay ? 'play' : 'prepare',
@@ -1075,6 +1074,9 @@ class AudioPlayerService {
         );
         return false;
       }
+
+      _engineState = PlayerEngineState.error;
+      onEngineStateChanged?.call(_engineState);
 
       // Headless unit test shim
       if (Platform.environment.containsKey('FLUTTER_TEST') && e is MissingPluginException) {
@@ -1270,48 +1272,80 @@ class AudioPlayerService {
     );
   }
 
+  Future<void> _resumeInternal({String caller = 'unknown'}) async {
+    final focusGranted = await _ensureAudioSessionActive(caller: caller);
+    if (!focusGranted) {
+      onFocusDenied?.call();
+    }
+
+    if (_player.processingState == ProcessingState.idle && currentSong != null) {
+      await playSong(currentSong!, queueContext: _queue, caller: caller);
+      return;
+    }
+
+    // If track reached completion or position reached duration, seek to 0 before replay
+    if ((_player.processingState == ProcessingState.completed ||
+        (_duration > Duration.zero && _position >= _duration)) && currentSong != null) {
+      await _seekInternal(Duration.zero, caller: '$caller.completed_replay');
+    }
+
+    if (currentSong != null) {
+      _syncNotificationMediaItem(currentSong!);
+    }
+
+    try {
+      _lastAppliedVolume = _volume;
+      await _player.setVolume(_volume).catchError((_) {});
+      await _player.play();
+    } catch (e) {
+      if (!Platform.environment.containsKey('FLUTTER_TEST') || e is! MissingPluginException) {
+        rethrow;
+      }
+    }
+    _isPlaying = true;
+    _engineState = PlayerEngineState.playing;
+    onStateChanged?.call(true);
+    onEngineStateChanged?.call(_engineState);
+    _syncNotificationState();
+
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'resume',
+      caller: caller,
+      executionTimeMs: 0,
+      status: 'success',
+      trackId: currentSong?.id,
+      trackTitle: currentSong?.title,
+    );
+  }
+
   Future<void> resume({String caller = 'unknown'}) async {
     await _queueCommand(
       name: 'resume',
       caller: caller,
-      action: () async {
-        final focusGranted = await _ensureAudioSessionActive(caller: caller);
-        if (!focusGranted) {
-          onFocusDenied?.call();
-        }
+      action: () => _resumeInternal(caller: caller),
+    );
+  }
 
-        if (_player.processingState == ProcessingState.idle && currentSong != null) {
-          await playSong(currentSong!, queueContext: _queue, caller: caller);
-          return;
-        }
-
-        if (currentSong != null) {
-          _syncNotificationMediaItem(currentSong!);
-        }
-
-        try {
-          await _player.setVolume(_volume).catchError((_) {});
-          await _player.play();
-        } catch (e) {
-          if (!Platform.environment.containsKey('FLUTTER_TEST') || e is! MissingPluginException) {
-            rethrow;
-          }
-        }
-        _isPlaying = true;
-        _engineState = PlayerEngineState.playing;
-        onStateChanged?.call(true);
-        onEngineStateChanged?.call(_engineState);
-        _syncNotificationState();
-
-        PlaybackDiagnosticsService.instance.recordCommand(
-          command: 'resume',
-          caller: caller,
-          executionTimeMs: 0,
-          status: 'success',
-          trackId: currentSong?.id,
-          trackTitle: currentSong?.title,
-        );
-      },
+  Future<void> _stopInternal({String caller = 'unknown'}) async {
+    try {
+      await _player.stop();
+    } catch (e) {
+      if (!Platform.environment.containsKey('FLUTTER_TEST') || e is! MissingPluginException) {
+        rethrow;
+      }
+    }
+    _isPlaying = false;
+    _position = Duration.zero;
+    _engineState = PlayerEngineState.idle;
+    onStateChanged?.call(false);
+    onEngineStateChanged?.call(_engineState);
+    onPositionChanged?.call(Duration.zero);
+    _syncNotificationState();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'stop',
+      caller: caller,
+      executionTimeMs: 0,
+      status: 'success',
     );
   }
 
@@ -1319,28 +1353,30 @@ class AudioPlayerService {
     await _queueCommand(
       name: 'stop',
       caller: caller,
-      action: () async {
-        try {
-          await _player.stop();
-        } catch (e) {
-          if (!Platform.environment.containsKey('FLUTTER_TEST') || e is! MissingPluginException) {
-            rethrow;
-          }
-        }
-        _isPlaying = false;
-        _position = Duration.zero;
-        _engineState = PlayerEngineState.idle;
-        onStateChanged?.call(false);
-        onEngineStateChanged?.call(_engineState);
-        onPositionChanged?.call(Duration.zero);
-        _syncNotificationState();
-        PlaybackDiagnosticsService.instance.recordCommand(
-          command: 'stop',
-          caller: caller,
-          executionTimeMs: 0,
-          status: 'success',
-        );
-      },
+      action: () => _stopInternal(caller: caller),
+    );
+  }
+
+  Future<void> _seekInternal(Duration position, {String caller = 'unknown'}) async {
+    final safeTarget = position < Duration.zero
+        ? Duration.zero
+        : (_duration > Duration.zero && position > _duration ? _duration : position);
+    try {
+      await _player.seek(safeTarget);
+    } catch (e) {
+      if (!Platform.environment.containsKey('FLUTTER_TEST') || e is! MissingPluginException) {
+        rethrow;
+      }
+    }
+    _position = safeTarget;
+    onPositionChanged?.call(safeTarget);
+    _syncNotificationState();
+    PlaybackDiagnosticsService.instance.recordCommand(
+      command: 'seek',
+      caller: caller,
+      executionTimeMs: 0,
+      status: 'success',
+      details: 'target=${safeTarget.inMilliseconds}ms',
     );
   }
 
@@ -1348,33 +1384,13 @@ class AudioPlayerService {
     await _queueCommand(
       name: 'seek',
       caller: caller,
-      action: () async {
-        final safeTarget = position < Duration.zero
-            ? Duration.zero
-            : (_duration > Duration.zero && position > _duration ? _duration : position);
-        try {
-          await _player.seek(safeTarget);
-        } catch (e) {
-          if (!Platform.environment.containsKey('FLUTTER_TEST') || e is! MissingPluginException) {
-            rethrow;
-          }
-        }
-        _position = safeTarget;
-        onPositionChanged?.call(safeTarget);
-        _syncNotificationState();
-        PlaybackDiagnosticsService.instance.recordCommand(
-          command: 'seek',
-          caller: caller,
-          executionTimeMs: 0,
-          status: 'success',
-          details: 'target=${safeTarget.inMilliseconds}ms',
-        );
-      },
+      action: () => _seekInternal(position, caller: caller),
     );
   }
 
   Future<void> setVolume(double volume) async {
     _volume = volume.clamp(0.0, 1.0);
+    _lastAppliedVolume = _volume;
     try {
       await _player.setVolume(_volume);
     } catch (e) {
@@ -1617,10 +1633,9 @@ class AudioPlayerService {
   }
 
   Future<void> _enqueueOrCoalesceSkip({required String caller}) async {
-    // If a skip command is actively executing or queued, wait for it rather than double-skipping
-    if (_activeCommand != null &&
-        (_activeCommand!.name == 'skipToNext' || _activeCommand!.name == 'skipToPrevious')) {
-      await _activeCommand!.completer.future;
+    // If a skip command is actively executing, wait for it to complete to debounce multi-taps
+    if (_activeSkipCompleter != null) {
+      await _activeSkipCompleter!.future;
       return;
     }
     for (final cmd in _commandQueue) {
@@ -1630,86 +1645,96 @@ class AudioPlayerService {
       }
     }
 
+    final completer = Completer<void>();
+    _activeSkipCompleter = completer;
+
     final isNext = _pendingSkipOffset >= 0;
-    await _queueCommand(
-      name: isNext ? 'skipToNext' : 'skipToPrevious',
-      caller: caller,
-      action: () async {
-        if (_queue.isEmpty) {
-          _pendingSkipOffset = 0;
-          return;
-        }
-
-        final offset = _pendingSkipOffset.clamp(-1, 1);
-        _pendingSkipOffset = 0;
-
-        if (offset == 0) return;
-
-        // Small queues with 1 song
-        if (_queue.length == 1) {
-          if (_repeatMode == PlaybackRepeatMode.all || _repeatMode == PlaybackRepeatMode.one) {
-            await seek(Duration.zero, caller: caller);
-            await resume(caller: caller);
-          } else {
-            await stop(caller: caller);
-          }
-          return;
-        }
-
-        if (_repeatMode == PlaybackRepeatMode.one && currentSong != null && offset > 0) {
-          PlaybackDiagnosticsService.instance.recordCommand(
-            command: 'coalescedSkip',
-            caller: caller,
-            executionTimeMs: 0,
-            status: 'repeat_one_restart',
-            trackId: currentSong?.id,
-            trackTitle: currentSong?.title,
-          );
-          await seek(Duration.zero, caller: caller);
-          await resume(caller: caller);
-          return;
-        }
-
-        int targetIndex = _queueIndex + offset;
-
-        if (targetIndex >= _queue.length) {
-          if (_repeatMode == PlaybackRepeatMode.all) {
-            targetIndex = targetIndex % _queue.length;
-          } else {
-            // At end of queue with repeat off: stop cleanly
-            await stop(caller: caller);
+    try {
+      await _queueCommand(
+        name: isNext ? 'skipToNext' : 'skipToPrevious',
+        caller: caller,
+        action: () async {
+          if (_queue.isEmpty) {
+            _pendingSkipOffset = 0;
             return;
           }
-        } else if (targetIndex < 0) {
-          if (_repeatMode == PlaybackRepeatMode.all) {
-            targetIndex = ((targetIndex % _queue.length) + _queue.length) % _queue.length;
-          } else {
-            targetIndex = 0;
-          }
-        }
 
-        if (_shuffleSession != null) {
-          if (offset > 0) {
-            for (int k = 0; k < offset; k++) {
-              _shuffleSession!.advanceToNext(loop: _repeatMode == PlaybackRepeatMode.all);
-            }
-          } else if (offset < 0) {
-            for (int k = 0; k < -offset; k++) {
-              _shuffleSession!.popPrevious();
-            }
-          }
-        } else if (offset < 0 && _playbackHistory.length > 1) {
-          _playbackHistory.removeLast(); // current
-          final prevSong = _playbackHistory.removeLast();
-          final qIdx = _queue.indexWhere((s) => s.id == prevSong.id);
-          if (qIdx >= 0) {
-            targetIndex = qIdx;
-          }
-        }
+          final offset = _pendingSkipOffset.clamp(-1, 1);
+          _pendingSkipOffset = 0;
 
-        await _skipToTrackIndexInternal(targetIndex, caller: caller);
-      },
-    );
+          if (offset == 0) return;
+
+          // Small queues with 1 song
+          if (_queue.length == 1) {
+            if (_repeatMode == PlaybackRepeatMode.all || _repeatMode == PlaybackRepeatMode.one) {
+              await _seekInternal(Duration.zero, caller: caller);
+              await _resumeInternal(caller: caller);
+            } else {
+              await _stopInternal(caller: caller);
+            }
+            return;
+          }
+
+          if (_repeatMode == PlaybackRepeatMode.one && currentSong != null && offset > 0) {
+            PlaybackDiagnosticsService.instance.recordCommand(
+              command: 'coalescedSkip',
+              caller: caller,
+              executionTimeMs: 0,
+              status: 'repeat_one_restart',
+              trackId: currentSong?.id,
+              trackTitle: currentSong?.title,
+            );
+            await _seekInternal(Duration.zero, caller: caller);
+            await _resumeInternal(caller: caller);
+            return;
+          }
+
+          int targetIndex = _queueIndex + offset;
+
+          if (targetIndex >= _queue.length) {
+            if (_repeatMode == PlaybackRepeatMode.all) {
+              targetIndex = targetIndex % _queue.length;
+            } else {
+              // At end of queue with repeat off: stop cleanly
+              await _stopInternal(caller: caller);
+              return;
+            }
+          } else if (targetIndex < 0) {
+            if (_repeatMode == PlaybackRepeatMode.all) {
+              targetIndex = ((targetIndex % _queue.length) + _queue.length) % _queue.length;
+            } else {
+              targetIndex = 0;
+            }
+          }
+
+          if (_shuffleSession != null) {
+            if (offset > 0) {
+              for (int k = 0; k < offset; k++) {
+                _shuffleSession!.advanceToNext(loop: _repeatMode == PlaybackRepeatMode.all);
+              }
+            } else if (offset < 0) {
+              for (int k = 0; k < -offset; k++) {
+                _shuffleSession!.popPrevious();
+              }
+            }
+          } else if (offset < 0 && _playbackHistory.length > 1) {
+            _playbackHistory.removeLast(); // current
+            final prevSong = _playbackHistory.removeLast();
+            final qIdx = _queue.indexWhere((s) => s.id == prevSong.id);
+            if (qIdx >= 0) {
+              targetIndex = qIdx;
+            }
+          }
+
+          await _skipToTrackIndexInternal(targetIndex, caller: caller);
+        },
+      );
+    } finally {
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+      _activeSkipCompleter = null;
+    }
   }
 
   void _handleTrackCompletion() async {
