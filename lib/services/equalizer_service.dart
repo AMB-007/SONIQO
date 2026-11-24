@@ -263,6 +263,7 @@ class EqualizerService extends ChangeNotifier {
   /// Attaches to Android native hardware audio session.
   Future<void> attachSession(int sessionId) async {
     if (!kIsWeb && Platform.isAndroid && sessionId > 0) {
+      if (_attachedSessionId == sessionId && _isNativeSupported) return;
       _attachedSessionId = sessionId;
       try {
         final res = await _channel.invokeMethod<Map<dynamic, dynamic>>('attachEqualizer', {
