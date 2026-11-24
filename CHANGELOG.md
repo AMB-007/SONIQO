@@ -4,6 +4,27 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.4.1] - 2026-11-24 - Audio Stability, Deadlock Elimination & Equalizer Refinements
+
+### 🎧 Audio Playback & Service Lifecycle Hardening
+- **Skip Command Deadlock Resolution**: Fixed nested command queue deadlocks in `AudioPlayerService._enqueueOrCoalesceSkip` where 1-song queues and repeat-one called queued `seek` and `resume` while `_isProcessingCommand` was true. Extracted private non-queued execution primitives (`_seekInternal`, `_resumeInternal`, `_stopInternal`).
+- **Completed Track Replay**: Automatically rewinds track to `Duration.zero` in `_resumeInternal` when resuming an already completed track (`ProcessingState.completed`), eliminating the bug where tapping play produced no audio output.
+- **Crossfade IPC Call Throttling**: Added `_lastAppliedVolume` quantization to `AudioPlayerService` position stream listener, eliminating 25 redundant platform `setVolume` MethodChannel calls per second during steady playback.
+- **Foreground Service Persistence**: Set `androidStopForegroundOnPause: false` in `AudioServiceConfig` (`lib/main.dart`), preventing `ForegroundServiceStartNotAllowedException` on Android 12+ when resuming paused playback from background, notification, or bluetooth controls.
+- **Equalizer DSP Filter Guard**: Added active session ID check in `EqualizerService.attachSession` to guard against redundant re-attachment and filter re-initialization on every track advance.
+- **Native WakeLock Protection**: Guarded `releaseWakeLock()` and `releaseEffects()` in `MainActivity.kt` with `isFinishing` check so activity recents dismissals while background music is playing do not kill CPU wake lock or audio effects.
+
+### 🎛️ Equalizer UI & Shell Integration
+- **Persistent Player Footer from Now Playing**: Tapping "Equalizer" from `NowPlayingView` now closes the modal sheet and switches directly to the Equalizer shell tab (`controller.setNavIndex(3)`), ensuring the mini player and bottom navigation bar are always visible and accessible.
+- **Header Cleanliness**: Maintained clean monochrome equalizer header with Back navigation when opened as a route and seamless shell integration.
+- **Clean Fader Iconography**: Maintained standard 3-track precision hardware mixing console faders for `SoniqoIcon.equalizer` with zero occult/diamond artifacts.
+
+### ⚡ Performance & Catalog Memoization
+- **Non-blocking Cold Start Artwork Verification**: Offloaded `File.existsSync()` and file size checks for 2,256 background catalog songs out of the UI thread loop and into a background isolate worker.
+- **Catalog Map Memoization**: Memoized `albumMap`, `artistMap`, and `folderMap` in `MusicPlayerController`, avoiding $O(N \log N)$ re-sorting of 1,586 albums and 1,576 artists on every UI build frame.
+
+---
+
 ## [3.4.0] - 2026-11-20 - Round 4 Reliability, Performance, Iconography & Playback Consistency Suite
 
 ### 🖼️ Part A: Persistent Artwork Storage & Lazy Background Regeneration (Fix P1)
