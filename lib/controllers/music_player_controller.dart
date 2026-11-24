@@ -226,6 +226,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         _localDb = localDb ?? LocalDatabaseService.instance {
     if (initialSongs != null && initialSongs.isNotEmpty) {
       _songs.addAll(initialSongs);
+      _invalidateCatalogCache();
       _currentSong = _songs.first;
       _queue = List<Song>.from(_songs);
       _audioService.setQueue(_queue, initialIndex: 0);
@@ -262,6 +263,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     _songs.clear();
     final deduplicated = AudioPlayerService.deduplicateSongs(songs);
     _songs.addAll(deduplicated);
+    _invalidateCatalogCache();
     _queue = List<Song>.from(deduplicated);
     _currentSong = _songs.isNotEmpty ? _songs.first : null;
     _queueIndex = 0;
@@ -592,6 +594,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       if (savedSongs.isNotEmpty) {
         _songs.clear();
         _songs.addAll(savedSongs);
+        _invalidateCatalogCache();
         final favIds = await _localDb.getFavoriteSongIds();
         _favoriteIds.clear();
         _favoriteIds.addAll(favIds);
@@ -659,6 +662,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> resetDatabaseCorrupted() async {
     await _audioService.stop(caller: 'safe_mode_db_reset');
     _songs.clear();
+    _invalidateCatalogCache();
     _queue.clear();
     _currentSong = null;
     _queueIndex = -1;
@@ -940,6 +944,19 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   int get totalArtistsCount => artistMap.length;
   int get totalAlbumsCount => albumMap.length;
 
+  Map<String, List<Song>>? _cachedAlbumMap;
+  Map<String, List<Song>>? _cachedArtistMap;
+  Map<String, List<Song>>? _cachedFolderMap;
+  List<Playlist>? _cachedFolderPlaylists;
+
+  void _invalidateCatalogCache() {
+    _cachedAlbumMap = null;
+    _cachedArtistMap = null;
+    _cachedFolderMap = null;
+    _cachedFolderPlaylists = null;
+    _cachedFilteredSongs = null;
+  }
+
   /// Pinned system playlist for Liked Songs / Favourites.
   Playlist get likedSongsPlaylist => Playlist(
     id: 'system_liked_songs',
@@ -953,6 +970,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   /// Auto-generated playlists derived dynamically from storage folders containing audio.
   /// Folders and track contents are naturally sorted in alphabetical (A–Z) order.
   List<Playlist> get folderPlaylists {
+    if (_cachedFolderPlaylists != null) {
+      return _cachedFolderPlaylists!;
+    }
     final list = <Playlist>[];
     folderMap.forEach((folderPath, songs) {
       if (songs.isNotEmpty) {
@@ -972,7 +992,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       }
     });
     list.sort((a, b) => compareAlphabetical(a.name, b.name));
-    return list;
+    _cachedFolderPlaylists = List.unmodifiable(list);
+    return _cachedFolderPlaylists!;
   }
 
   /// Converts an auto-generated folder playlist into an editable user playlist.
@@ -989,6 +1010,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Map<String, List<Song>> get folderMap {
+    if (_cachedFolderMap != null) {
+      return _cachedFolderMap!;
+    }
     final map = SplayTreeMap<String, List<Song>>((a, b) {
       final aName = a.split(RegExp(r'[\\/]')).lastWhere((s) => s.isNotEmpty, orElse: () => a);
       final bName = b.split(RegExp(r'[\\/]')).lastWhere((s) => s.isNotEmpty, orElse: () => b);
@@ -1015,7 +1039,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         return compareAlphabetical(a.title, b.title);
       });
     }
-    return map;
+    _cachedFolderMap = map;
+    return _cachedFolderMap!;
   }
 
   /// Title describing the currently selected collection in the main view.
@@ -1175,6 +1200,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   int get missingFilesCount => _songs.where((s) => !s.isAvailable).length;
 
   Map<String, List<Song>> get albumMap {
+    if (_cachedAlbumMap != null) {
+      return _cachedAlbumMap!;
+    }
     final map = SplayTreeMap<String, List<Song>>(compareAlphabetical);
     for (final song in _songs) {
       map.putIfAbsent(song.album, () => []).add(song);
@@ -1187,10 +1215,14 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         return compareAlphabetical(a.title, b.title);
       });
     }
-    return map;
+    _cachedAlbumMap = map;
+    return _cachedAlbumMap!;
   }
 
   Map<String, List<Song>> get artistMap {
+    if (_cachedArtistMap != null) {
+      return _cachedArtistMap!;
+    }
     final map = SplayTreeMap<String, List<Song>>(compareAlphabetical);
     for (final song in _songs) {
       for (final artist in song.individualArtists) {
@@ -1205,7 +1237,8 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         return compareAlphabetical(a.title, b.title);
       });
     }
-    return map;
+    _cachedArtistMap = map;
+    return _cachedArtistMap!;
   }
 
   Set<String> get allGenres {
@@ -1304,6 +1337,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         final existingIds = _songs.map((s) => s.id).toSet();
         final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
         _songs.insertAll(0, newUnique);
+        _invalidateCatalogCache();
         if (_currentSong != null && !_currentSong!.isDemo) {
           _queue = AudioPlayerService.deduplicateSongs(_songs);
           _audioService.setQueue(_queue, initialIndex: _queueIndex);
@@ -1372,6 +1406,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         final existingIds = _songs.map((s) => s.id).toSet();
         final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
         _songs.insertAll(0, newUnique);
+        _invalidateCatalogCache();
         if (_currentSong != null && !_currentSong!.isDemo) {
           _queue = AudioPlayerService.deduplicateSongs(_songs);
           _audioService.setQueue(_queue, initialIndex: _queueIndex);
@@ -1432,6 +1467,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
         final existingIds = _songs.map((s) => s.id).toSet();
         final newUnique = result.importedSongs.where((s) => !existingIds.contains(s.id)).toList();
         _songs.insertAll(0, newUnique);
+        _invalidateCatalogCache();
         if (_currentSong != null && !_currentSong!.isDemo) {
           _queue = AudioPlayerService.deduplicateSongs(_songs);
           _audioService.setQueue(_queue, initialIndex: _queueIndex);
@@ -1502,6 +1538,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
           if (res.hasImported) {
             totalNew += res.importedSongs.length;
             _songs.insertAll(0, res.importedSongs);
+            _invalidateCatalogCache();
             unawaited(_persistImportedSongs(res.importedSongs));
           }
         }
@@ -1906,7 +1943,9 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       _currentSong = song;
       _isPlaying = false;
-      _playbackErrorMessage = 'Could not decode or play "${song.title}".';
+      if (_audioService.lastError != null && _audioService.lastError!.isNotEmpty) {
+        _playbackErrorMessage = 'Could not decode or play "${song.title}".';
+      }
     }
 
     unawaited(savePlaybackStateImmediate());
@@ -1970,22 +2009,12 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
       _audioService.setQueue(_queue, initialIndex: _queueIndex, caller: caller);
     }
-    if (_queue.isNotEmpty && _queueIndex + 1 < _queue.length) {
-      _currentSong = _queue[_queueIndex + 1];
-      _queueIndex++;
-      notifyListeners();
-    }
     await _audioService.playNext(caller: caller);
   }
 
   Future<void> previousSong({String caller = 'ui_button'}) async {
     if (_audioService.queue.isEmpty && _queue.isNotEmpty) {
       _audioService.setQueue(_queue, initialIndex: _queueIndex, caller: caller);
-    }
-    if (_currentPosition.inSeconds <= 3 && _queue.isNotEmpty && _queueIndex > 0) {
-      _currentSong = _queue[_queueIndex - 1];
-      _queueIndex--;
-      notifyListeners();
     }
     await _audioService.playPrevious(caller: caller);
   }
@@ -2473,6 +2502,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> removeSongFromLibrary(Song song, {bool excludeFromFutureScans = true}) async {
     final songId = song.id;
     _songs.removeWhere((s) => s.id == songId);
+    _invalidateCatalogCache();
     _recentlyPlayed.removeWhere((s) => s.id == songId);
     _favoriteIds.remove(songId);
 
@@ -2570,6 +2600,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
     final idSet = songIds.toSet();
 
     _songs.removeWhere((s) => idSet.contains(s.id));
+    _invalidateCatalogCache();
     _recentlyPlayed.removeWhere((s) => idSet.contains(s.id));
     _favoriteIds.removeWhere((id) => idSet.contains(id));
 
@@ -2666,6 +2697,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
       final idx = _songs.indexWhere((s) => s.id == song.id);
       if (idx != -1) {
         _songs[idx] = updated;
+        _invalidateCatalogCache();
       }
       if (_currentSong?.id == song.id) {
         _currentSong = updated;
