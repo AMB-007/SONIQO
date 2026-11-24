@@ -76,7 +76,7 @@ Future<void> main() async {
             artDownscaleHeight: 512,
             androidShowNotificationBadge: false,
             androidNotificationOngoing: false,
-            androidStopForegroundOnPause: true,
+            androidStopForegroundOnPause: false,
             androidNotificationClickStartsActivity: true,
           ),
         );
