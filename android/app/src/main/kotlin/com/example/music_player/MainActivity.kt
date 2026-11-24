@@ -442,8 +442,10 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun onDestroy() {
-        releaseEffects()
-        releaseWakeLock()
+        if (isFinishing) {
+            releaseEffects()
+            releaseWakeLock()
+        }
         super.onDestroy()
     }
 }
