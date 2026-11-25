@@ -1953,7 +1953,7 @@ class MusicPlayerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> pause({String caller = 'ui_button'}) async {
-    if (_isPlaying) {
+    if (_isPlaying || _audioService.isPlaying) {
       await _audioService.pause(caller: caller);
       _isPlaying = _audioService.isPlaying;
       _flushListeningTime();
