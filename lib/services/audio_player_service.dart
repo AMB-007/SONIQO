@@ -55,10 +55,12 @@ class AudioPlayerService {
     return instance;
   }
 
-  final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _player = AudioPlayer(handleInterruptions: false);
 
   PlayerEngineState _engineState = PlayerEngineState.idle;
   bool _isPlaying = false;
+  bool _isUserPaused = false;
+  int _pauseEpoch = 0;
   Duration _position = Duration.zero;
   Duration _duration = Duration.zero;
   double _volume = 1.0;
@@ -158,6 +160,7 @@ class AudioPlayerService {
 
       // 2. Self-healing: check if state says 'playing' but position has not advanced for 3 seconds and player is not buffering
       if (_isPlaying &&
+          !_isUserPaused &&
           _player.processingState != ProcessingState.buffering &&
           _player.processingState != ProcessingState.loading) {
         if (_position == _lastObservedPosition && _duration > Duration.zero) {
@@ -183,6 +186,9 @@ class AudioPlayerService {
   }
 
   Future<void> _executeRecoveryLadder({required String caller}) async {
+    final startPauseEpoch = _pauseEpoch;
+    if (!_isPlaying || _isUserPaused) return;
+
     final now = DateTime.now();
     _recoveryTimestamps.removeWhere((t) => now.difference(t).inSeconds > 60);
 
@@ -215,6 +221,7 @@ class AudioPlayerService {
         case 1:
           // Stage 1: Re-request audio focus and trigger play
           await _ensureAudioSessionActive(caller: 'recovery_stage_1');
+          if (!_isPlaying || _isUserPaused || _pauseEpoch != startPauseEpoch) return;
           await _player.play();
           break;
         case 2:
@@ -229,6 +236,7 @@ class AudioPlayerService {
               initialPosition: _position,
               caller: 'recovery_stage_2',
             );
+            if (!_isPlaying || _isUserPaused || _pauseEpoch != startPauseEpoch) return;
             await _player.play();
           }
           break;
@@ -238,7 +246,9 @@ class AudioPlayerService {
             final source = await _resolveSingleAudioSource(currentSong!);
             if (source != null) {
               await _player.setAudioSource(source, initialPosition: _position);
+              if (!_isPlaying || _isUserPaused || _pauseEpoch != startPauseEpoch) return;
               await _ensureAudioSessionActive(caller: 'recovery_stage_3');
+              if (!_isPlaying || _isUserPaused || _pauseEpoch != startPauseEpoch) return;
               await _player.play();
             }
           }
@@ -248,6 +258,7 @@ class AudioPlayerService {
           _syncNotificationState();
           if (currentSong != null) {
             _syncNotificationMediaItem(currentSong!);
+            if (!_isPlaying || _isUserPaused || _pauseEpoch != startPauseEpoch) return;
             await playSong(currentSong!, queueContext: _queue, initialPosition: _position, caller: 'recovery_stage_4');
           }
           break;
@@ -284,6 +295,20 @@ class AudioPlayerService {
     } catch (e) {
       debugPrint('[AudioPlayerService] AudioSession activate notice: $e');
       return true;
+    }
+  }
+
+  Future<void> _abandonAudioFocusSafely({String caller = 'pause'}) async {
+    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
+    try {
+      final session = await AudioSession.instance;
+      await session.setActive(false);
+      PlaybackDiagnosticsService.instance.recordAudioFocus(
+        focusState: 'focus_abandoned',
+        details: 'caller=$caller',
+      );
+    } catch (e) {
+      debugPrint('[AudioPlayerService] AudioSession deactivate notice: $e');
     }
   }
 
@@ -463,6 +488,55 @@ class AudioPlayerService {
     }
   }
 
+  @visibleForTesting
+  void handleAudioInterruptionEvent(AudioInterruptionEvent event) {
+    PlaybackDiagnosticsService.instance.recordAudioFocus(
+      focusState: event.begin
+          ? (event.type == AudioInterruptionType.duck ? 'interrupted_duck' : 'interrupted_pause')
+          : (event.type == AudioInterruptionType.duck ? 'resumed_duck_end' : 'resumed_pause_end'),
+      details: 'begin=${event.begin} type=${event.type.name}',
+    );
+    if (event.begin) {
+      switch (event.type) {
+        case AudioInterruptionType.duck:
+          if (_isPlaying && !_isUserPaused) {
+            _lastAppliedVolume = (_volume * 0.4).clamp(0.0, 1.0);
+            _player.setVolume(_lastAppliedVolume).catchError((_) {});
+          }
+          break;
+        case AudioInterruptionType.pause:
+        case AudioInterruptionType.unknown:
+          if (_isPlaying) {
+            unawaited(pause(caller: 'audio_focus_interruption'));
+          } else {
+            _isUserPaused = true;
+          }
+          break;
+      }
+    } else {
+      switch (event.type) {
+        case AudioInterruptionType.duck:
+          _lastAppliedVolume = _volume;
+          _player.setVolume(_volume).catchError((_) {});
+          break;
+        case AudioInterruptionType.pause:
+        case AudioInterruptionType.unknown:
+          // Strictly do NOT auto-resume playback.
+          // When external apps (e.g. social media, games, navigation) yield audio focus
+          // or during non-voice / silent moments, playback must remain paused until
+          // the user explicitly taps the Play button.
+          PlaybackDiagnosticsService.instance.recordAudioFocus(
+            focusState: 'pause_end_retained_paused',
+            details: 'User tap required to resume playback',
+          );
+          if (!_isPlaying && currentSong != null) {
+            onStatusNotice?.call('Paused — tap Play to resume');
+          }
+          break;
+      }
+    }
+  }
+
   Future<void> _initAudioSession() async {
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
 
@@ -474,37 +548,8 @@ class AudioPlayerService {
         details: 'configured_music_preset',
       );
 
-      // Handle interruptions (calls, navigation prompts)
-      session.interruptionEventStream.listen((event) {
-        PlaybackDiagnosticsService.instance.recordAudioFocus(
-          focusState: event.begin
-              ? (event.type == AudioInterruptionType.duck ? 'interrupted_duck' : 'interrupted_pause')
-              : (event.type == AudioInterruptionType.duck ? 'resumed_duck_end' : 'resumed_pause_end'),
-          details: 'begin=${event.begin} type=${event.type.name}',
-        );
-        if (event.begin) {
-          switch (event.type) {
-            case AudioInterruptionType.duck:
-              _player.setVolume(_volume * 0.4);
-              break;
-            case AudioInterruptionType.pause:
-            case AudioInterruptionType.unknown:
-              pause(caller: 'audio_focus_interruption');
-              break;
-          }
-        } else {
-          switch (event.type) {
-            case AudioInterruptionType.duck:
-              _player.setVolume(_volume);
-              break;
-            case AudioInterruptionType.pause:
-              resume(caller: 'audio_focus_resumed');
-              break;
-            case AudioInterruptionType.unknown:
-              break;
-          }
-        }
-      });
+      // Handle interruptions (calls, social media, navigation prompts)
+      session.interruptionEventStream.listen(handleAudioInterruptionEvent);
 
       // Automatically pause when headphones are disconnected (becoming noisy)
       session.becomingNoisyEventStream.listen((_) {
@@ -512,7 +557,7 @@ class AudioPlayerService {
           focusState: 'noisy_paused',
           details: 'headset_disconnected',
         );
-        pause(caller: 'headset_becoming_noisy');
+        unawaited(pause(caller: 'headset_becoming_noisy'));
       });
     } catch (e) {
       debugPrint('[AudioPlayerService] AudioSession setup notice: $e');
@@ -543,23 +588,30 @@ class AudioPlayerService {
           break;
         case ProcessingState.loading:
           _engineState = PlayerEngineState.loading;
-          if (playing) {
+          if (playing && !_isUserPaused) {
             _isPlaying = true;
           }
           break;
         case ProcessingState.buffering:
           _engineState = PlayerEngineState.buffering;
-          if (playing) {
+          if (playing && !_isUserPaused) {
             _isPlaying = true;
           }
           break;
         case ProcessingState.ready:
-          _isPlaying = playing;
-          _engineState = playing ? PlayerEngineState.playing : PlayerEngineState.readyPaused;
-          if (playing) {
-            unawaited(PowerManagementService.acquireWakeLock());
-          } else {
+          if (playing && _isUserPaused) {
+            _isPlaying = false;
+            _engineState = PlayerEngineState.readyPaused;
+            unawaited(_player.pause().catchError((_) {}));
             unawaited(PowerManagementService.releaseWakeLock());
+          } else {
+            _isPlaying = playing;
+            _engineState = playing ? PlayerEngineState.playing : PlayerEngineState.readyPaused;
+            if (playing) {
+              unawaited(PowerManagementService.acquireWakeLock());
+            } else {
+              unawaited(PowerManagementService.releaseWakeLock());
+            }
           }
           break;
         case ProcessingState.completed:
@@ -729,6 +781,7 @@ class AudioPlayerService {
 
   // Getters
   bool get isPlaying => _isPlaying;
+  bool get isUserPaused => _isUserPaused;
   ProcessingState get processingState => _player.processingState;
   bool get isBuffering =>
       _player.processingState == ProcessingState.buffering ||
@@ -814,6 +867,10 @@ class AudioPlayerService {
     final sw = Stopwatch()..start();
     final opId = PlaybackDiagnosticsService.instance.nextOperationId();
     final requestId = ++_currentPlayRequestId;
+    if (autoPlay) {
+      _isUserPaused = false;
+    }
+    final startPauseEpoch = _pauseEpoch;
     _lastError = null;
 
     // Reset duration to Duration.zero so UI shows loading state ("--:--"), never the previous song's duration!
@@ -1007,7 +1064,7 @@ class AudioPlayerService {
         return false;
       }
 
-      if (autoPlay) {
+      if (autoPlay && !_isUserPaused && _pauseEpoch == startPauseEpoch) {
         await _player.setVolume(_volume).catchError((_) {});
         await _player.play();
         _isPlaying = true;
@@ -1027,6 +1084,7 @@ class AudioPlayerService {
           details: 'dur=${_duration.inSeconds}s pos=${_position.inSeconds}s',
         );
       } else {
+        _isUserPaused = true;
         _isPlaying = false;
         _engineState = PlayerEngineState.readyPaused;
         onStateChanged?.call(false);
@@ -1242,10 +1300,13 @@ class AudioPlayerService {
   }
 
   Future<void> pause({String caller = 'unknown'}) async {
+    _pauseEpoch++;
+    _isUserPaused = true;
     await _queueCommand(
       name: 'pause',
       caller: caller,
       action: () async {
+        _isUserPaused = true;
         _isPlaying = false;
         _engineState = PlayerEngineState.readyPaused;
         onStateChanged?.call(false);
@@ -1260,6 +1321,7 @@ class AudioPlayerService {
         }
         _isPlaying = false;
         _syncNotificationState();
+        unawaited(_abandonAudioFocusSafely(caller: caller));
         PlaybackDiagnosticsService.instance.recordCommand(
           command: 'pause',
           caller: caller,
@@ -1272,10 +1334,21 @@ class AudioPlayerService {
     );
   }
 
-  Future<void> _resumeInternal({String caller = 'unknown'}) async {
+  Future<void> _resumeInternal({String caller = 'unknown', int? expectedPauseEpoch}) async {
+    if (caller == 'audio_focus_resumed') {
+      return;
+    }
+    if (expectedPauseEpoch != null && (_isUserPaused || _pauseEpoch != expectedPauseEpoch)) {
+      return;
+    }
+
     final focusGranted = await _ensureAudioSessionActive(caller: caller);
     if (!focusGranted) {
       onFocusDenied?.call();
+    }
+
+    if (expectedPauseEpoch != null && (_isUserPaused || _pauseEpoch != expectedPauseEpoch)) {
+      return;
     }
 
     if (_player.processingState == ProcessingState.idle && currentSong != null) {
@@ -1287,6 +1360,10 @@ class AudioPlayerService {
     if ((_player.processingState == ProcessingState.completed ||
         (_duration > Duration.zero && _position >= _duration)) && currentSong != null) {
       await _seekInternal(Duration.zero, caller: '$caller.completed_replay');
+    }
+
+    if (expectedPauseEpoch != null && (_isUserPaused || _pauseEpoch != expectedPauseEpoch)) {
+      return;
     }
 
     if (currentSong != null) {
@@ -1302,6 +1379,7 @@ class AudioPlayerService {
         rethrow;
       }
     }
+    _isUserPaused = false;
     _isPlaying = true;
     _engineState = PlayerEngineState.playing;
     onStateChanged?.call(true);
@@ -1319,14 +1397,20 @@ class AudioPlayerService {
   }
 
   Future<void> resume({String caller = 'unknown'}) async {
+    if (caller == 'audio_focus_resumed') {
+      return;
+    }
+    _isUserPaused = false;
+    final expectedEpoch = _pauseEpoch;
     await _queueCommand(
       name: 'resume',
       caller: caller,
-      action: () => _resumeInternal(caller: caller),
+      action: () => _resumeInternal(caller: caller, expectedPauseEpoch: expectedEpoch),
     );
   }
 
   Future<void> _stopInternal({String caller = 'unknown'}) async {
+    _isUserPaused = true;
     try {
       await _player.stop();
     } catch (e) {
@@ -1341,6 +1425,7 @@ class AudioPlayerService {
     onEngineStateChanged?.call(_engineState);
     onPositionChanged?.call(Duration.zero);
     _syncNotificationState();
+    unawaited(_abandonAudioFocusSafely(caller: caller));
     PlaybackDiagnosticsService.instance.recordCommand(
       command: 'stop',
       caller: caller,
@@ -1350,6 +1435,8 @@ class AudioPlayerService {
   }
 
   Future<void> stop({String caller = 'unknown'}) async {
+    _pauseEpoch++;
+    _isUserPaused = true;
     await _queueCommand(
       name: 'stop',
       caller: caller,
@@ -1667,8 +1754,9 @@ class AudioPlayerService {
           // Small queues with 1 song
           if (_queue.length == 1) {
             if (_repeatMode == PlaybackRepeatMode.all || _repeatMode == PlaybackRepeatMode.one) {
+              _isUserPaused = false;
               await _seekInternal(Duration.zero, caller: caller);
-              await _resumeInternal(caller: caller);
+              await _resumeInternal(caller: caller, expectedPauseEpoch: _pauseEpoch);
             } else {
               await _stopInternal(caller: caller);
             }
@@ -1684,8 +1772,9 @@ class AudioPlayerService {
               trackId: currentSong?.id,
               trackTitle: currentSong?.title,
             );
+            _isUserPaused = false;
             await _seekInternal(Duration.zero, caller: caller);
-            await _resumeInternal(caller: caller);
+            await _resumeInternal(caller: caller, expectedPauseEpoch: _pauseEpoch);
             return;
           }
 
