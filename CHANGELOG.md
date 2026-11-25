@@ -4,6 +4,17 @@ All notable changes to the SONIQO Offline Local-Music Player are documented in t
 
 ---
 
+## [3.4.2] - 2026-11-25 - Audio Focus Lockout & Social Media Auto-Resume Fix
+
+### 🎧 Audio Focus & Pause Reliability
+- **Disabled `just_audio` Hidden Auto-Resume**: Instantiated `AudioPlayer(handleInterruptions: false)` in `AudioPlayerService` so `just_audio`'s internal interruption listener cannot call `play()` automatically behind the service layer.
+- **No Auto-Resume After External / Social Media Interruptions**: Extracted `AudioPlayerService.handleAudioInterruptionEvent` and removed automatic `resume(caller: 'audio_focus_resumed')` when external apps (social media reels, silent/non-voice clips, navigation, calls) yield audio focus. Playback stays paused until the user explicitly taps Play.
+- **Strict Explicit Pause Lock & Epoch Guard**: Added `_isUserPaused`, `_pauseEpoch` supersession guards across `playSong`, `resume`, `pause`, `stop`, and the watchdog recovery ladder, plus active audio focus abandonment (`setActive(false)`) when paused/stopped so background focus churn from other apps cannot restart a paused song.
+- **Native State & Controller Guards**: Suppressed rogue `ProcessingState.ready` playing emissions in `_stateSub` when `_isUserPaused` is true, and updated `MusicPlayerController.pause()` to check `_isPlaying || _audioService.isPlaying`.
+- **Automated Verification**: Added `test/audio_focus_interruption_test.dart`; verified `dart analyze` (0 issues) and full suite (`flutter test --no-pub`, 196/196 tests passing).
+
+---
+
 ## [3.4.1] - 2026-11-24 - Audio Stability, Deadlock Elimination & Equalizer Refinements
 
 ### 🎧 Audio Playback & Service Lifecycle Hardening
